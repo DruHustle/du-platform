@@ -191,9 +191,19 @@ def family_stay():
         if screen.node_for(doc, 'No options were returned for this search. Try different dates or locations.') is not None:
             print('PASS installed Android Pilot family search returned no options')
             return
+        for label, reason in (
+            ('Could not complete the supplier search. Keep your trip details and try again later.', 'supplier search failed'),
+            ('The request timed out. Please try again.', 'request timed out'),
+            ('Could not connect. Check your connection and try again.', 'connection failed'),
+            ('The travel response was invalid. Please try again.', 'response did not match the travel contract'),
+            ('Enter each child’s age from 0 to 17.', 'child age was not accepted'),
+            ('Enter a two-letter nationality code, such as ZW for Zimbabwe or ZA for South Africa.', 'nationality was not accepted'),
+        ):
+            if screen.node_for(doc, label) is not None:
+                raise RuntimeError(f'Family stay search reported that the {reason}')
         swipe_content(doc)
         time.sleep(1)
-    raise RuntimeError('No family stay results or valid empty search outcome')
+    raise RuntimeError('No family stay results, valid empty outcome, or recognized error appeared')
 
 
 def planner_and_guide():
