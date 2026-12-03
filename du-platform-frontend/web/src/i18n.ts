@@ -158,7 +158,7 @@ export function initializeI18n() {
     fallbackLng: DEFAULT_LANGUAGE,
     load: "currentOnly",
     debug: false,
-    initImmediate: false,
+    initAsync: false,
     returnEmptyString: false,
     interpolation: {
       escapeValue: false,
