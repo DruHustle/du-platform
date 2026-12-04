@@ -4,7 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 import { AirportField, useAirportDirectory } from "../AirportField";
 import { airportCode } from "../travelAirports";
 import * as WebBrowser from "expo-web-browser";
-import { request, type TravelCriteria, type TravelQuote } from "../api";
+import { ApiError, request, type TravelCriteria, type TravelQuote } from "../api";
 import { useSession } from "../session";
 import { currentQuote, flightLegSummary, validAwinReferral } from "../travelHandoff";
 import { travelLink } from "../links";
@@ -19,6 +19,9 @@ function safeSupplierLink(provider:string, raw:string) {
     if(provider==="Pilot")return ["pilotplans.com","www.pilotplans.com"].includes(url.hostname)&&/^\/stays\/[a-zA-Z0-9_-]{1,200}$/.test(url.pathname)&&Array.from(url.searchParams).every(([key,value])=>["checkInDate","checkOutDate","rooms","currency"].includes(key)&&/^[a-zA-Z0-9,_.-]{1,150}$/.test(value));
   } catch {} return false;
 }
+const staySearchUnavailableCodes = new Set([
+  "TRAVEL_PROVIDER_UNAVAILABLE", "TRAVEL_PROVIDER_INVALID", "NETWORK_ERROR", "INVALID_RESPONSE",
+]);
 const errorMessage=(e:unknown)=>e instanceof Error?e.message:"Travel research is temporarily unavailable.";
 function validQuote(value: unknown): value is TravelQuote {
   if (!value || typeof value !== "object") return false;
@@ -41,6 +44,7 @@ function TravelForm({route, session}: {route?: TravelRoute; session: ReturnType<
   const [category,setCategory]=useState<"flights"|"stays">("flights");const [origin,setOrigin]=useState("FRA");const [destination,setDestination]=useState("HRE");const [departure,setDeparture]=useState(day(30));const [returnDate,setReturnDate]=useState(day(37));const [quotes,setQuotes]=useState<TravelQuote[]|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState("");const [feedback,setFeedback]=useState("");const [checked,setChecked]=useState<TravelQuote|null>(null);const [tripName,setTripName]=useState("");const [saved,setSaved]=useState<SavedTravel[]|null>(null);const [savedError,setSavedError]=useState("");const [savedLoading,setSavedLoading]=useState(false);
   const [referralAvailable, setReferralAvailable] = useState(false);
   const [nationality, setNationality] = useState("");
+  const [staySearchUnavailable, setStaySearchUnavailable] = useState(false);
   const [tripType, setTripType] = useState<TravelCriteria["tripType"]>("return");
   const [party, setParty] = useState<TravelParty>({ adults: 1, rooms: 1, childAges: [], currency: "EUR" });
   const accountRequest = useRef<AbortController | null>(null);
@@ -72,6 +76,7 @@ function TravelForm({route, session}: {route?: TravelRoute; session: ReturnType<
     }
     setQuotes(null);
     setChecked(null);
+    setStaySearchUnavailable(false);
     setError("");
     setFeedback("");
   }, []);
@@ -155,11 +160,18 @@ function TravelForm({route, session}: {route?: TravelRoute; session: ReturnType<
 
   const search = () => readProvider(async signal => {
     setQuotes(null);
+    setStaySearchUnavailable(false);
     const result = await request<{ quotes: TravelQuote[] }>("/travel/search", {
       method: "POST",
       body: prepareNativeSearch(category, criteria(), nationality),
       timeoutMs: 30_000,
       signal,
+    }).catch((failure: unknown) => {
+      if (!signal.aborted && category === "stays" && failure instanceof ApiError &&
+          staySearchUnavailableCodes.has(failure.code)) {
+        setStaySearchUnavailable(true);
+      }
+      throw failure;
     });
     if (!Array.isArray(result?.quotes) || result.quotes.length > 20 ||
         !result.quotes.every(quote => validQuote(quote) && quote.category === category)) {
@@ -302,7 +314,16 @@ function TravelForm({route, session}: {route?: TravelRoute; session: ReturnType<
   }} />}
     <TravelPartyFields party={party} category={category} disabled={busy}
       onChange={value => { clearResults(); setParty(value); }}/>
-    <Action title={busy ? "Searching…" : category === "flights" ? "Search Kiwi.com" : "Search Pilot"} disabled={busy} onPress={()=>void search()}/>{!!error&&<Message error message={error}/>}{!!feedback&&<Message message={feedback}/>}</Card>
+    <Action title={busy ? "Searching…" : category === "flights" ? "Search Kiwi.com" : "Search Pilot"} disabled={busy} onPress={()=>void search()}/>
+    {!!error && <Message error message={error}/>}
+    {staySearchUnavailable && <>
+      <Copy>You can try another hotel search. Your trip details stay here.</Copy>
+      <Action title="Search stays on KAYAK" secondary onPress={() =>
+        void WebBrowser.openBrowserAsync("https://www.kayak.com/hotels")
+          .catch(() => setError("Could not open KAYAK. Your trip details are still here."))
+      }/>
+    </>}
+    {!!feedback && <Message message={feedback}/>}</Card>
   {quotes && !quotes.length && <Copy>No options were returned for this search. Try different dates or locations.</Copy>}
   {quotes?.map(quote => {
     const selected = checked?.identity === quote.identity ? checked : null;

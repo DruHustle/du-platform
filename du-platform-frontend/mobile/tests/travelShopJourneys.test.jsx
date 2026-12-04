@@ -1,6 +1,7 @@
 import React from "react";
 import { act, create } from "react-test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { ApiError } from "../src/api";
 import { TravelScreen } from "../src/screens/Travel";
 import { ProductScreen, ShopScreen } from "../src/screens/Shop";
 
@@ -18,7 +19,10 @@ vi.mock("@react-navigation/native", async () => ({
   useFocusEffect: callback => React.useEffect(callback, [callback]),
   useNavigation: () => ({ navigate: fakes.navigate, setParams: vi.fn() }),
 }));
-vi.mock("../src/api", () => ({ request: fakes.request, ApiError: class extends Error {} }));
+vi.mock("../src/api", async importOriginal => ({
+  ...(await importOriginal()),
+  request: fakes.request,
+}));
 vi.mock("../src/media", () => ({ productImageUrl: () => undefined }));
 vi.mock("../src/session", () => ({ useSession: () => ({ user: null }), ORDER_KEY: "order", PENDING_ORDER_KEY: "pending", PENDING_ORDER_COMMAND_KEY: "command" }));
 vi.mock("../src/cart", () => ({ useCart: () => ({ items: [] }) }));
@@ -79,6 +83,47 @@ describe.each(["ios", "android"])("%s public Travel and Shop screens", platform 
     expect(Boolean(action("Continue to Kiwi.com with referral tracking"))).toBe(flight && platform === "android");
     await press(`Continue to ${provider}`);
     expect(fakes.open).toHaveBeenCalledWith(quote.bookingUrl);
+  });
+
+  it.each([
+    ["supplier failure", new ApiError("Could not complete the supplier search.", 503, "TRAVEL_PROVIDER_UNAVAILABLE")],
+    ["timeout", new ApiError("The request timed out. Please try again.")],
+  ])("keeps the family stay details after a %s and opens an alternative only on request", async (_case, unavailable) => {
+    fakes.platform.OS = platform;
+    let failSearch = true;
+    fakes.request.mockImplementation(async path => {
+      if (path === "/travel/capabilities") return { locations: [{ id: "HRE", name: "Harare", country: "ZW" }] };
+      if (path === "/travel/search") {
+        if (failSearch) throw unavailable;
+        return { quotes: [] };
+      }
+      throw new Error("Unexpected request " + path);
+    });
+    fakes.open.mockResolvedValue({ type: "cancel" });
+    await render(<TravelScreen route={{ params: { section: "stays" } }}/>);
+    await press("Search Pilot");
+    expect(action("Search stays on KAYAK")).toBeUndefined();
+    expect(fakes.request.mock.calls.some(([path]) => path === "/travel/search")).toBe(false);
+    await enter("Guest nationality (two-letter country code)", "DE");
+    await press("Edit travellers and currency");
+    await press("Add an adult");
+    await press("Add a child");
+    await enter("Child 1 age (0–17)", "6");
+
+    await press("Search Pilot");
+    expect(view.root.findAllByType("Message").some(n => n.props.error && n.props.message === unavailable.message)).toBe(true);
+    expect(fakes.open).not.toHaveBeenCalled();
+    await press("Search stays on KAYAK");
+    expect(fakes.open).toHaveBeenCalledExactlyOnceWith("https://www.kayak.com/hotels");
+    expect(view.root.findAllByType("Field").find(n => n.props.label === "Child 1 age (0–17)").props.value).toBe("6");
+
+    failSearch = false;
+    await press("Search Pilot");
+    const queries = fakes.request.mock.calls.filter(([path]) => path === "/travel/search");
+    expect(queries).toHaveLength(2);
+    expect(queries[1][1].body).toEqual(queries[0][1].body);
+    expect(action("Search stays on KAYAK")).toBeUndefined();
+    expect(view.root.findAllByType("Copy").some(n => n.props.children === "No options were returned for this search. Try different dates or locations.")).toBe(true);
   });
 
   it("opens a closed product, validates email and requests a single product alert", async () => {
