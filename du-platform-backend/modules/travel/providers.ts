@@ -430,13 +430,15 @@ export class PublicTravelSearch {
           };
         } else {
           const h = hotel.parse(row);
+          const country = travelLocations.find(
+            l => l.id === criteria.destination
+          )!.country;
           if (
             !(["EUR", "GBP", "USD", "ZAR"] as string[]).includes(h.currency) ||
-            h.country !==
-              travelLocations.find(l => l.id === criteria.destination)!.country
+            h.country?.trim().toUpperCase() !== country
           )
             throw new Error();
-          identityData = [h.name, h.address ?? null, h.country, criteria];
+          identityData = [h.name, h.address ?? null, country, criteria];
           base = {
             provider,
             category,
