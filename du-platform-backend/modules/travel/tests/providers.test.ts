@@ -215,9 +215,41 @@ describe("public read-only Travel providers", () => {
       expect(result.rejectedCount).toBe(1);
     }
   );
-  it("rejects wrong-country hotels and unsafe hotel links rather than implying availability", async () => {
+  it("matches Pilot country codes across case and whitespace changes without accepting another country", async () => {
+    const property = hotel();
+    const { search, fetcher } = service({ hotels: [property] });
+    const original = (await search.search("stays", criteria())).quotes[0];
+    fetcher.mockResolvedValueOnce(
+      response({
+        hotels: [
+          { ...property, country: "zw", price: 135 },
+          { ...property, country: " ZW ", price: 135 },
+          { ...property, name: "Outside Zimbabwe", country: "za" },
+        ],
+      })
+    );
+    const result = await search.search("stays", criteria());
+    expect(result.quotes).toHaveLength(1);
+    expect(result.quotes[0]).toMatchObject({
+      identity: original.identity,
+      price: 135,
+    });
+    expect(result.rejectedCount).toBe(2);
+
+    fetcher.mockResolvedValueOnce(
+      response({ hotels: [{ ...property, country: " zW ", price: 140 }] })
+    );
+    await expect(search.revalidate(original)).resolves.toMatchObject({
+      changed: true,
+      quote: { identity: original.identity, price: 140 },
+    });
+  });
+  it("rejects unverified hotel countries and unsafe hotel links rather than implying availability", async () => {
     for (const patch of [
       { country: "ZA" },
+      { country: "ZZ" },
+      { country: "Zimbabwe" },
+      { country: undefined },
       { url: "https://pilotplans.com/stays/x?redirect=evil" },
     ])
       await expect(
