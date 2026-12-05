@@ -17,7 +17,7 @@ env:
   EXPO_NO_TELEMETRY: '1'
 jobs:
   ios:
-    runs-on: macos-26
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_MAC_RUNNER || '"macos-26"') }}
     timeout-minutes: 85
     defaults:
       run:
@@ -44,7 +44,7 @@ jobs:
           if-no-files-found: error
           retention-days: 2
   android:
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_ANDROID_RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 85
     defaults:
       run:
