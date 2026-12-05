@@ -30,7 +30,7 @@ jobs:
   build-and-test:
     name: Build and Test
     # Playwright 1.58 supports this release; ubuntu-latest can advance ahead of it.
-    runs-on: ubuntu-24.04
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-24.04"') }}
     strategy:
       matrix:
         node-version: [22.x]
@@ -308,7 +308,7 @@ jobs:
     name: Deploy to Render (Production)
     needs: build-and-test
     if: github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.build-and-test.result == 'success' && (vars.DU_BACKEND_HOST == '' || vars.DU_BACKEND_HOST == 'render')
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-latest"') }}
     timeout-minutes: 25
     permissions:
       contents: read
@@ -338,7 +338,7 @@ jobs:
     if: >-
       always() && !cancelled() && github.ref == 'refs/heads/main' && github.event_name == 'push' && needs.build-and-test.result == 'success' &&
       (vars.DU_BACKEND_HOST == '' || vars.DU_BACKEND_HOST == 'render') && needs.deploy-render-production.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
@@ -396,7 +396,7 @@ jobs:
     needs: build-and-test
     # Draft review runs all checks without publishing an external preview.
     if: github.event_name == 'pull_request' && github.event.pull_request.draft == false && needs.build-and-test.result == 'success'
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
@@ -433,7 +433,7 @@ jobs:
   # 4) Non-blocking formatting visibility; does not gate deployment.
   code-quality:
     name: Code Quality
-    runs-on: ubuntu-latest
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_LINUX_RUNNER || '"ubuntu-latest"') }}
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
