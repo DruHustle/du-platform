@@ -20,7 +20,7 @@ permissions:
 jobs:
   archive:
     name: Verify unsigned physical iOS Release archive
-    runs-on: macos-26
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_MAC_RUNNER || '"macos-26"') }}
     timeout-minutes: 65
     defaults:
       run:
