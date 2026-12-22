@@ -53,9 +53,20 @@ Without it, production uses `TIDB_*` only when no Aiven address is set.
 For a new, empty database, set `DATABASE_STARTUP_MODE=initialize` for the first
 start. It creates the tables and catalogue. Then return it to `verify`.
 
+The names must match exactly. If the API stops with `Production requires
+TIDB_URL or ...`, the same line lists any similar names it found but does not
+read, such as `TIDB_MYSQL_URL`.
+
 `test:tidb` in the tooling package runs the database suites on a disposable TiDB
 server, and CI runs it on every change. Avoid triggers, `LOCK IN SHARE MODE` and
 `READ ONLY` transactions: TiDB does not support them.
+
+## Travel search failures
+
+A failed Kiwi.com or Pilot search is sent once more when the fault looks
+temporary. The Render log records each failure as `[travel] Kiwi.com search
+failed: <reason>`, without the visitor's search details. Repeated `HTTP 429` or
+`HTTP 403` lines mean the supplier is limiting Render's shared addresses.
 
 ## Release behavior
 

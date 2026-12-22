@@ -46,6 +46,42 @@ export class TravelProviderError extends Error {
     super(code);
   }
 }
+/** `retryAfterMs` is set when the same search may succeed if sent again. */
+class SupplierFailure extends TravelProviderError {
+  constructor(
+    public reason: string,
+    public retryAfterMs?: number
+  ) {
+    super("TRAVEL_PROVIDER_UNAVAILABLE");
+  }
+}
+const temporaryStatuses = [408, 425, 429, 500, 502, 503, 504];
+const retryDelayMs = 400;
+const maxRetryDelayMs = 3000;
+function retryDelay(response: Response) {
+  const seconds = Number(response.headers.get("Retry-After") ?? "");
+  return Number.isFinite(seconds) && seconds > 0
+    ? seconds * 1000
+    : retryDelayMs;
+}
+function pause(ms: number, signal: AbortSignal) {
+  return new Promise<void>(resolve => {
+    if (signal.aborted) return resolve();
+    const finish = () => {
+      clearTimeout(timer);
+      signal.removeEventListener("abort", finish);
+      resolve();
+    };
+    const timer = setTimeout(finish, ms);
+    signal.addEventListener("abort", finish, { once: true });
+  });
+}
+function networkReason(error: any) {
+  const code = error?.cause?.code ?? error?.code;
+  return typeof code === "string" && /^[A-Z_0-9]{1,40}$/.test(code)
+    ? `network ${code}`
+    : "network error";
+}
 function canonical(value: unknown): string {
   if (Array.isArray(value)) return `[${value.map(canonical).join(",")}]`;
   if (value && typeof value === "object")
@@ -220,9 +256,50 @@ export class PublicTravelSearch {
     if (this.active >= 2 || this.dailyCount >= 500)
       throw new TravelProviderError("TRAVEL_BUSY");
     this.active++;
-    this.dailyCount++;
+    const deadline = signal
+      ? AbortSignal.any([signal, AbortSignal.timeout(25000)])
+      : AbortSignal.timeout(25000);
     try {
-      const response = await this.fetcher(endpoints[provider], {
+      for (let attempt = 1; ; attempt++) {
+        this.dailyCount++;
+        try {
+          return await this.request(provider, name, args, deadline);
+        } catch (e) {
+          // The visitor left, so there is nothing to report or repeat.
+          if (signal?.aborted) throw e;
+          const failure = e instanceof SupplierFailure ? e : undefined;
+          const wait = failure?.retryAfterMs;
+          const retry =
+            attempt === 1 &&
+            wait !== undefined &&
+            wait <= maxRetryDelayMs &&
+            !deadline.aborted &&
+            this.dailyCount < 500;
+          const reason = deadline.aborted
+            ? "timeout"
+            : (failure?.reason ?? "invalid response");
+          // Names the supplier's fault only. Search details stay out of the log.
+          console.warn(
+            `[travel] ${provider} search failed: ${reason}${retry ? "; retrying once" : ""}`
+          );
+          if (!retry) throw e;
+          await pause(wait, deadline);
+          if (deadline.aborted) throw e;
+        }
+      }
+    } finally {
+      this.active--;
+    }
+  }
+  private async request(
+    provider: keyof typeof endpoints,
+    name: string,
+    args: object,
+    signal: AbortSignal
+  ) {
+    let response: Response;
+    try {
+      response = await this.fetcher(endpoints[provider], {
         method: "POST",
         redirect: "error",
         headers: {
@@ -236,22 +313,31 @@ export class PublicTravelSearch {
           method: "tools/call",
           params: { name, arguments: args },
         }),
-        signal: signal
-          ? AbortSignal.any([signal, AbortSignal.timeout(25000)])
-          : AbortSignal.timeout(25000),
+        signal,
       });
-      if (!response.ok || !response.body)
-        throw new TravelProviderError("TRAVEL_PROVIDER_UNAVAILABLE");
-      const data: any = payload(await readEnvelope(response, 1), 1);
-      if (!data || data.error)
-        throw new TravelProviderError("TRAVEL_PROVIDER_UNAVAILABLE");
-      return data;
+    } catch (e) {
+      throw new SupplierFailure(networkReason(e), retryDelayMs);
+    }
+    if (!response.ok || !response.body) {
+      await response.body?.cancel().catch(() => {});
+      // Other statuses are a refusal. Repeating the request would not help.
+      const temporary =
+        response.ok || temporaryStatuses.includes(response.status);
+      throw new SupplierFailure(
+        `HTTP ${response.status}`,
+        temporary ? retryDelay(response) : undefined
+      );
+    }
+    let data: any;
+    try {
+      data = payload(await readEnvelope(response, 1), 1);
     } catch (e) {
       if (e instanceof TravelProviderError) throw e;
-      throw new TravelProviderError("TRAVEL_PROVIDER_UNAVAILABLE");
-    } finally {
-      this.active--;
+      throw new SupplierFailure(networkReason(e), retryDelayMs);
     }
+    if (!data || data.error)
+      throw new SupplierFailure("supplier reported an error", retryDelayMs);
+    return data;
   }
   async search(
     category: "flights" | "stays",
