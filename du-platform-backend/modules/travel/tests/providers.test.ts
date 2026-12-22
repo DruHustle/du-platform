@@ -1,4 +1,4 @@
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { PublicTravelSearch, verifyTravelQuote } from "../providers";
 import {
   defaultTravelCriteria,
@@ -515,7 +515,96 @@ describe("public read-only Travel providers", () => {
       )
     ).rejects.toMatchObject({ code: "TRAVEL_PROVIDER_UNAVAILABLE" });
   });
-  it("bounds concurrency and releases the slot after failures without retrying", async () => {
+  describe("temporary supplier failures", () => {
+    const failed = (status: number, headers = {}) =>
+      new Response("unavailable", { status, headers });
+    const search = (fetcher: typeof fetch, signal?: AbortSignal) =>
+      new PublicTravelSearch(fetcher, () => now).search(
+        "flights",
+        criteria(),
+        signal
+      );
+    let warn: ReturnType<typeof vi.spyOn>;
+    const logged = () =>
+      warn.mock.calls
+        .map((call: unknown[]) => String(call[0]))
+        .filter((line: string) => line.startsWith("[travel]"));
+    beforeEach(() => {
+      warn = vi.spyOn(console, "warn").mockImplementation(() => {});
+    });
+    afterEach(() => warn.mockRestore());
+
+    it.each([
+      ["HTTP 503", async () => failed(503)],
+      ["HTTP 429", async () => failed(429)],
+      ["supplier reported an error", async () => response({ error: "busy" })],
+      [
+        "network ECONNRESET",
+        async () => {
+          throw new TypeError("fetch failed", { cause: { code: "ECONNRESET" } });
+        },
+      ],
+    ])("retries once after %s", async (reason, failure) => {
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockImplementationOnce(failure)
+        .mockImplementationOnce(async () => response(flights()));
+      expect((await search(fetcher)).quotes).toHaveLength(1);
+      expect(fetcher).toHaveBeenCalledTimes(2);
+      expect(fetcher.mock.calls[1][1]?.body).toBe(
+        fetcher.mock.calls[0][1]?.body
+      );
+      expect(logged()).toEqual([
+        `[travel] Kiwi.com search failed: ${reason}; retrying once`,
+      ]);
+    });
+    it("stops after the second failure and records why", async () => {
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockImplementation(async () => failed(503));
+      await expect(search(fetcher)).rejects.toMatchObject({
+        code: "TRAVEL_PROVIDER_UNAVAILABLE",
+      });
+      expect(fetcher).toHaveBeenCalledTimes(2);
+      expect(logged()).toEqual([
+        "[travel] Kiwi.com search failed: HTTP 503; retrying once",
+        "[travel] Kiwi.com search failed: HTTP 503",
+      ]);
+    });
+    it("respects a refusal and a long Retry-After", async () => {
+      for (const res of [failed(403), failed(429, { "Retry-After": "60" })]) {
+        const fetcher = vi.fn<typeof fetch>().mockResolvedValue(res);
+        await expect(search(fetcher)).rejects.toMatchObject({
+          code: "TRAVEL_PROVIDER_UNAVAILABLE",
+        });
+        expect(fetcher).toHaveBeenCalledTimes(1);
+      }
+      expect(logged()).toEqual([
+        "[travel] Kiwi.com search failed: HTTP 403",
+        "[travel] Kiwi.com search failed: HTTP 429",
+      ]);
+    });
+    it("does not repeat a search after the visitor leaves", async () => {
+      const controller = new AbortController();
+      const fetcher = vi.fn<typeof fetch>().mockImplementation(async () => {
+        setTimeout(() => controller.abort(), 20);
+        return failed(503);
+      });
+      await expect(search(fetcher, controller.signal)).rejects.toMatchObject({
+        code: "TRAVEL_PROVIDER_UNAVAILABLE",
+      });
+      expect(fetcher).toHaveBeenCalledTimes(1);
+    });
+    it("does not retry a valid empty result", async () => {
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockImplementation(async () => response(flights([])));
+      expect((await search(fetcher)).quotes).toEqual([]);
+      expect(fetcher).toHaveBeenCalledTimes(1);
+      expect(logged()).toEqual([]);
+    });
+  });
+  it("bounds concurrency and releases the slot after failures", async () => {
     const pending: Array<(value: Response) => void> = [];
     const fetcher = vi
       .fn<typeof fetch>()
@@ -529,7 +618,7 @@ describe("public read-only Travel providers", () => {
     pending[0](response(flights()));
     pending[1](response(flights()));
     await Promise.all([first, second]);
-    fetcher.mockResolvedValueOnce(new Response("unavailable", { status: 503 }));
+    fetcher.mockResolvedValueOnce(new Response("blocked", { status: 403 }));
     await expect(search.search("flights", criteria())).rejects.toBeInstanceOf(
       Error
     );
