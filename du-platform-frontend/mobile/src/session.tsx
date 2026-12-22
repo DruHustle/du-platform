@@ -33,7 +33,10 @@ export function SessionProvider({ children }: React.PropsWithChildren) {
     if (running.current) return running.current;
     const version = generation.current;
     const task = (async () => {
-      setLoading(true); setError("");
+      // Returning to the app refreshes a signed-in account in the background, so
+      // a half-completed form on the account screen stays open.
+      if (!tokenRef.current) setLoading(true);
+      setError("");
       try {
         const token = await SecureStore.getItemAsync(SESSION_KEY);
         if (!token) { if (version === generation.current) { setUser(null); setToken(""); } return; }
@@ -56,7 +59,7 @@ export function SessionProvider({ children }: React.PropsWithChildren) {
   }, [restore]);
   const accept = async (result: AuthResult) => {
     generation.current++;
-    await Promise.all([ORDER_KEY, PENDING_ORDER_KEY, PENDING_CONTACT_KEY, PENDING_ORDER_COMMAND_KEY].map(key => deleteSecurePayload(key)));
+    // Requests started as a guest stay on this device. Signing out clears them.
     await SecureStore.setItemAsync(SESSION_KEY, result.sessionToken);
     setToken(result.accessToken); setUser(result.user); setLoading(false); setError("");
   };

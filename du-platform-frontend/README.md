@@ -318,7 +318,7 @@ For transaction and concurrency checks against an **explicit disposable localhos
 database ending in `_test`**, run:
 
 ```bash
-SHOP_TEST_DATABASE_URL=mysql://USER:PASSWORD@127.0.0.1:3306/du_shop_test \
+SHOP_TEST_DATABASE_URL='mysql://USER:PASSWORD@127.0.0.1:3306/du_shop_test?allowPublicKeyRetrieval=true' \
   node --import ./du-platform-frontend/tooling/node_modules/tsx/dist/loader.mjs du-platform-frontend/tooling/scripts/tests/shop-database.mjs
 ```
 

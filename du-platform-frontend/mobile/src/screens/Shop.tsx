@@ -5,9 +5,10 @@ import * as SecureStore from "expo-secure-store";
 import * as Crypto from "expo-crypto";
 import { ApiError, request, type Catalog, type Product } from "../api";
 import { canRequestProduct, deliveryCoverage, defaultShopFilters, filterShopProducts, shopCategories, type ShopFilters } from "../shopDiscovery";
+import { deviceLanguage } from "../deviceLanguage";
 import { productImageUrl as imageUrl } from "../media";
 import { useCart } from "../cart";
-import { canEditRejectedRequest, readPendingOrder, readQuoteAcceptance, reconcileQuoteAcceptance, type QuoteAcceptanceAttempt, type OrderPayload, type Order } from "../checkout";
+import { canEditRejectedRequest, readPendingOrder, readQuoteAcceptance, wasRejected, reconcileQuoteAcceptance, type QuoteAcceptanceAttempt, type OrderPayload, type Order } from "../checkout";
 import { saveSecurePayload, readSecurePayload, deleteSecurePayload } from "../securePayload";
 import { ORDER_KEY, PENDING_ORDER_KEY, PENDING_ORDER_COMMAND_KEY, useSession } from "../session";
 import { Action, Card, Copy, Field, Heading, Loading, Message, Screen, colors } from "../ui";
@@ -139,7 +140,7 @@ function ProductUpdates({ product }: { product: Product }) {
     try {
       await request("/shop/restock-notifications", {
         method: "POST", signal: controller.signal,
-        body: { email: email.trim(), productId: product.id, productSlug: product.slug, productName: product.name, language: "en" },
+        body: { email: email.trim(), productId: product.id, productSlug: product.slug, productName: product.name, language: deviceLanguage() },
       });
       if (!controller.signal.aborted) setStatus("sent");
     } catch (e) {
@@ -172,6 +173,7 @@ function PublishedDetails({productId}:{productId:number}) {
 export function CartScreen() {
   const cart=useCart(),session=useSession(); const [name,setName]=useState(session.user?.fullName||"");const [email,setEmail]=useState(session.user?.email||"");const [country,setCountry]=useState("");const [city,setCity]=useState("");const [address,setAddress]=useState("");const [postal,setPostal]=useState("");const [notes,setNotes]=useState("");const [pending,setPending]=useState<OrderPayload|null>(null);const [order,setOrder]=useState<Order|null>(null);const [busy,setBusy]=useState(false);const [error,setError]=useState("");
   const sending = useRef(false);
+  const [rejected, setRejected] = useState(false);
   const [restored, setRestored] = useState(false);
   const [restoreAttempt, setRestoreAttempt] = useState(0);
   useEffect(() => {
@@ -197,7 +199,7 @@ export function CartScreen() {
   const submit = async () => {
     if (sending.current || !restored || (!pending && !orderable)) return;
     sending.current = true;
-    setError(""); setBusy(true);
+    setError(""); setBusy(true); setRejected(false);
     let payload = pending;
     try {
       if (!payload) {
@@ -207,7 +209,7 @@ export function CartScreen() {
         const requestToken = Array.from(bytes, b => b.toString(16).padStart(2,"0")).join("");
         payload = {
           items: cart.items.map(item => ({ productId: item.product.id, quantity: item.quantity })),
-          currency: "EUR", language: "en", customerName: name.trim(), customerEmail: email.trim(),
+          currency: "EUR", language: deviceLanguage(), customerName: name.trim(), customerEmail: email.trim(),
           shippingCountry: country.trim(), shippingCity: city.trim(), shippingAddress: address.trim(),
           postalCode: postal.trim(), customerNotes: notes.trim(), deliverySpeed: "normal",
           paymentMethod: "manual_assisted", analyticsConsent: false, requestToken,
@@ -226,6 +228,7 @@ export function CartScreen() {
       cart.finish(payload.requestToken, true);
       setPending(null); setOrder(receipt);
     } catch (e) {
+      setRejected(wasRejected(e));
       if (payload && canEditRejectedRequest(e, Boolean(pending))) {
         try {
           await deleteSecurePayload(PENDING_ORDER_KEY);
@@ -240,6 +243,16 @@ export function CartScreen() {
     } finally {
       sending.current = false;
       setBusy(false);
+    }
+  };
+  const releaseRequest = async () => {
+    if (sending.current || !pending) return;
+    try {
+      await deleteSecurePayload(PENDING_ORDER_KEY);
+      cart.finish(pending.requestToken, false);
+      setPending(null); setRejected(false); setError("");
+    } catch {
+      setError("Could not clear the saved request. Try again.");
     }
   };
   const catalogue = useCatalog();
@@ -279,8 +292,12 @@ export function CartScreen() {
       <Field label="City" value={city} onChangeText={setCity} editable={editable} />
       <Field label="Address" value={address} onChangeText={setAddress} editable={editable} />
       <Field label="Postal code" value={postal} onChangeText={setPostal} editable={editable} />
-      <Field label="Notes (optional)" value={notes} onChangeText={setNotes} multiline editable={editable} />
+      <Field label="Notes (optional)" value={notes} onChangeText={setNotes} multiline maxLength={1000} editable={editable} />
       <Action title={busy ? "Sending…" : pending ? "Retry same request" : "Send assisted-order request"} disabled={busy || !restored} onPress={() => void submit()} />
+      {pending && rejected && !busy && <>
+        <Copy>The shop did not accept this request. Check your email for a receipt before you change or discard it.</Copy>
+        <Action title="Edit or discard this request" secondary onPress={() => void releaseRequest()} />
+      </>}
     </Card>}
   </Screen>;
 }

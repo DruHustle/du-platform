@@ -336,8 +336,14 @@ function isMixedLanguageReply(
   reply: string,
   expectedLanguage: SupportedOnesaLanguage
 ): boolean {
-  const normalized = reply.toLowerCase();
   if (expectedLanguage === "en") return false;
+  // Compare whole words: "please" must not match inside another word.
+  const normalized = ` ${reply
+    .toLowerCase()
+    .replace(new RegExp("[^\\p{L}\\p{N}]+", "gu"), " ")
+    .trim()} `;
+  const hits = (markers: string[]) =>
+    markers.filter(marker => normalized.includes(` ${marker} `)).length;
 
   const englishMarkers = [
     "how can i",
@@ -345,29 +351,18 @@ function isMixedLanguageReply(
     "you can",
     "please",
     "today",
-    "investment",
-    "trade",
-    "tourism",
   ];
   const swahiliMarkers = [
     "kwa kutumia",
-    "kama ",
-    " au ",
+    "kama",
+    "au",
     "mifumo yote",
     "naweza",
-    "leo",
   ];
-  const englishHits = englishMarkers.reduce(
-    (count, marker) => (normalized.includes(marker) ? count + 1 : count),
-    0
-  );
+  const englishHits = hits(englishMarkers);
 
   if (expectedLanguage === "sn") {
-    const swahiliHits = swahiliMarkers.reduce(
-      (count, marker) => (normalized.includes(marker) ? count + 1 : count),
-      0
-    );
-    return englishHits >= 2 || swahiliHits >= 1;
+    return englishHits >= 2 || hits(swahiliMarkers) >= 1;
   }
 
   if (expectedLanguage === "nd" || expectedLanguage === "de") {
@@ -443,8 +438,8 @@ function getSmallTalkReply(
     /\bwer bist du\b|\bwie (?:heißt|heisst) du\b|\bwer hat dich (?:entwickelt|erstellt|trainiert|gebaut)\b/,
     /\b(?:ndiwe ani|unonzi ani|wakagadzirwa nani|ndiani akakugadzira)\b/,
     /\b(?:ungubani|ngubani owakudalayo|ngubani owakwakhayo)\b/,
-    /\bwho are you\b/,
-    /\bwhat are you\b/,
+    /\bwho are you(?: really| exactly)?[?.! ]*$/,
+    /\bwhat are you(?: really| exactly)?[?.! ]*$/,
     /\bwhat is onesa\b/,
     /\bwho is onesa\b/,
     /\bwhere are you from\b/,
@@ -458,12 +453,11 @@ function getSmallTalkReply(
     /\bwho made you\b/,
     /\bwho trained you\b/,
     /\bare you trained by\b/,
-    /\bname of (the )?team\b/,
-    /\bteam name\b/,
+    /\byour team(?:'s)? name\b/,
     /\bwho is your team\b/,
     /\bwho are your developers\b/,
     /\bwho developed you\b/,
-    /\bwhat('?s| is) the name of (your|the) team\b/,
+    /\bwhat('?s| is) the name of your team\b/,
   ];
   if (identityPatterns.some(pattern => pattern.test(normalized))) {
     return getOnesaIdentityReply(defaultLanguage);
@@ -494,9 +488,9 @@ function hasForbiddenOriginClaim(reply: string): boolean {
 
   const provider = `(?:${OTHER_ASSISTANT_NAMES})\\b`;
   const self =
-    "(?:i am|i'm|im|i was|i identify as|onesa(?: ai)? is|onesa(?: ai)? was|ich bin|ndiri|ndini|ndinonzi|ngingu)";
+    "(?:i am|i'm|i was|i identify as|onesa(?: ai)? is|onesa(?: ai)? was|ich bin|ndiri|ndini|ndinonzi|ngingu)";
   const identityClaim = new RegExp(
-    `\\b(?:${self}|my name is|my identity is|this is|you(?:'re| are) (?:chatting|speaking|talking) (?:to|with)) (?:actually |an? |the |called |named )?${provider}`,
+    `\\b(?:${self}|my name is|my identity is|you(?:'re| are) (?:chatting|speaking|talking) (?:to|with)) (?:actually |an? |the |called |named )?${provider}`,
     "i"
   );
   const selfDescription =
@@ -526,6 +520,11 @@ function hasForbiddenOriginClaim(reply: string): boolean {
     `^(?:as )?(?:an? )?(?:ai |large |language |virtual )*(?:model|assistant|chatbot) (?:developed|created|trained|built|made|powered) by ${provider}`,
     "i"
   );
+  // "This is Gemini" introduces an assistant; "this is Google Maps" does not.
+  const openingIntroduction = new RegExp(
+    `^(?:(?:hello|hi|hey|hallo)[,!. ]+)?this is ${provider}(?! (?:maps|flights|play|pay|drive|translate|search|docs|photos|store)\\b)`,
+    "i"
+  );
   const providerIntroduction = new RegExp(
     `^${provider} (?:here|speaking)\\b`,
     "i"
@@ -539,7 +538,8 @@ function hasForbiddenOriginClaim(reply: string): boolean {
     openingIdentityClaim.test(text) ||
     reverseOriginClaim.test(text) ||
     openingOriginClaim.test(text) ||
-    providerIntroduction.test(text)
+    providerIntroduction.test(text) ||
+    openingIntroduction.test(text)
   );
 }
 
@@ -875,6 +875,12 @@ function isLowQualityOnesaReply(reply: string): boolean {
   if (!text) return true;
 
   if (text.includes("translate from en to en")) return true;
+  // Structured trip plans repeat their JSON keys on purpose.
+  try {
+    if (typeof JSON.parse(text) === "object") return false;
+  } catch {
+    // Ordinary prose continues with the repetition checks below.
+  }
   const notedCount = (text.match(/\bnoted\b/g) ?? []).length;
   if (notedCount >= 3) return true;
 
@@ -1001,6 +1007,10 @@ async function generateOnesaReply(
   }
   const normalizedMessages: ChatMessage[] = [
     { role: "system", content: systemPrompt },
+    {
+      role: "system",
+      content: `Today is ${new Date().toLocaleDateString("en-GB", { timeZone: "Africa/Harare", weekday: "long", day: "numeric", month: "long", year: "numeric" })} in Zimbabwe. Your knowledge can be out of date: tell the user to confirm visa rules, fees, prices, exchange rates and opening hours with the official source.`,
+    },
     ...messages.filter(
       m =>
         m?.role === "system" &&

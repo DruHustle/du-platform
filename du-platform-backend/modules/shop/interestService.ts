@@ -47,7 +47,13 @@ export class ProductInterestService extends NewsletterService {
         [product.slug, input.email]
       );
       const row = rows[0];
-      if (row.status === "confirmed" || row.recent) return;
+      // A cancelled request starts again at once; only a pending confirmation
+      // email is held back from being repeated within the hour.
+      if (
+        row.status === "confirmed" ||
+        (row.status === "pending" && row.recent)
+      )
+        return;
       const token = newsletterToken(),
         cancel = newsletterToken(),
         generation = row.generation + 1;

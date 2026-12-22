@@ -86,7 +86,7 @@
     "framer-motion": "^12.23.22",
     "i18next": "^26.3.4",
     "lucide-react": "^0.453.0",
-    "mysql2": "^3.24.5",
+    "mysql2": "^3.27.0",
     "react": "^19.2.1",
     "react-dom": "^19.2.1",
     "react-globe.gl": "^2.37.0",

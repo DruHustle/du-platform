@@ -4,6 +4,7 @@ import { useNavigation } from "@react-navigation/native";
 import { AirportField, useAirportDirectory } from "../AirportField";
 import { airportCode } from "../travelAirports";
 import * as WebBrowser from "expo-web-browser";
+import { openSite } from "../openSite";
 import { ApiError, request, type TravelCriteria, type TravelQuote } from "../api";
 import { useSession } from "../session";
 import { currentQuote, flightLegSummary, validAwinReferral } from "../travelHandoff";
@@ -274,7 +275,7 @@ function TravelForm({route, session}: {route?: TravelRoute; session: ReturnType<
       }
     }
   }
-  return <Screen><Heading>Travel</Heading><Copy>{category === "flights" ? "Compare flights to Zimbabwe and across Southern Africa. Include checked baggage and the journey from the airport in your budget." : "Find a family stay. Compare the cost for all nights, rooms and children before choosing a property."}</Copy>{link.website && <Card><Copy>This Travel page is available on the website.</Copy><Action title={`Open ${route?.params?.section?.replaceAll("-", " ") || "Travel"} on the website`} secondary onPress={()=>void WebBrowser.openBrowserAsync(`https://www.diasporaunlocked.com${link.website}`).catch(()=>setError("Could not open the browser."))}/></Card>}<Card><Heading>Find options</Heading><View style={{flexDirection: "row", flexWrap: "wrap", gap: 8}}>
+  return <Screen><Heading>Travel</Heading><Copy>{category === "flights" ? "Compare flights to Zimbabwe and across Southern Africa. Include checked baggage and the journey from the airport in your budget." : "Find a family stay. Compare the cost for all nights, rooms and children before choosing a property."}</Copy>{link.website && <Card><Copy>This Travel page is available on the website.</Copy><Action title={`Open ${route?.params?.section?.replaceAll("-", " ") || "Travel"} on the website`} secondary onPress={()=>void openSite(link.website!).catch(()=>setError("Could not open the browser."))}/></Card>}<Card><Heading>Find options</Heading><View style={{flexDirection: "row", flexWrap: "wrap", gap: 8}}>
       {(["flights", "stays"] as const).map(option => {
         const label = option === "flights" ? "Flights" : "Stays";
         return <View key={option} style={{flexGrow: 1, flexBasis: 100}}>
@@ -309,8 +310,8 @@ function TravelForm({route, session}: {route?: TravelRoute; session: ReturnType<
     {(category === "stays" || tripType === "return") &&
       <Field label={category==="flights"?"Return date (YYYY-MM-DD)":"Check-out date (YYYY-MM-DD)"} value={returnDate}
         editable={!busy} onChangeText={value => { clearResults(); setReturnDate(value); }} maxLength={10}/>}
-    {category === "stays" && <Field label="Guest nationality (two-letter country code)" value={nationality} returnKeyType="done" maxLength={2} autoCapitalize="characters" autoCorrect={false} editable={!busy} onChangeText={value => {
-    setNationality(value.toUpperCase()); clearResults();
+    {category === "stays" && <Field label="Guest nationality (country)" value={nationality} returnKeyType="done" maxLength={60} autoCapitalize="words" autoCorrect={false} editable={!busy} onChangeText={value => {
+    setNationality(value); clearResults();
   }} />}
     <TravelPartyFields party={party} category={category} disabled={busy}
       onChange={value => { clearResults(); setParty(value); }}/>
@@ -364,7 +365,7 @@ function TravelForm({route, session}: {route?: TravelRoute; session: ReturnType<
       {selected && <Copy>{partySummary(selected.criteria, selected.category)}</Copy>}
       <Action title={selected ? "Load into search" : "Open My Trips on website"} secondary disabled={busy} onPress={()=>{
       if (!selected) {
-        void WebBrowser.openBrowserAsync("https://www.diasporaunlocked.com/travel/my-trips").catch(()=>setError("Could not open the browser."));
+        void openSite("/travel/my-trips").catch(()=>setError("Could not open the browser."));
         return;
       }
       const c=selected.criteria; changeCategory(selected.category); setOrigin(c.origin); setDestination(c.destination);
@@ -382,8 +383,9 @@ function TravelForm({route, session}: {route?: TravelRoute; session: ReturnType<
   <Card><Heading>Plan the rest of your trip</Heading>
     {([
       ["Car hire", "/travel/car-hire", "Check the deposit and ask the rental company about written border permission."],
+      ["Before you travel", "/travel/explore#before-you-travel", "Check visa, passport, children's travel and customs rules before you book."],
       ["Weather", "/travel/weather", "See the forecast for your destination."],
       ["My Trips", "/travel/my-trips", "Review your saved choices and add your own budget estimates."],
-    ] as const).map(([title, path, description]) => <View key={path}><Copy>{description}</Copy><Action title={`Open ${title} on the website`} secondary onPress={() => void WebBrowser.openBrowserAsync(`https://www.diasporaunlocked.com${path}`).catch(() => setError("The browser could not open. Try again."))} /></View>)}
+    ] as const).map(([title, path, description]) => <View key={path}><Copy>{description}</Copy><Action title={`Open ${title} on the website`} secondary onPress={() => void openSite(path).catch(() => setError("The browser could not open. Try again."))} /></View>)}
     </Card></Screen>;
 }

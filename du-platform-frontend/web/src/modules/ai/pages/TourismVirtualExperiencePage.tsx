@@ -8,6 +8,7 @@ import {
 } from "@/modules/ai/lib/useExperienceRequests";
 import { useMediaStream } from "@/modules/ai/lib/useMediaStream";
 import Layout from "@/components/Layout";
+import { CSRF_HEADERS } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { animateCameraFocus } from "@/modules/ai/vr/interactionManager";
 import VirtualExperienceCanvas from "@/modules/ai/vr/VirtualExperienceCanvas";
@@ -752,7 +753,7 @@ export default function TourismVirtualExperiencePage() {
           const speechRes = await fetch("/api/speech", {
             signal: experienceMediaSignal(signal),
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...CSRF_HEADERS },
             body: JSON.stringify({
               action: "tts",
               text,
@@ -773,7 +774,7 @@ export default function TourismVirtualExperiencePage() {
           const ttsRes = await fetch("/api/tts", {
             signal: experienceMediaSignal(signal),
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...CSRF_HEADERS },
             body: JSON.stringify({
               text,
               voiceId: selectedVoiceId,
@@ -1007,6 +1008,7 @@ export default function TourismVirtualExperiencePage() {
       formData.append("provider", "groq");
       const res = await fetch("/api/speech", {
         method: "POST",
+        headers: CSRF_HEADERS,
         body: formData,
         signal: experienceMediaSignal(signal),
       });
@@ -1024,6 +1026,7 @@ export default function TourismVirtualExperiencePage() {
     async (blob: Blob, signal: AbortSignal): Promise<string> => {
       const res = await fetch("/api/whisper", {
         method: "POST",
+        headers: CSRF_HEADERS,
         body: blob,
         signal: experienceMediaSignal(signal),
       });

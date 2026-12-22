@@ -1,4 +1,4 @@
-export type ApiErrorPayload = { code?: string; message?: string };
+export type ApiErrorPayload = { code?: string; message?: string; details?: { issues?: { message?: unknown }[] } };
 export class ApiError extends Error {
   constructor(message: string, public status = 0, public code = "NETWORK_ERROR") {
     super(message);
@@ -61,7 +61,11 @@ export async function request<T>(path: string, options: {
   }
   if (!response.ok || payload?.success === false) {
     const error: ApiErrorPayload = payload?.error || {};
-    throw new ApiError(error.message || payload?.message || "The service is unavailable. Please try again.", response.status, error.code || "API_ERROR");
+    // The generic validation message does not say which detail to correct.
+    const issues = error.code === "VALIDATION_ERROR" && Array.isArray(error.details?.issues)
+      ? Array.from(new Set(error.details.issues.map(issue => issue?.message).filter(text => typeof text === "string" && text)))
+      : [];
+    throw new ApiError(issues.join(" ") || error.message || payload?.message || "The service is unavailable. Please try again.", response.status, error.code || "API_ERROR");
   }
   return (payload?.success === true && "data" in payload ? payload.data : payload) as T;
 }
@@ -71,7 +75,8 @@ export type ChatMessage = { role: "user" | "assistant"; content: string };
 export async function requestOnesaReply(conversation: ChatMessage[], signal: AbortSignal): Promise<string> {
   const result = await request<{ reply: string; truncated?: boolean }>("/ai/chat", {
     method: "POST",
-    body: { messages: conversation.slice(-20), language: "en" },
+    // Without a language the assistant answers in the language of the question.
+    body: { messages: conversation.slice(-20) },
     signal,
     timeoutMs: 30_000,
   });

@@ -12,6 +12,8 @@ import {
   Brain,
   ShoppingBag,
   Layers,
+  MapPin,
+  CircleHelp,
   type LucideIcon,
 } from "lucide-react";
 import { useTranslation } from "react-i18next";
@@ -46,6 +48,21 @@ const routeTitles = new Map([
   ["/travel/weather", "travel.weather"],
   ["/travel/explore", "travel.explore"],
   ["/travel/planner", "travel.onesa-planner"],
+  ["/travel", "travel.title"],
+  ["/travel/explore#before-you-travel", "travel.documents.title"],
+  ["/travel/virtual-experience", "tourism.vr.seo.title"],
+  ["/travel/augmented-experience", "tourism.ar.seo.title"],
+  ["/onesa-ai-chat", "onesa.title"],
+  ["/regulations", "regulations.title"],
+  ["/delivery-and-returns", "pilot.procedures_title"],
+  ["/legal-notice", "pilot.operator_title"],
+  ["/privacy-policy", "legal.privacy.title"],
+  ["/terms-of-service", "legal.terms.title"],
+  ["/account-deletion", "deletion.title"],
+  ["/newsletter", "footer.newsletter.title"],
+  ["/cookie-settings", "cookies.settings.title"],
+  ["/login", "auth.login"],
+  ["/investment/opportunities", "investment.sectors_title"],
   ["/care", "nav.care"],
   ["/business-guides", "nav.business_guides"],
   ...(["farming", "mining", "construction", "food", "solar"] as const).map(slug =>
@@ -89,6 +106,8 @@ export default function SearchResults() {
     Shop: ShoppingBag,
     Product: ShoppingBag,
     Collection: Layers,
+    Destination: MapPin,
+    Help: CircleHelp,
   };
   const categoryLabels: Record<string, string> = {
     Tourism: tr("search.categories.tourism", "Travel"),
@@ -101,6 +120,8 @@ export default function SearchResults() {
     Product: t("shop.product"),
     Collection: t("shop.collections"),
     Compliance: tr("search.categories.compliance", "Compliance"),
+    Destination: t("search.categories.destination"),
+    Help: t("search.categories.help"),
   };
 
   useEffect(() => setDraft(query), [query]);

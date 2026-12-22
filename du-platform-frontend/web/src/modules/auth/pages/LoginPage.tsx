@@ -20,10 +20,10 @@ import { Link, useLocation } from "wouter";
 import { useSearch } from "wouter/use-browser-location";
 import {
   api,
-  getApiErrorMessage,
   hasLoggedInBefore,
   saveAuthToken,
 } from "@/lib/api";
+import { localizedApiError } from "@/lib/localizedApiError";
 import { primeCurrentUserBootstrap } from "@/lib/authSessionBootstrap";
 
 export default function Login() {
@@ -72,7 +72,7 @@ export default function Login() {
       setLocation(nextPath);
     } catch (err: any) {
       setError(
-        getApiErrorMessage(err, t("auth.login_failed"))
+        localizedApiError(err, t, t("auth.login_failed"))
       );
     } finally {
       setLoading(false);

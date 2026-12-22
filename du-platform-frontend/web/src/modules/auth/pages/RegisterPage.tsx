@@ -23,7 +23,8 @@ import {
 import { Link, useLocation } from "wouter";
 import { useSearch } from "wouter/use-browser-location";
 import { authPageLink, returnPathFromSearch } from "@/lib/safeRedirect";
-import { api, getApiErrorMessage, saveAuthToken } from "@/lib/api";
+import { api, saveAuthToken } from "@/lib/api";
+import { localizedApiError } from "@/lib/localizedApiError";
 import { primeCurrentUserBootstrap } from "@/lib/authSessionBootstrap";
 
 export default function Register() {
@@ -78,25 +79,25 @@ export default function Register() {
   const fieldErrors = {
     firstName:
       touched.firstName && !normalizedFirstName
-        ? "First name is required."
+        ? t("auth.first_name_required")
         : "",
     lastName:
-      touched.lastName && !normalizedLastName ? "Surname is required." : "",
+      touched.lastName && !normalizedLastName ? t("auth.surname_required") : "",
     email:
-      touched.email && !formData.email
-        ? "Email is required."
-        : touched.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email)
-          ? "Please enter a valid email address."
+      touched.email && !formData.email.trim()
+        ? t("auth.email_required")
+        : touched.email && !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(formData.email.trim())
+          ? t("auth.email_invalid")
           : "",
     password:
       touched.password && !formData.password
-        ? "Password is required."
+        ? t("auth.password_required")
         : touched.password && passwordIssue
           ? passwordIssueMessage
           : "",
     confirmPassword:
       touched.confirmPassword && formData.password !== formData.confirmPassword
-        ? "Passwords do not match."
+        ? t("auth.password_mismatch")
         : "",
   };
 
@@ -143,7 +144,7 @@ export default function Register() {
       setLocation(nextPath);
     } catch (err: any) {
       setError(
-        getApiErrorMessage(err, "Registration failed. Please try again.")
+        localizedApiError(err, t, t("auth.register_failed"))
       );
     } finally {
       setLoading(false);
@@ -421,7 +422,9 @@ export default function Register() {
                     type="button"
                     onClick={() => setShowConfirmPassword(prev => !prev)}
                     aria-label={
-                      showConfirmPassword ? "Hide password" : "Show password"
+                      showConfirmPassword
+                        ? t("auth.reset.hide_password")
+                        : t("auth.reset.show_password")
                     }
                     className="absolute right-1 top-1/2 min-h-11 min-w-11 flex items-center justify-center -translate-y-1/2 text-white/70 hover:text-white transition-colors"
                   >
@@ -498,7 +501,7 @@ export default function Register() {
                 {loading ? (
                   <>
                     <Loader2 className="mr-2 h-4 w-4 animate-spin" />
-                    Creating Account...
+                    {t("auth.creating_account")}
                   </>
                 ) : (
                   <>

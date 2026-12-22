@@ -59,6 +59,7 @@ tourism.attractions.vicfalls.sources.vf
 tourism.attractions.vicfalls.sources.vfnp
 tourism.landing.caption
 tourism.landing.highlight
+tourism.onesa.trip_planner.comfort_options.premium
 tourism.onesa.trip_planner.comfort_options.standard
 tourism.onesa.trip_planner.multi_city_placeholder
 tourism.other_attractions.eastern_highlands.source

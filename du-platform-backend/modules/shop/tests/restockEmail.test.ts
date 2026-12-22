@@ -274,6 +274,24 @@ describe.skipIf(!url)(
       ).toBe("cancelled");
       expect((await jobs())[0].status).toBe("skipped");
     });
+    it("lets a reader ask again straight after cancelling, but not repeat a pending confirmation", async () => {
+      await register();
+      await register();
+      expect(await jobs()).toHaveLength(1);
+      const [row] = await query(
+        "SELECT cancel_token FROM shop_restock_notifications WHERE product_slug='interest-fixture'"
+      );
+      await service.cancel(row.cancel_token);
+      await register();
+      expect(await jobs()).toHaveLength(2);
+      expect(
+        (
+          await query(
+            "SELECT status FROM shop_restock_notifications WHERE product_slug='interest-fixture'"
+          )
+        )[0].status
+      ).toBe("pending");
+    });
     it("does not send an expired confirmation and rejects unpublished registration", async () => {
       await register();
       const token = await confirmToken();

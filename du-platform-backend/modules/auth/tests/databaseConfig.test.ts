@@ -29,9 +29,15 @@ describe("production database selection", () => {
     expect(() => databaseConnectionOptions({ ...aiven, AIVEN_CA_CERT: "", AIVEN_CA_CERT_PATH: "/not-present/ca.pem" })).toThrow(/cannot be read/);
   });
 
+  it("never requests the password key without TLS from another machine or in production", () => {
+    for (const env of [aiven, { NODE_ENV: "test", DATABASE_URL: "mysql://user:secret@db.example/app_test" }])
+      expect(databaseConnectionOptions(env)).not.toHaveProperty("allowPublicKeyRetrieval");
+  });
+
   it("retains disposable local development connections without production TLS requirements", () => {
     const options = databaseConnectionOptions({ NODE_ENV: "test", DATABASE_URL: "mysql://user:secret@localhost/app_test" });
     expect(options?.ssl).toBeUndefined();
+    expect(options?.allowPublicKeyRetrieval).toBe(true);
     expect(databaseConnectionOptions({ NODE_ENV: "production", DATABASE_URL: "mysql://user:secret@localhost/app_test" })).toBeNull();
   });
 });

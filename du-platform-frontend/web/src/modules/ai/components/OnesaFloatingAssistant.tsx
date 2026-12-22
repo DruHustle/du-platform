@@ -1,3 +1,7 @@
+import {
+  bubbleIsVisible,
+  restoreBubblePosition,
+} from "@/modules/ai/lib/bubblePosition";
 import { watchOnesaRecovery } from "../lib/onesaRecovery";
 import {
   useCallback,
@@ -150,13 +154,19 @@ export default function OnesaFloatingAssistant() {
       try {
         window.localStorage.setItem(
           getBubbleStorageKey(),
-          JSON.stringify(position)
+          JSON.stringify({
+            ...position,
+            hidden: !bubbleIsVisible(position, bubbleDimensions, {
+              width: window.innerWidth,
+              height: window.innerHeight,
+            }),
+          })
         );
       } catch {
         // Ignore storage write failures.
       }
     },
-    [getBubbleStorageKey]
+    [bubbleDimensions, getBubbleStorageKey]
   );
 
   const updateBubblePosition = useCallback(
@@ -212,10 +222,14 @@ export default function OnesaFloatingAssistant() {
       try {
         const saved = window.localStorage.getItem(getBubbleStorageKey());
         if (saved) {
-          const parsed = JSON.parse(saved) as { x?: unknown; y?: unknown };
-          if (typeof parsed?.x === "number" && typeof parsed?.y === "number") {
-            nextX = parsed.x;
-            nextY = parsed.y;
+          const restored = restoreBubblePosition(
+            JSON.parse(saved),
+            { width: bubbleWidth, height: bubbleHeight },
+            { width: window.innerWidth, height: window.innerHeight }
+          );
+          if (restored) {
+            nextX = restored.x;
+            nextY = restored.y;
             loadedFromStorage = true;
           }
         }
@@ -233,20 +247,19 @@ export default function OnesaFloatingAssistant() {
         bubbleWidth,
         bubbleHeight
       );
+      // Only a position the visitor chose is saved, never this default.
       updateBubblePosition(initialPosition);
-      if (!loadedFromStorage) {
-        persistBubblePosition(initialPosition);
-      }
     };
 
     initPosition();
   }, [
     clampBubblePosition,
+    desktopViewportWidth,
     getBubbleStorageKey,
-    persistBubblePosition,
     showOnesaBubble,
     isMobileViewport,
     updateBubblePosition,
+    viewportHeight,
   ]);
 
   useEffect(() => {
@@ -262,21 +275,14 @@ export default function OnesaFloatingAssistant() {
     );
     if (clamped.x !== bubblePosition.x || clamped.y !== bubblePosition.y) {
       updateBubblePosition(clamped);
-      persistBubblePosition(clamped);
     }
   }, [
     clampBubblePosition,
-    persistBubblePosition,
     showOnesaBubble,
     isMobileViewport,
     bubblePosition,
     updateBubblePosition,
   ]);
-
-  useEffect(() => {
-    if (!showOnesaBubble || !bubblePosition) return;
-    persistBubblePosition(bubblePosition);
-  }, [bubblePosition, persistBubblePosition, showOnesaBubble]);
 
   useLayoutEffect(() => {
     if (!showOnesaBubble) return;
@@ -319,14 +325,12 @@ export default function OnesaFloatingAssistant() {
 
     alignedDesktopDefaultPositionRef.current = true;
     updateBubblePosition(desiredPosition);
-    persistBubblePosition(desiredPosition);
   }, [
     bubbleDimensions.height,
     bubbleDimensions.width,
     bubblePosition,
     clampBubblePosition,
     isMobileViewport,
-    persistBubblePosition,
     showOnesaBubble,
     updateBubblePosition,
   ]);

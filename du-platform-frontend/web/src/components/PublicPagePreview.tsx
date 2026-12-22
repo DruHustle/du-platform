@@ -1,5 +1,6 @@
 import React from "react";
 import { travelGuides } from "../domain/travelGuides";
+import { showsTravelDocuments, travelDocuments } from "../domain/travelDocuments";
 import english from "../../public/locales/en/translation.json";
 import { providerPages } from "../modules/care/providers";
 import businessGuideTitles from "../domain/businessGuideTitles.json";
@@ -112,6 +113,19 @@ export function PublicPagePreview({
           <h2>{copy.pilot.returns_title}</h2>
           <p>{copy.pilot.returns_draft}</p>
           <p>{copy.pilot.complaints}</p>
+        </section>
+      )}
+      {showsTravelDocuments(pathname) && (
+        <section>
+          <h2>{copy.travel.documents.title}</h2>
+          <p>{copy.travel.documents.reviewed}</p>
+          {travelDocuments.map(({ id, source }) => (
+            <article key={id}>
+              <h3>{copy.travel.documents[id].title}</h3>
+              <p>{copy.travel.documents[id].body}</p>
+              <a href={source}>{copy.travel.documents[id].action}</a>
+            </article>
+          ))}
         </section>
       )}
       {["/travel", "/travel/explore", "/travel/flights", "/travel/stays", "/travel/car-hire"].includes(pathname) && (

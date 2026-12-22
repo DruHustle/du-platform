@@ -476,6 +476,19 @@ describe.skipIf(!url)("durable transactional messages", () => {
       expect(payload.html).toContain("&lt;script&gt;");
     }
   });
+  it("reserves an account for a configured administrator who asks for a reset link", async () => {
+    const email = `admin-${randomUUID()}@example.test`;
+    const previous = process.env.ADMIN_EMAILS;
+    process.env.ADMIN_EMAILS = email;
+    try {
+      const before = (await jobs()).length;
+      await new AuthService().forgotPassword({ email });
+      expect(await jobs()).toHaveLength(before + 1);
+    } finally {
+      if (previous === undefined) delete process.env.ADMIN_EMAILS;
+      else process.env.ADMIN_EMAILS = previous;
+    }
+  });
   it("returns neutral forgot-password responses without calling a slow or unavailable provider on the HTTP path", async () => {
     const u = await user();
     const sender = vi.fn(async () => {

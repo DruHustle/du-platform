@@ -56,8 +56,15 @@ export function databaseConnectionOptions(env: Environment): mysql.PoolOptions |
     throw new Error(`Production database TLS requires ${caPrefix}_CA_CERT or ${caPrefix}_CA_CERT_PATH`);
   }
 
+  // Local MySQL 8 servers have no trusted certificate. Fetching the password key
+  // without TLS is acceptable only over the loopback interface.
+  const address = rawUrl ? new URL(rawUrl).hostname : host;
+  const localOnly = !production && !ca &&
+    ["localhost", "127.0.0.1", "[::1]", "::1"].includes(address ?? "");
+
   return {
     ...connection,
+    ...(localOnly ? { allowPublicKeyRetrieval: true } : {}),
     waitForConnections: true,
     connectionLimit: 10,
     namedPlaceholders: true,

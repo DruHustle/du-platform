@@ -3,6 +3,7 @@ import React, { useEffect, useState } from "react";
 import { useNavigation } from "@react-navigation/native";
 import { ApiError, request } from "../api";
 import { useSession } from "../session";
+import { deviceLanguage } from "../deviceLanguage";
 import { Action, Card, Copy, Field, Heading, Loading, Message, Screen } from "../ui";
 
 const message = (error: unknown) => error instanceof Error ? error.message : "Unable to complete your request. Please try again.";
@@ -42,15 +43,20 @@ export function AccountScreen({ route }: { route?: AccountRoute } = {}) {
   const run = async (action: () => Promise<void>) => { if (busy) return; setError(""); setFeedback(""); setBusy(true); try { await action(); } catch (e) { setError(message(e)); } finally { setBusy(false); } };
   if (session.loading) return <Screen><Heading>Account</Heading><Loading label="Checking your account…" /></Screen>;
   if (session.error) return <Screen><Heading>Account</Heading><Message error message={session.error} /><Action title="Try again" onPress={() => void session.restore()} /><Action title="Sign out on this device" secondary disabled={busy} onPress={() => void run(() => session.signOut())} /></Screen>;
-  if (session.user && mode !== "forgot") return <Screen><Heading>Your account</Heading><Card><Copy>Signed in as {session.user.email}</Copy><Field label="Full name" value={profileName} onChangeText={setProfileName} autoComplete="name" /><Action title={busy ? "Saving…" : "Save profile"} disabled={busy || !profileName.trim() || profileName.trim() === session.user.fullName} onPress={() => void run(async () => { await session.updateProfile(profileName.trim()); setFeedback("Profile updated."); })} />{feedback ? <Message message={feedback} /> : null}{error ? <Message error message={error} /> : null}</Card><Action title="Sign out" secondary disabled={busy} onPress={() => void run(() => session.signOut())} /><Action title="Email password reset instructions" secondary disabled={busy} onPress={() => void run(async () => {await request("/auth/forgot-password",{method:"POST",body:{email:session.user!.email,language:"en"}});setFeedback("If this address matches an account, check your email for a reset link. Check your spam folder or try again later if it does not arrive.");})} /><Action title="Help and contact" secondary onPress={() => navigation.navigate("Contact")} /><AccountDeletion key={session.user.id} accountId={session.user.id} /></Screen>;
+  if (session.user && mode !== "forgot") return <Screen><Heading>Your account</Heading><Card><Copy>Signed in as {session.user.email}</Copy><Field label="Full name" value={profileName} onChangeText={setProfileName} autoComplete="name" /><Action title={busy ? "Saving…" : "Save profile"} disabled={busy || !profileName.trim() || profileName.trim() === session.user.fullName} onPress={() => void run(async () => { await session.updateProfile(profileName.trim()); setFeedback("Profile updated."); })} />{feedback ? <Message message={feedback} /> : null}{error ? <Message error message={error} /> : null}</Card><Action title="Sign out" secondary disabled={busy} onPress={() => void run(() => session.signOut())} /><Action title="Email password reset instructions" secondary disabled={busy} onPress={() => void run(async () => {await request("/auth/forgot-password",{method:"POST",body:{email:session.user!.email,language:deviceLanguage()}});setFeedback("If this address matches an account, check your email for a reset link. Check your spam folder or try again later if it does not arrive.");})} /><Action title="Help and contact" secondary onPress={() => navigation.navigate("Contact")} /><AccountDeletion key={session.user.id} accountId={session.user.id} /></Screen>;
   return <Screen><Heading>{mode === "register" ? "Create your account" : mode === "forgot" ? "Reset your password" : "Welcome back"}</Heading><Copy>{mode === "forgot" ? "Enter your account email to request a password reset link." : "Use your Diaspora Unlocked account to save trips on the website and in the app. You can browse as a guest."}</Copy><Card>
     {mode === "register" && <Field label="Full name" value={name} onChangeText={setName} autoComplete="name" />}
     <Field label="Email address" value={email} onChangeText={setEmail} keyboardType="email-address" autoCapitalize="none" autoComplete="email" />
     {mode !== "forgot" && <Field label="Password" value={password} onChangeText={setPassword} secureTextEntry autoComplete={mode === "register" ? "new-password" : "current-password"} />}
     {mode === "register" && <Copy>Use 8–255 characters, including an uppercase letter, a number and a special character.</Copy>}
+    {mode === "register" && <>
+      <Copy>By creating an account you accept the Terms of Service and confirm that you have read the Privacy Policy.</Copy>
+      <Action title="Read the Terms of Service" secondary onPress={() => navigation.navigate("External", { path: "/terms-of-service", title: "Terms of Service" })} />
+      <Action title="Read the Privacy Policy" secondary onPress={() => navigation.navigate("External", { path: "/privacy-policy", title: "Privacy Policy" })} />
+    </>}
     {error ? <Message error message={error} /> : null}{feedback ? <Message message={feedback} /> : null}
     <Action title={busy ? "Please wait…" : mode === "forgot" ? "Send reset instructions" : mode === "register" ? "Create account" : "Sign in"} disabled={busy} onPress={() => void run(async () => {
-      if (mode === "forgot") { await request("/auth/forgot-password", {method:"POST",body:{email:email.trim(),language:"en",next}}); setFeedback("If this address matches an account, check your email for a reset link. Check your spam folder or try again later if it does not arrive."); }
+      if (mode === "forgot") { await request("/auth/forgot-password", {method:"POST",body:{email:email.trim(),language:deviceLanguage(),next}}); setFeedback("If this address matches an account, check your email for a reset link. Check your spam folder or try again later if it does not arrive."); }
       else if (mode === "register") {
         await session.register(name.trim(), email.trim(), password);
         setPassword("");

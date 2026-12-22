@@ -1,4 +1,4 @@
-import { beforeEach, describe, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { registerOnesaAIRoutes, type OnesaRouteDeps } from "./onesaRoutes";
 import { getOnesaRouteDeps } from "./onesaRuntime";
 import * as catalogue from "./catalogueContext";
@@ -46,6 +46,10 @@ describe("Onesa public chat route", () => {
     });
     expect(generateOnesaReply).toHaveBeenCalledWith(
       [
+        {
+          role: "system",
+          content: expect.stringContaining("read-only public site index"),
+        },
         { role: "assistant", content: "Welcome." },
         { role: "user", content: "Hello" },
       ],
@@ -76,7 +80,7 @@ describe("Onesa public chat route", () => {
     expect(generateOnesaReply).not.toHaveBeenCalled();
   });
 
-  it("adds only the controlled public site index for platform capability questions", async () => {
+  it("adds only the controlled public site index to every conversation", async () => {
     await chat({
       language: "en",
       messages: [
@@ -99,7 +103,54 @@ describe("Onesa public chat route", () => {
       content: `Message ${i}`,
     }));
     await chat({ messages });
-    expect(generateOnesaReply.mock.calls[0][0]).toEqual(messages.slice(-20));
+    expect(generateOnesaReply.mock.calls[0][0].slice(1)).toEqual(
+      messages.slice(-20)
+    );
+  });
+
+  it("limits the length of each message sent to the provider", async () => {
+    await chat({ messages: [{ role: "user", content: "a".repeat(9000) }] });
+    expect(generateOnesaReply.mock.calls[0][0].at(-1).content).toHaveLength(
+      4000
+    );
+  });
+
+  describe("when catalogue wording matches no product", () => {
+    const miss = "No published product matches that request. Browse [the catalogue](/shop/products).";
+    const messages = [
+      { role: "user", content: "How do I handle a funeral from abroad?" },
+    ];
+    beforeEach(() => {
+      vi.spyOn(catalogue, "catalogueReply").mockResolvedValue(miss);
+    });
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    it("answers the general question and forbids unverified stock claims", async () => {
+      generateOnesaReply.mockResolvedValue({
+        reply: "Start with the official provider pages.",
+        truncated: false,
+      });
+      const res = await chat({ language: "en", messages });
+      const sent = generateOnesaReply.mock.calls[0][0];
+      expect(sent[1].content).toContain("no matching product");
+      expect(sent[1].content).toContain("never state");
+      expect(res.json).toHaveBeenCalledWith({
+        reply: "Start with the official provider pages.",
+        truncated: false,
+      });
+    });
+
+    it("still returns the catalogue answer when the assistant is unavailable", async () => {
+      generateOnesaReply.mockRejectedValue(new Error("offline"));
+      const res = await chat({ language: "en", messages });
+      expect(res.json).toHaveBeenCalledWith({
+        reply: miss,
+        truncated: false,
+        source: "published_catalogue",
+      });
+    });
   });
 
   it("guards the public response even if a runtime implementation returns a provider identity", async () => {

@@ -12,7 +12,8 @@ vi.mock("react-native", () => ({
   Platform: fakes.platform, Linking: { openURL: fakes.open }, StyleSheet: { create: x => x },
   Keyboard: { dismiss: vi.fn() }, Text: "Text", View: "View", Image: "Image", Pressable: "Pressable", Switch: "Switch",
 }));
-vi.mock("expo-web-browser", () => ({ openBrowserAsync: fakes.open }));
+vi.mock("expo-web-browser", () => ({ openBrowserAsync: fakes.open,
+  getCustomTabsSupportingBrowsersAsync: async () => ({ browserPackages: ["com.android.chrome"], preferredBrowserPackage: "com.android.chrome" }) }));
 vi.mock("expo-secure-store", () => ({ getItemAsync: async () => null }));
 vi.mock("expo-crypto", () => ({}));
 vi.mock("@react-navigation/native", async () => ({
@@ -70,7 +71,7 @@ describe.each(["ios", "android"])("%s public Travel and Shop screens", platform 
     });
     await render(<TravelScreen route={{ params: { section: category } }}/>);
     if (!flight) {
-      await enter("Guest nationality (two-letter country code)", "ZW");
+      await enter("Guest nationality (country)", "Zimbabwe");
       await press("Edit travellers and currency");
       await press("Add an adult");
       await press("Add a child");
@@ -104,7 +105,7 @@ describe.each(["ios", "android"])("%s public Travel and Shop screens", platform 
     await press("Search Pilot");
     expect(action("Search stays on KAYAK")).toBeUndefined();
     expect(fakes.request.mock.calls.some(([path]) => path === "/travel/search")).toBe(false);
-    await enter("Guest nationality (two-letter country code)", "DE");
+    await enter("Guest nationality (country)", "Germany");
     await press("Edit travellers and currency");
     await press("Add an adult");
     await press("Add a child");

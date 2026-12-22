@@ -83,7 +83,15 @@
     }
   },
   "auth": {
-    "create_account": "Batana neZIGD Platform",
+    "password_mismatch": "Mapasiwedhi haana kufanana.",
+    "first_name_required": "Nyorerai zita renyu.",
+    "surname_required": "Nyorerai zita remhuri yenyu.",
+    "creating_account": "Account iri kugadzirwa…",
+    "register_failed": "Account yenyu haina kugadzirwa. Edzai zvakare.",
+    "email_exists": "Pane account iripo kare neemail iyi. Pindai kana kugadzirisa pasiwedhi yenyu.",
+    "account_locked": "Maedza kakawanda zvisingabudiriri. Edzai gare gare kana kugadzirisa pasiwedhi yenyu.",
+    "rate_limited": "Zvikumbiro zvawandisa. Mirai zvishoma moedzazve.",
+    "create_account": "Batana neDiaspora Unlocked",
     "register_subtitle": "Gadzira account yechikuva. Kuona zviri pachikuva kana kunyoresa tsamba dzenhau hazvidi account.",
     "full_name": "Zita rakazara",
     "email": "Kero ye-Imeyiri",
@@ -128,12 +136,12 @@
     },
     "register": "Nyoresa",
     "password_rules": {
-      "too_short": "Pasipoti inofanira kuva nemavara anokwana 8.",
-      "too_long": "Pasipoti haifaniri kudarika mavara 255.",
-      "uppercase": "Pasipoti inofanira kuva nebhii guru rimwe chete kana kupfuura.",
-      "number": "Pasipoti inofanira kuva nenhamba imwe chete kana kupfuura.",
-      "special": "Pasipoti inofanira kuva nechiratidzo chimwe chete kana kupfuura.",
-      "meets": "Zvinodiwa pasipoti zvazadziswa"
+      "too_short": "Pasiwedhi inofanira kuva nemavara anokwana 8.",
+      "too_long": "Pasiwedhi haifaniri kudarika mavara 255.",
+      "uppercase": "Pasiwedhi inofanira kuva nebhii guru rimwe chete kana kupfuura.",
+      "number": "Pasiwedhi inofanira kuva nenhamba imwe chete kana kupfuura.",
+      "special": "Pasiwedhi inofanira kuva nechiratidzo chimwe chete kana kupfuura.",
+      "meets": "Zvinodiwa pasiwedhi zvazadziswa"
     },
     "signing_in": "Muri kupinda…",
     "email_required": "Nyorerai kero yenyu yeemail.",
@@ -1328,6 +1336,8 @@
     "access_denied": "Akaundi iyi inoda mvumo yekutungamirira uye email yakasimbiswa. Kana email yako ine mvumo, shandisa Wakanganwa Pasiwedhi wozopinda zvakare."
   },
   "shop": {
+    "price_unavailable": "Mutengo hausi kuwanikwa",
+    "estimates_unavailable": "Fungidziro yemari yekutumira neyekuchinja mari haisi kuwanikwa pari zvino. Munogona kutumira chikumbiro; mari yese ichaverengwa pachatumirwa, uye timu ichasimbisa mutengo wekupedzisira musati mabhadhara.",
     "collections": "Zvirongwa",
     "collections_title": "Zvaunofarira zveZimbabwe panzvimbo imwe",
     "explore_shop": "Ona zvigadzirwa zvese",
@@ -1411,12 +1421,12 @@
         "warriors-football-kit": "Kiti yevatsigiri venhabvu yeZimbabwe.",
         "shona-stone-sculpture": "Chivezwa chedombo.",
         "binga-basket": "Dengu rakarukwa nemaoko.",
-        "beaded-jewelry-set": "Traditional beaded necklace uye bracelet set.",
-        "mazoe-variety-pack": "Classic Zimbabwe yakanaka sarudzo.",
+        "beaded-jewelry-set": "Seti yechinyakare yechuma chemuhuro nebhengiri.",
+        "mazoe-variety-pack": "Zvinwiwa zveMazoe zvemhando dzakasiyana.",
         "cerevita-corn-banana-500g": "Chikafu chemangwanani chechibage nebhanana, 500g.",
         "mazoe-raspberry-2l-case-6": "Bulk kesi paki yemhuri uye zvipo.",
         "mazoe-orange-2l-case-6": "Chinwiwa cheorange mubhokisi remabhodhoro matanhatu e2L.",
-        "mazoe-orange-2l": "Single bhodhoro orenji cordial.",
+        "mazoe-orange-2l": "Chinwiwa cheorange, bhodhoro rimwe.",
         "pfuko-maheu-traditional-500ml-case-12": "Traditional maheu mune yakakosha kesi pack.",
         "pfuko-maheu-traditional-500ml-1": "Maheu echinyakare, bhodhoro rimwe re500ml.",
         "cascade-orange-400ml-case-6": "Chinwiwa chemukaka nemuchero weorenji mumabhodhoro matanhatu.",
@@ -1424,8 +1434,8 @@
         "royco-usavi-beef-75g": "Flavour musanganiswa wezviyo zvemuno nemagravies.",
         "colcom-pork-pie-100g": "Yakagadzirira-kudya-pai inonaka.",
         "cheeky-chilli-peri-peri-sauce-100ml": "Kupisa peri-peri kick yegrill nemachipisi.",
-        "mazoe-blackberry-2l": "Blackberry inodiwa inodiwa.",
-        "mazoe-cream-soda-2l": "Cream soda inonaka inonaka.",
+        "mazoe-blackberry-2l": "Chinwiwa cheblackberry chinofarirwa.",
+        "mazoe-cream-soda-2l": "Chinwiwa checream soda.",
         "maputi-40g": "Chikafu chechibage chakapfurwa.",
         "lobels-lemon-creams-150g": "Classic lemon cream mabhisikiti.",
         "sun-jam-500g": "Jamu yemichero, 500g.",
@@ -1714,6 +1724,8 @@
   "search": {
     "partial": "Mimwe mhinduro yetsvakiridzo haisi kuwanikwa pari zvino.",
     "categories": {
+      "destination": "Nzvimbo",
+      "help": "Rubatsiro neaccount",
       "tourism": "Kufamba",
       "investment": "Magwara ebhizinesi",
       "technology": "Onesa",
@@ -2021,6 +2033,8 @@
     "link_expired": "Link iyi haisi kushanda, yapera kana yakatoshandiswa. Kumbirai imwe link nefomu retsamba yenhau riri pazasi."
   },
   "pilot": {
+    "status_failed": "Mamiriro echikumbiro haana kuvhurika. Edzai zvakare.",
+    "status_not_found": "Hapana chikumbiro chinoenderana nechinongedzo ichi. Vhurai chinongedzo chitsva chiri muemail yerisiti yenyu.",
     "available_now": "Zviripo iye zvino",
     "home_purpose": "Zvigadzirwa zvekumusha, nzendo mudunhu uye mazano ebhizinesi anobatsira veZimbabwe nevamwe vanobva kumaodzanyemba kweAfrica vari kunze kwenyika.",
     "browse_products": "Ona zvigadzirwa",
@@ -2342,8 +2356,8 @@
       "affiliate-choice": "Enda kuKiwi.com uchibvumira kurondwa kwereferero",
       "referral-failed": "Chinongedzo chekomisheni hachina kuvhurika. Ndege yako ichakasarudzwa. Enda kumupi zvakananga kana kuedza zvakare.",
       "no-reservation": "DU haibhuki kana kubata mari. Kubhuka nemari yekupedzisira zvinosimbiswa pamupi.",
-      "nationality": "Nyika yeugari yemuenzi (mavara maviri)",
-      "nationality-note": "Somuenzaniso DE, ZW, ZA kana GB. Mari yehotera inogona kuenderana neugari; usanyora nhamba yepasipoti.",
+      "nationality": "Nyika yeugari yemuenzi",
+      "nationality-note": "Sarudza nyika iri papasipoti yemuenzi mukuru. Mari yehotera inogona kuenderana neugari; usanyora nhamba yepasipoti.",
       "selections": "Sarudzo dzemupi dzakasarudzwa",
       "selection-note": "Mashoko emupi akaparadzana nemari yako yekuronga. Anogona kuchinja uye haasi kubhuka. Mari yehotera isina kusimbiswa nemimwe mari hazvisanganiswi nemari yose yerwendo.",
       "no-selections": "Hausati wasarudza sarudzo dzemupi.",
@@ -2375,6 +2389,25 @@
       "flights": "Tsvaga ndege paKAYAK ↗",
       "stays": "Tsvaga pekugara paKAYAK ↗",
       "car-hire": "Tsvaga mota dzekuhaya paKAYAK ↗"
+    },
+    "documents": {
+      "title": "Usati waenda kuZimbabwe",
+      "reviewed": "Zvakaongororwa 22 Zvita 2026 · Mitemo inochinja, saka simbisa nezviremera usati wabhuka",
+      "entry": {
+        "title": "Mapasipoti nemavisa",
+        "body": "Mitemo yekupinda inoenderana nepasipoti yauri kufamba nayo, kwete nyika yaunogara. Tarisa nyika yepasipoti yako pawebhusaiti yehurumende yeeVisa: vamwe vafambi havadi visa, vamwe vanobhadhara vasvika, uye vamwe vanofanira kunyorera paindaneti vasati vasimuka. Tarisa kuti pasipoti yako inofanira kushanda kusvika rinhi uye kuti inoda mapeji mangani asina kunyorwa. Kana uriwo mugari weZimbabwe, bvunza embassy kuti ushandise pasipoti ipi.",
+        "action": "Verenga mibvunzo yepamutemo yeeVisa ↗"
+      },
+      "children": {
+        "title": "Kufamba nevana",
+        "body": "Takura pasipoti negwaro rekuzvarwa remwana mumwe nemumwe. Kana mumwe mubereki asiri kufamba, bvunza embassy nekambani yendege kana uchida tsamba yemvumo yakasainwa. Tarisa mitemo yenyika yega yega yamunochinjira ndege, kusanganisira South Africa.",
+        "action": "Tarisa mazano eUK ekupinda muZimbabwe ↗"
+      },
+      "customs": {
+        "title": "Kuuya nezvipo nezvekudya",
+        "body": "Traveller’s rebate yeZIMRA inobvumira zvinhu zvakaziviswa zvisingadariki US$200 pamwe chete uye zvisiri zvekutengesa. Unoishandisa kamwe pamwedzi, pakupinda kwako kwekutanga mumwedzi iwoyo. Zvimwe zvinhu zvinobhadhariswa mutero kunyange zviri pasi pemari iyi, zvinosanganisira mafuta ekubikisa, shuga, furawa, upfu, nyama nemafiriji. Tarisa runyorwa rwazvino, chengeta marisiti uye zivisa zvaunounza.",
+        "action": "Verenga nezve rebate kuZIMRA ↗"
+      }
     }
   },
   "weather": {

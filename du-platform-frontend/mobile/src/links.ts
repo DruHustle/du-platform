@@ -10,6 +10,12 @@ export function navigationPath(path: string): string {
   return `${base}${separator}token=${encodeURIComponent(token)}`;
 }
 
+// Destination links on the website open a section of the Travel page.
+export function travelSectionLink(path: string) {
+  if (!/^\/travel\/?(?:\?[^#]*)?#[a-z0-9-]+$/.test(path)) return;
+  return { path, title: "Destination guide" };
+}
+
 // Keep native research tabs and website-only Travel links faithful to their URLs.
 export function travelLink(section?: string): { category?: "flights" | "stays"; website?: string } {
   if (!section) return {};
