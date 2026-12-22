@@ -1,4 +1,5 @@
 import type { Pool } from "mysql2/promise";
+import { beginReadOnly } from "./databaseDialect";
 
 export type DatabaseStartupMode = "initialize" | "verify";
 
@@ -48,7 +49,7 @@ export const requiredColumns: Readonly<Record<string, readonly string[]>> = {
 export async function verifyDatabaseSchema(pool: Pick<Pool, "getConnection">): Promise<void> {
   const connection = await pool.getConnection();
   try {
-    await connection.query("START TRANSACTION READ ONLY");
+    await beginReadOnly(connection);
     for (const [table, columns] of Object.entries(requiredColumns)) {
       // All identifiers are source constants, never request data or environment values.
       const selection = columns.map(column => `\`${column}\``).join(", ");

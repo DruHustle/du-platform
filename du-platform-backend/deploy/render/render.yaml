@@ -1,6 +1,6 @@
 # Candidate only. Select this path explicitly; publishing it creates no resources.
 # Approved target: a normal free web service in the user's My Workspace.
-# Keep the current external Aiven database; no paid resource is defined here.
+# Uses an external database; no paid resource is defined here.
 services:
   - type: web
     name: du-platform-api
@@ -22,10 +22,14 @@ services:
       - key: DATABASE_STARTUP_MODE
         value: verify
       - key: DATABASE_PROVIDER
-        value: aiven
-      - key: AIVEN_MYSQL_URL
+        value: tidb
+      - key: TIDB_HOST
         sync: false
-      - key: AIVEN_CA_CERT
+      - key: TIDB_USER
+        sync: false
+      - key: TIDB_PASSWORD
+        sync: false
+      - key: TIDB_DATABASE
         sync: false
       - key: JWT_SECRET
         sync: false

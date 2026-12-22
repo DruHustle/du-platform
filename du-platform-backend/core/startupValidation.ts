@@ -1,6 +1,6 @@
 import { databaseStartupMode } from "../shared/databaseStartup";
 import { isMemoryFallbackEnabled } from "../shared/databaseRuntime";
-import { databaseProvider } from "../shared/databaseConfig";
+import { databaseEnvironment, databaseProvider } from "../shared/databaseConfig";
 
 function hasEnv(name: string) {
   return String(process.env[name] ?? "").trim().length > 0;
@@ -14,8 +14,7 @@ function collectDatabaseConfigErrors(errors: string[]) {
   const nodeEnv = getEnv("NODE_ENV", "development").toLowerCase();
   if (nodeEnv === "production" && !isMemoryFallbackEnabled()) {
     const provider = databaseProvider(process.env);
-    const prefix = provider === "aiven" ? "AIVEN_MYSQL" : "MYSQL";
-    const urlName = provider === "aiven" ? "AIVEN_MYSQL_URL" : "DATABASE_URL";
+    const { url: urlName, prefix } = databaseEnvironment[provider];
     const hasUrl = hasEnv(urlName);
     const hasDiscreteConfig =
       hasEnv(`${prefix}_HOST`) &&

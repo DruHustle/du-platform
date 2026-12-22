@@ -3,6 +3,7 @@ import { assertQuoteReadiness } from "./shopReadiness";
 import { recordShopFunnel } from "./funnel";
 import type { PoolConnection, RowDataPacket } from "mysql2/promise";
 import { db } from "../../shared/databaseRuntime";
+import { beginReadOnly } from "../../shared/databaseDialect";
 import { sha256 } from "../../shared/persistence/authStore";
 import {
   ShopRequestError,
@@ -62,7 +63,7 @@ export async function readOrderWorkspace(ref: string, token?: string) {
   }
   const p = await pool().getConnection();
   try {
-    await p.query("START TRANSACTION WITH CONSISTENT SNAPSHOT, READ ONLY");
+    await beginReadOnly(p, true);
     const [orders] = await p.query<RowDataPacket[]>(
       `SELECT * FROM shop_orders WHERE order_ref = ? ${token === undefined ? "" : "AND manage_token_hash = ?"}`,
       token === undefined ? [ref] : [ref, sha256(token)]

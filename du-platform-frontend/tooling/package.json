@@ -57,6 +57,7 @@
     "test:e2e:prelaunch": "cd ../.. && node --import ./du-platform-frontend/tooling/node_modules/tsx/dist/loader.mjs du-platform-frontend/tooling/scripts/tests/e2e-prelaunch.mjs",
     "test:recovery:custody": "cd ../.. && node du-platform-frontend/tooling/scripts/tests/recovery-custody.mjs",
     "test:recovery:application": "cd ../.. && node du-platform-frontend/tooling/scripts/tests/restored-application.mjs",
+    "test:tidb": "node scripts/tests/tidb-compatibility.mjs",
     "test:e2e:shop:followup": "cd ../.. && node --import ./du-platform-frontend/tooling/node_modules/tsx/dist/loader.mjs du-platform-frontend/tooling/scripts/tests/e2e-shop-followup.mjs",
     "test:backup:mac": "cd ../.. && PYTHONDONTWRITEBYTECODE=1 python3 du-platform-frontend/tooling/scripts/tests/mac-backup-pull.test.py",
     "test:e2e:ui": "cd ../.. && node --import ./du-platform-frontend/tooling/node_modules/tsx/dist/loader.mjs du-platform-frontend/tooling/scripts/tests/e2e-ui-consistency.mjs",
