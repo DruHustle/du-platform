@@ -44,6 +44,9 @@ jobs:
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1 -pnewsletter-ci-test-only"
           --health-interval=5s --health-timeout=5s --health-retries=20
+      tidb:
+        image: pingcap/tidb:v8.5.3
+        ports: ["4000:4000"]
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
@@ -103,6 +106,11 @@ jobs:
         run: pnpm --dir du-platform-backend exec vitest run --config vitest.config.ts modules/tests/databaseStartup.test.ts modules/tests/databaseStartup.mysql.test.ts
         env:
           STARTUP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test?allowPublicKeyRetrieval=true
+
+      - name: TiDB startup, queue, order and account compatibility
+        run: pnpm --dir du-platform-frontend/tooling test:tidb
+        env:
+          TIDB_TEST_URL: mysql://root@127.0.0.1:4000/du_tidb_test
 
       - name: Restored application and held-worker recovery
         run: pnpm --dir du-platform-frontend/tooling test:recovery:application

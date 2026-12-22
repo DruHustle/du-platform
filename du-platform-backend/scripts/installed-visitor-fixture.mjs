@@ -10,7 +10,7 @@ const alertEmail = "visitor-alert@example.test";
 const supportEmail = "visitor-support@example.test";
 const operator = "operator@example.test";
 for (const key of Object.keys(process.env))
-  if (/^(MYSQL_|AIVEN_|DATABASE_URL|RESEND_|ADMIN_EMAILS|SHOP_|JWT_SECRET|RECOVERY_MODE|OUTBOUND_MESSAGES_PAUSED|NOTIFY_)/.test(key))
+  if (/^(MYSQL_|AIVEN_|TIDB_|DATABASE_URL|RESEND_|ADMIN_EMAILS|SHOP_|JWT_SECRET|RECOVERY_MODE|OUTBOUND_MESSAGES_PAUSED|NOTIFY_)/.test(key))
     delete process.env[key];
 Object.assign(process.env, {
   DATABASE_URL: database.toString(), NODE_ENV: "test",
