@@ -50,19 +50,37 @@ export class TravelProviderError extends Error {
 class SupplierFailure extends TravelProviderError {
   constructor(
     public reason: string,
-    public retryAfterMs?: number
+    public retryAfterMs?: number,
+    public attempts = 2
   ) {
     super("TRAVEL_PROVIDER_UNAVAILABLE");
   }
 }
 const temporaryStatuses = [408, 425, 429, 500, 502, 503, 504];
 const retryDelayMs = 400;
+// Kiwi.com answers about half of the requests from Render with an error in the
+// reply, within a fraction of a second. The same search then usually works.
+const supplierErrorAttempts = { "Kiwi.com": 5, Pilot: 2 } as const;
 const maxRetryDelayMs = 3000;
 function retryDelay(response: Response) {
   const seconds = Number(response.headers.get("Retry-After") ?? "");
   return Number.isFinite(seconds) && seconds > 0
     ? seconds * 1000
     : retryDelayMs;
+}
+/** The supplier's own message, without the values the visitor searched for. */
+function supplierMessage(error: unknown, args: object) {
+  if (typeof error !== "string") return "";
+  let text = error;
+  for (const value of Object.values(args))
+    if (typeof value === "string" && value.length > 2)
+      text = text.replaceAll(value, "[search]");
+  text = text
+    .replace(/[^\x20-\x7e]+/g, " ")
+    .replace(/\d{1,4}[-/]\d{1,2}[-/]\d{1,4}/g, "[date]")
+    .trim()
+    .slice(0, 200);
+  return text && `: ${text}`;
 }
 function pause(ms: number, signal: AbortSignal) {
   return new Promise<void>(resolve => {
@@ -268,9 +286,11 @@ export class PublicTravelSearch {
           // The visitor left, so there is nothing to report or repeat.
           if (signal?.aborted) throw e;
           const failure = e instanceof SupplierFailure ? e : undefined;
-          const wait = failure?.retryAfterMs;
+          // Later attempts wait longer: 0.4, 0.8, 1.2 and 1.6 seconds.
+          const wait =
+            failure?.retryAfterMs && failure.retryAfterMs * attempt;
           const retry =
-            attempt === 1 &&
+            attempt < (failure?.attempts ?? 1) &&
             wait !== undefined &&
             wait <= maxRetryDelayMs &&
             !deadline.aborted &&
@@ -280,7 +300,7 @@ export class PublicTravelSearch {
             : (failure?.reason ?? "invalid response");
           // Names the supplier's fault only. Search details stay out of the log.
           console.warn(
-            `[travel] ${provider} search failed: ${reason}${retry ? "; retrying once" : ""}`
+            `[travel] ${provider} search failed: ${reason}${retry ? "; retrying" : ""}`
           );
           if (!retry) throw e;
           await pause(wait, deadline);
@@ -336,7 +356,11 @@ export class PublicTravelSearch {
       throw new SupplierFailure(networkReason(e), retryDelayMs);
     }
     if (!data || data.error)
-      throw new SupplierFailure("supplier reported an error", retryDelayMs);
+      throw new SupplierFailure(
+        `supplier reported an error${supplierMessage(data?.error, args)}`,
+        retryDelayMs,
+        supplierErrorAttempts[provider]
+      );
     return data;
   }
   async search(

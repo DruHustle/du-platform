@@ -537,7 +537,10 @@ describe("public read-only Travel providers", () => {
     it.each([
       ["HTTP 503", async () => failed(503)],
       ["HTTP 429", async () => failed(429)],
-      ["supplier reported an error", async () => response({ error: "busy" })],
+      [
+        "supplier reported an error: busy",
+        async () => response({ error: "busy" }),
+      ],
       [
         "network ECONNRESET",
         async () => {
@@ -555,7 +558,7 @@ describe("public read-only Travel providers", () => {
         fetcher.mock.calls[0][1]?.body
       );
       expect(logged()).toEqual([
-        `[travel] Kiwi.com search failed: ${reason}; retrying once`,
+        `[travel] Kiwi.com search failed: ${reason}; retrying`,
       ]);
     });
     it("stops after the second failure and records why", async () => {
@@ -567,8 +570,47 @@ describe("public read-only Travel providers", () => {
       });
       expect(fetcher).toHaveBeenCalledTimes(2);
       expect(logged()).toEqual([
-        "[travel] Kiwi.com search failed: HTTP 503; retrying once",
+        "[travel] Kiwi.com search failed: HTTP 503; retrying",
         "[travel] Kiwi.com search failed: HTTP 503",
+      ]);
+    });
+    it("keeps trying a Kiwi.com error reply until a search works", async () => {
+      let calls = 0;
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockImplementation(async () =>
+          response(++calls < 5 ? { error: "try later" } : flights())
+        );
+      expect((await search(fetcher)).quotes).toHaveLength(1);
+      expect(fetcher).toHaveBeenCalledTimes(5);
+    });
+    it("stops after five Kiwi.com or two Pilot error replies", async () => {
+      for (const [category, attempts] of [
+        ["flights", 5],
+        ["stays", 2],
+      ] as const) {
+        const fetcher = vi
+          .fn<typeof fetch>()
+          .mockImplementation(async () => response({ error: "try later" }));
+        await expect(
+          new PublicTravelSearch(fetcher, () => now).search(
+            category,
+            criteria()
+          )
+        ).rejects.toMatchObject({ code: "TRAVEL_PROVIDER_UNAVAILABLE" });
+        expect(fetcher).toHaveBeenCalledTimes(attempts);
+      }
+    }, 10000);
+    it("records the supplier's message without the visitor's search", async () => {
+      const fetcher = vi
+        .fn<typeof fetch>()
+        .mockImplementationOnce(async () =>
+          response({ error: "No route FRA\nto HRE on 15/01/2027 (2027-01-15)" })
+        )
+        .mockImplementationOnce(async () => response(flights()));
+      await search(fetcher);
+      expect(logged()).toEqual([
+        "[travel] Kiwi.com search failed: supplier reported an error: No route [search] to [search] on [search] ([date]); retrying",
       ]);
     });
     it("respects a refusal and a long Retry-After", async () => {
