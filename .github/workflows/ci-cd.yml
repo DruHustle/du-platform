@@ -44,6 +44,9 @@ jobs:
         options: >-
           --health-cmd="mysqladmin ping -h 127.0.0.1 -pnewsletter-ci-test-only"
           --health-interval=5s --health-timeout=5s --health-retries=20
+      tidb:
+        image: pingcap/tidb:v8.5.3
+        ports: ["4000:4000"]
     steps:
       - name: Checkout code
         uses: actions/checkout@v5
@@ -96,18 +99,23 @@ jobs:
       - name: Module tests
         run: pnpm --dir du-platform-frontend/tooling test:modules
         env:
-          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test
-          NEWSLETTER_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test
+          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test?allowPublicKeyRetrieval=true
+          NEWSLETTER_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test?allowPublicKeyRetrieval=true
 
       - name: Verify-only MySQL startup preserves existing data
         run: pnpm --dir du-platform-backend exec vitest run --config vitest.config.ts modules/tests/databaseStartup.test.ts modules/tests/databaseStartup.mysql.test.ts
         env:
-          STARTUP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test
+          STARTUP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test?allowPublicKeyRetrieval=true
+
+      - name: TiDB startup, queue, order and account compatibility
+        run: pnpm --dir du-platform-frontend/tooling test:tidb
+        env:
+          TIDB_TEST_URL: mysql://root@127.0.0.1:4000/du_tidb_test
 
       - name: Restored application and held-worker recovery
         run: pnpm --dir du-platform-frontend/tooling test:recovery:application
         env:
-          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test
+          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test?allowPublicKeyRetrieval=true
 
       - name: Synthetic encrypted recovery custody
         run: pnpm --dir du-platform-frontend/tooling test:recovery:custody
@@ -200,17 +208,17 @@ jobs:
       - name: Prelaunch and confirmed product-interest browser journeys
         run: pnpm --dir du-platform-frontend/tooling test:e2e:prelaunch
         env:
-          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test
+          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test?allowPublicKeyRetrieval=true
 
       - name: Transactional contact and password recovery browser workflows
         run: pnpm --dir du-platform-frontend/tooling test:e2e:transactional
         env:
-          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test
+          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test?allowPublicKeyRetrieval=true
 
       - name: Newsletter database and admin workflow regression tests
         run: pnpm --dir du-platform-frontend/tooling test:e2e:newsletter
         env:
-          NEWSLETTER_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test
+          NEWSLETTER_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test?allowPublicKeyRetrieval=true
           NEWSLETTER_BROWSER_CHANNEL: chromium
 
       - name: Onesa chat regression tests
@@ -232,12 +240,12 @@ jobs:
         run: pnpm --dir du-platform-frontend/tooling test:e2e:shop:integrated
         env:
           SHOP_BROWSER_CHANNEL: chromium
-          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test
+          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test?allowPublicKeyRetrieval=true
 
       - name: Shop MySQL transaction regressions
         run: node --import ./du-platform-frontend/tooling/node_modules/tsx/dist/loader.mjs du-platform-frontend/tooling/scripts/tests/shop-database.mjs
         env:
-          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test
+          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test?allowPublicKeyRetrieval=true
 
       - name: Responsive public pages and frontend CSP
         run: pnpm --dir du-platform-frontend/tooling test:e2e:pilot:layout
@@ -245,18 +253,18 @@ jobs:
       - name: Assisted-order pilot Chromium journey
         run: pnpm --dir du-platform-frontend/tooling test:e2e:pilot
         env:
-          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test
+          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test?allowPublicKeyRetrieval=true
 
       - name: Assisted-order pilot WebKit journey
         run: pnpm --dir du-platform-frontend/tooling test:e2e:pilot
         env:
           PILOT_BROWSER: webkit
-          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test
+          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test?allowPublicKeyRetrieval=true
 
       - name: Protected shop admin and regional checkout regressions
         run: pnpm --dir du-platform-frontend/tooling test:e2e:shop:admin
         env:
-          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test
+          SHOP_TEST_DATABASE_URL: mysql://root:newsletter-ci-test-only@127.0.0.1:3306/du_newsletter_test?allowPublicKeyRetrieval=true
 
       - name: Shop WebKit cart regression tests
         run: pnpm --dir du-platform-frontend/tooling test:e2e:shop

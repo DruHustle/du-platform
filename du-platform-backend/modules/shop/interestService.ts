@@ -29,7 +29,7 @@ export class ProductInterestService extends NewsletterService {
     await this.transaction(async c => {
       // Fresh, authoritative publication check, independent of the public catalogue cache.
       const [products] = await c.query<RowDataPacket[]>(
-        "SELECT id,slug,name FROM shop_products WHERE slug=? AND is_active=1 LOCK IN SHARE MODE",
+        "SELECT id,slug,name FROM shop_products WHERE slug=? AND is_active=1 FOR UPDATE",
         [input.productSlug]
       );
       const product = products[0];
@@ -47,7 +47,13 @@ export class ProductInterestService extends NewsletterService {
         [product.slug, input.email]
       );
       const row = rows[0];
-      if (row.status === "confirmed" || row.recent) return;
+      // A cancelled request starts again at once; only a pending confirmation
+      // email is held back from being repeated within the hour.
+      if (
+        row.status === "confirmed" ||
+        (row.status === "pending" && row.recent)
+      )
+        return;
       const token = newsletterToken(),
         cancel = newsletterToken(),
         generation = row.generation + 1;

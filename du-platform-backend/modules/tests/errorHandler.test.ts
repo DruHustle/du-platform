@@ -29,4 +29,15 @@ describe("request body errors", () => {
       }
     }
   );
+  it("keeps other client errors from middleware out of the server error rate", () => {
+    const res = { status: vi.fn().mockReturnThis(), json: vi.fn() };
+    errorHandler(
+      Object.assign(new Error("Failed to decode param '%ZZ'"), { status: 400 }),
+      {} as express.Request,
+      res as unknown as express.Response,
+      vi.fn()
+    );
+    expect(res.status).toHaveBeenCalledWith(400);
+    expect(JSON.stringify(res.json.mock.calls)).not.toContain("%ZZ");
+  });
 });

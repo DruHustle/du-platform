@@ -14,7 +14,8 @@ vi.mock("react-native", () => ({
   ActivityIndicator: "ActivityIndicator", ScrollView: "ScrollView", Keyboard: { dismiss: fakes.dismiss, metrics: () => undefined, addListener: () => ({ remove() {} }) },
 }));
 vi.mock("react-native-safe-area-context", () => ({ SafeAreaView: "SafeAreaView", useSafeAreaInsets: () => ({ bottom: 0 }) }));
-vi.mock("expo-web-browser", () => ({ openBrowserAsync: fakes.browser }));
+vi.mock("expo-web-browser", () => ({ openBrowserAsync: fakes.browser,
+  getCustomTabsSupportingBrowsersAsync: async () => ({ browserPackages: ["com.android.chrome"], preferredBrowserPackage: "com.android.chrome" }) }));
 vi.mock("expo-crypto", () => ({ randomUUID: () => "report-request" }));
 vi.mock("@react-navigation/native", () => ({ useNavigation: () => ({ navigate: fakes.navigate }) }));
 vi.mock("../src/api", () => ({ ApiError: class extends Error {}, request: fakes.request, requestOnesaReply: fakes.reply }));
@@ -121,6 +122,9 @@ describe.each(["ios", "android"])("Onesa on %s", platform => {
     expect(screen.root.findAllByType("Text").some(t => t.props.children === "Could not open the browser.")).toBe(true);
     await press("Search the business directory");
     await press("Open business guides");
+    // Without a named browser, Android would send website links back to this app.
+    for (const [, options] of fakes.browser.mock.calls)
+      expect(options).toEqual(platform === "android" ? { browserPackage: "com.android.chrome" } : undefined);
     expect(fakes.browser.mock.calls.map(([url]) => url)).toEqual([
       "https://www.diasporaunlocked.com/ntir", "https://www.diasporaunlocked.com/ntir",
       "https://www.diasporaunlocked.com/investment",
@@ -128,7 +132,8 @@ describe.each(["ios", "android"])("Onesa on %s", platform => {
     const bookmark = "/business-guides/farming?lng=sn#guide";
     await act(async () => screen.update(<ExternalScreen route={{params:{path:bookmark, title:"Business guides"}}} />));
     await press("Open farming and food production guide");
-    expect(fakes.browser).toHaveBeenLastCalledWith("https://www.diasporaunlocked.com" + bookmark);
+    expect(fakes.browser).toHaveBeenLastCalledWith("https://www.diasporaunlocked.com" + bookmark,
+      ...(platform === "android" ? [{ browserPackage: "com.android.chrome" }] : []));
     await act(async () => screen.update(<ExternalScreen route={{params:{path:"/travel/weather", title:"Weather"}}} />));
     expect(buttons("Search the business directory")).toHaveLength(0);
   });

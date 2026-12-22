@@ -22,7 +22,7 @@ await root.query(`CREATE DATABASE ${database}`);
 url.pathname = "/" + database;
 for (const key of Object.keys(process.env))
   if (
-    /^(MYSQL_|AIVEN_|DATABASE_URL|RESEND_|ADMIN_EMAILS|SHOP_|JWT_SECRET|RECOVERY_MODE|OUTBOUND_MESSAGES_PAUSED)/.test(
+    /^(MYSQL_|AIVEN_|TIDB_|DATABASE_URL|RESEND_|ADMIN_EMAILS|SHOP_|JWT_SECRET|RECOVERY_MODE|OUTBOUND_MESSAGES_PAUSED)/.test(
       key
     )
   )

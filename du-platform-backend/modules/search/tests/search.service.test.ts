@@ -42,6 +42,40 @@ describe("search service route index", () => {
     expect(result.results).toContainEqual(expect.objectContaining({ href }));
   });
 
+  it.each([
+    ["do I need a visa for Zimbabwe?", "/travel/explore#before-you-travel"],
+    ["Reisepass", "/travel/explore#before-you-travel"],
+    ["customs duty", "/travel/explore#before-you-travel"],
+    ["funeral cover", "/care"],
+    ["funeral insurance", "/care"],
+    ["Bestattungsschutz", "/care"],
+    ["rufu", "/care"],
+    ["contact", "/legal-notice"],
+    ["Impressum", "/legal-notice"],
+    ["delivery", "/delivery-and-returns"],
+    ["refund", "/delivery-and-returns"],
+    ["Datenschutz", "/privacy-policy"],
+    ["delete my account", "/account-deletion"],
+    ["virtual reality", "/travel/virtual-experience"],
+    ["start a business in Zimbabwe", "/business-guides"],
+    ["solar panels", "/business-guides/solar"],
+    ["flights to Harare", "/travel/flights"],
+    ["hotels in Bulawayo", "/travel/stays"],
+    ["car", "/travel/car-hire"],
+    ["Victoria Falls", "/travel#victoria-falls"],
+  ])("ranks the best page first for %s", async (query, href) => {
+    const result = await new SearchService(repository as any).search(query);
+    expect(result.results[0]).toMatchObject({ href });
+  });
+
+  it.each(["in", "the", "how do I", "send money", "airtime"])(
+    "does not pad results for %s",
+    async query => {
+      const result = await new SearchService(repository as any).search(query);
+      expect(result.results).toEqual([]);
+    }
+  );
+
   it("does not return every route for separator-only input", async () => {
     const result = await new SearchService(repository as any).search("---");
     expect(result.results).toEqual([]);

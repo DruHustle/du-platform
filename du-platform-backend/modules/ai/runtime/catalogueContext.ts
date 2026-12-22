@@ -186,6 +186,14 @@ const plain = (value: unknown) =>
     .replace(/[\[\]\\\r\n]/g, " ")
     .trim();
 
+// Broad wording such as "options", "handling" or "available" also appears in
+// general questions. These replies carry no product, so the caller can let the
+// assistant answer the actual question instead.
+export function isCatalogueMiss(reply: string, language: string) {
+  const l = copy[language as keyof typeof copy] || copy.en;
+  return reply.startsWith(l.none) || reply === l.failed;
+}
+
 export async function catalogueReply(
   prompt: string,
   language: string,

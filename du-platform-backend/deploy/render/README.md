@@ -37,6 +37,26 @@ database stops startup even when memory fallback was requested. The default
 for production-database candidate qualification. Keep outbound messages paused
 and commercial operations in prelaunch mode during qualification.
 
+## Database settings
+
+`DATABASE_PROVIDER` selects one primary. `aiven` reads `AIVEN_MYSQL_*`, `mysql`
+reads `DATABASE_URL` or `MYSQL_*`, and `tidb` reads the `TIDB_*` names below.
+Without it, production uses `TIDB_*` only when no Aiven address is set.
+
+| Name | Value |
+| --- | --- |
+| `TIDB_HOST`, `TIDB_USER`, `TIDB_PASSWORD`, `TIDB_DATABASE` | From the TiDB Cloud connection dialog |
+| `TIDB_PORT` | Optional; defaults to `4000` |
+| `TIDB_URL` | Optional; one `mysql://` address instead of the names above |
+| `TIDB_CA_CERT` | Optional; TiDB Cloud certificates are checked against Node's public authorities |
+
+For a new, empty database, set `DATABASE_STARTUP_MODE=initialize` for the first
+start. It creates the tables and catalogue. Then return it to `verify`.
+
+`test:tidb` in the tooling package runs the database suites on a disposable TiDB
+server, and CI runs it on every change. Avoid triggers, `LOCK IN SHARE MODE` and
+`READ ONLY` transactions: TiDB does not support them.
+
 ## Release behavior
 
 Render is the only production backend. `DU_BACKEND_HOST` may be unset or

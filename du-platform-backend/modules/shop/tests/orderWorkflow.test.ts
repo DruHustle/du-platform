@@ -334,11 +334,11 @@ test("assisted-order transactional workflow", () => {
     const p = payload();
     const ref = `DU-${crypto.createHash("sha256").update(p.requestToken).digest("hex").slice(0, 32).toUpperCase()}`;
     await pool!.query(
-      "CREATE TRIGGER du_pilot_outbox_failure BEFORE INSERT ON shop_order_notifications FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='fixture outbox failure'"
+      "ALTER TABLE shop_order_notifications RENAME COLUMN event_data TO fixture_event_data"
     );
     try {
       await expect(createShopOrder(p)).rejects.toThrow(
-        "fixture outbox failure"
+        "Unknown column 'event_data'"
       );
       const [rows] = await pool!.query<any[]>(
         "SELECT id FROM shop_orders WHERE order_ref=?",
@@ -346,7 +346,7 @@ test("assisted-order transactional workflow", () => {
       );
       expect(rows).toHaveLength(0);
     } finally {
-      await pool!.query("DROP TRIGGER du_pilot_outbox_failure");
+      await pool!.query("ALTER TABLE shop_order_notifications RENAME COLUMN fixture_event_data TO event_data");
     }
   });
   it("stops uncertain retries before the provider retention window expires", async () => {
@@ -815,7 +815,7 @@ test("assisted-order transactional workflow", () => {
     const { order } = await paidRequest();
     const before: any = await readOrderWorkspace(order.orderRef);
     await pool!.query(
-      "CREATE TRIGGER du_refund_outbox_failure BEFORE INSERT ON shop_order_notifications FOR EACH ROW SIGNAL SQLSTATE '45000' SET MESSAGE_TEXT='refund outbox fixture failure'"
+      "ALTER TABLE shop_order_notifications RENAME COLUMN event_data TO fixture_event_data"
     );
     try {
       await expect(
@@ -827,9 +827,9 @@ test("assisted-order transactional workflow", () => {
           }),
           "admin@example.test"
         )
-      ).rejects.toThrow("refund outbox fixture failure");
+      ).rejects.toThrow("Unknown column 'event_data'");
     } finally {
-      await pool!.query("DROP TRIGGER du_refund_outbox_failure");
+      await pool!.query("ALTER TABLE shop_order_notifications RENAME COLUMN fixture_event_data TO event_data");
     }
     const after: any = await readOrderWorkspace(order.orderRef);
     expect(after.refunds).toHaveLength(0);

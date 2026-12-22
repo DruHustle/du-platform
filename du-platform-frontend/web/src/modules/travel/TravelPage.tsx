@@ -4,8 +4,10 @@ import { useTranslation } from "react-i18next";
 import TravelNav from "./TravelNav";
 import SearchPanel from "./SearchPanel";
 import TravelGuides from "./TravelGuides";
+import TravelDocuments from "./TravelDocuments";
 import MyTrips from "./MyTrips";
 import type { TravelCategory } from "@/domain/travel";
+import { showsTravelDocuments } from "@/domain/travelDocuments";
 import "./travel.css";
 export default function TravelPage() {
   const [path] = useLocation();
@@ -24,6 +26,7 @@ export default function TravelPage() {
         ) : (
           <>
             <SearchPanel key={section} category={section as TravelCategory} />
+            {showsTravelDocuments(path) && <TravelDocuments />}
             <TravelGuides category={section as TravelCategory} />
           </>
         )}

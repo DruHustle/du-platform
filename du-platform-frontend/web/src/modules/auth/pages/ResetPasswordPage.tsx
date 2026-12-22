@@ -9,7 +9,8 @@ import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
-import { api, getApiErrorMessage } from "@/lib/api";
+import { api } from "@/lib/api";
+import { localizedApiError } from "@/lib/localizedApiError";
 import { ArrowLeft, Eye, EyeOff } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -83,7 +84,7 @@ export default function ResetPassword() {
     const request = new AbortController();
     resetRequest.current = request;
     try {
-      const { data } = await api.post(
+      await api.post(
         "/auth/reset-password",
         {
           token,
@@ -93,9 +94,7 @@ export default function ResetPassword() {
         { signal: request.signal }
       );
       if (request.signal.aborted) return;
-      setStatus(
-        data.message ?? tr("auth.reset.success", "Password reset successful.")
-      );
+      setStatus(tr("auth.reset.success", "Password reset successful."));
       redirectTimer.current = setTimeout(() => setLocation(loginPath), 900);
     } catch (err: any) {
       if (request.signal.aborted) return;
@@ -106,8 +105,9 @@ export default function ResetPassword() {
         return;
       }
       setError(
-        getApiErrorMessage(
+        localizedApiError(
           err,
+          t,
           tr("auth.reset.error", "Unable to reset password.")
         )
       );

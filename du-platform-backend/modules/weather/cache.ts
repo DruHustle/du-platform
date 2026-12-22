@@ -44,6 +44,27 @@ export class SqlWeatherCache implements WeatherCache {
     );
   }
 }
+// Forecasts must survive a cache outage: a failed read is a miss, and entries
+// that cannot be stored are kept in memory so upstream limits still apply.
+export class ResilientWeatherCache implements WeatherCache {
+  private memory = new MemoryWeatherCache();
+  constructor(private primary: WeatherCache) {}
+  async get(key: string) {
+    try {
+      return (await this.primary.get(key)) ?? (await this.memory.get(key));
+    } catch {
+      return this.memory.get(key);
+    }
+  }
+  async put(key: string, value: WeatherCacheEntry) {
+    try {
+      await this.primary.put(key, value);
+    } catch {
+      console.warn("[weather] cache write failed; keeping the entry in memory");
+      await this.memory.put(key, value);
+    }
+  }
+}
 export async function initializeWeather(pool: Pool) {
   await pool.execute(`CREATE TABLE IF NOT EXISTS weather_cache (
  cache_key VARCHAR(80) PRIMARY KEY,payload JSON NOT NULL,expires_at TIMESTAMP NOT NULL,

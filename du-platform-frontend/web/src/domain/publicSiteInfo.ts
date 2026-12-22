@@ -8,7 +8,7 @@ export function allowedOnesaHref(raw: string): string | null {
     url.pathname = travelRedirects[url.pathname] ?? url.pathname;
     const paths = [
       "/shop",
-      "/shop/products", "/travel", "/travel/weather", "/travel/planner",
+      "/shop/products", "/shop/order-status", "/travel", "/travel/weather", "/travel/planner",
       "/travel/augmented-experience", "/travel/virtual-experience",
       "/care", "/business-guides", "/investment", "/investment/opportunities", "/ntir", "/onesa", "/technology",
       ...travelCanonicalPaths,

@@ -26,7 +26,8 @@ export function CartProvider({ children }: React.PropsWithChildren) {
   const userId = user?.id ?? null;
   const previousUser = useRef<number | null>(null);
   useEffect(() => {
-    if (userId !== previousUser.current) setItems([]);
+    // A guest keeps their basket when they sign in; leaving an account clears it.
+    if (previousUser.current !== null && userId !== previousUser.current) setItems([]);
     previousUser.current = userId;
   }, [userId]);
 

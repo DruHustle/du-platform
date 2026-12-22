@@ -1,3 +1,4 @@
+import { ORDERED_IDS } from "../../shared/databaseDialect";
 import type { Pool } from "mysql2/promise";
 
 // Additive only: historical requests and reset tokens are never backfilled/sent.
@@ -24,5 +25,5 @@ export async function initializeTransactionalMessages(pool: Pool) {
     last_retry_by INT NULL, last_retry_at DATETIME NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     INDEX transactional_queue(status, available_at), INDEX transactional_entity(kind,entity_id)
-  ) ENGINE=InnoDB`);
+  ) ENGINE=InnoDB ${ORDERED_IDS}`);
 }

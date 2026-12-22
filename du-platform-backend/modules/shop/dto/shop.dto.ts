@@ -12,5 +12,5 @@ export const restockNotificationSchema = z.object({
   productId: z.coerce.number().int().positive().optional(),
   productSlug: z.string().trim().min(1).max(255),
   productName: z.string().trim().min(1).max(255),
-  email: z.string().trim().email(),
+  email: z.string().trim().max(254).email(),
 });

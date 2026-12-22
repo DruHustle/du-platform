@@ -40,17 +40,20 @@ function resolveApiBaseUrl() {
   return `${normalized}/api`;
 }
 
+// Custom-header CSRF defence: the backend requires this header to be
+// non-empty on cookie-backed POSTs.  Browsers cannot set custom headers
+// on cross-origin requests without a CORS preflight, so presence alone
+// is sufficient proof of same-origin intent. Direct fetch() calls that carry
+// the session cookie need it too.
+export const CSRF_HEADERS = { "X-CSRF-Token": "csrf" };
+
 export const api = axios.create({
   baseURL: resolveApiBaseUrl(),
   withCredentials: true,
   timeout: 15_000,
   headers: {
     "Content-Type": "application/json",
-    // Custom-header CSRF defence: the backend requires this header to be
-    // non-empty on cookie-backed POSTs.  Browsers cannot set custom headers
-    // on cross-origin requests without a CORS preflight, so presence alone
-    // is sufficient proof of same-origin intent.
-    "X-CSRF-Token": "csrf",
+    ...CSRF_HEADERS,
   },
 });
 

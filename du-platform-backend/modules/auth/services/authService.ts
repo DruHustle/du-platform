@@ -1,3 +1,4 @@
+import { randomBytes } from "node:crypto";
 import { isAdminEmail } from "../../../shared/adminIdentity";
 import { issueAccessTokenForUser } from "../../../shared/authSession";
 import { hashPassword, verifyPassword } from "../../../shared/passwords";
@@ -165,7 +166,17 @@ export class AuthService {
     const start = Date.now();
 
     try {
-      const user = await this.repository.findByEmail(normalizedEmail);
+      // Startup does not create accounts in verify mode, so an address added to
+      // ADMIN_EMAILS later is reserved here. The mailed link proves ownership.
+      const user =
+        (await this.repository.findByEmail(normalizedEmail)) ??
+        (isAdminEmail(normalizedEmail)
+          ? await this.repository.createUser(
+              "DU Administrator",
+              normalizedEmail,
+              await hashPassword(randomBytes(48).toString("hex"))
+            )
+          : null);
       if (user)
         await this.repository.queuePasswordReset(
           Number(user.id),

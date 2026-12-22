@@ -19,7 +19,7 @@ await root.query("CREATE DATABASE IF NOT EXISTS du_prelaunch_browser_test");
 await root.end();
 for (const key of Object.keys(process.env))
   if (
-    /^(MYSQL_|AIVEN_|DATABASE_URL|RESEND_|ADMIN_EMAILS|SHOP_PILOT_)/.test(key)
+    /^(MYSQL_|AIVEN_|TIDB_|DATABASE_URL|RESEND_|ADMIN_EMAILS|SHOP_PILOT_)/.test(key)
   )
     delete process.env[key];
 Object.assign(process.env, {

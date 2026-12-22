@@ -1,10 +1,11 @@
+import { ORDERED_IDS } from "../../shared/databaseDialect";
 import type { Pool } from "mysql2/promise";
 
 // Additive and restart-safe: preserve all existing signup rows.
 export async function initializeNewsletterDatabase(pool: Pool) {
   await pool.execute(`CREATE TABLE IF NOT EXISTS newsletter_subscriptions (
     id BIGINT AUTO_INCREMENT PRIMARY KEY, email VARCHAR(255) NOT NULL UNIQUE,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP)`);
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP) ${ORDERED_IDS}`);
   const columns = {
     language: "VARCHAR(2) NOT NULL DEFAULT 'en'",
     status: "VARCHAR(20) NOT NULL DEFAULT 'subscribed'",
@@ -45,7 +46,7 @@ export async function initializeNewsletterDatabase(pool: Pool) {
     version INT NOT NULL DEFAULT 1, created_by BIGINT NOT NULL,
     created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
     updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
-    queued_at DATETIME NULL)`);
+    queued_at DATETIME NULL) ${ORDERED_IDS}`);
   await pool.execute(`CREATE TABLE IF NOT EXISTS newsletter_deliveries (
     id BIGINT AUTO_INCREMENT PRIMARY KEY, campaign_id BIGINT NULL,
     subscription_id BIGINT NULL, kind VARCHAR(20) NOT NULL,
@@ -59,5 +60,5 @@ export async function initializeNewsletterDatabase(pool: Pool) {
     UNIQUE KEY campaign_recipient (campaign_id, subscription_id),
     INDEX delivery_queue (status, available_at), INDEX delivery_campaign (campaign_id),
     CONSTRAINT newsletter_delivery_campaign FOREIGN KEY (campaign_id) REFERENCES newsletter_campaigns(id),
-    CONSTRAINT newsletter_delivery_subscription FOREIGN KEY (subscription_id) REFERENCES newsletter_subscriptions(id))`);
+    CONSTRAINT newsletter_delivery_subscription FOREIGN KEY (subscription_id) REFERENCES newsletter_subscriptions(id)) ${ORDERED_IDS}`);
 }

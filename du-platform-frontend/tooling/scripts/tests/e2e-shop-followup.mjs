@@ -110,6 +110,8 @@ try {
               },
               { language, saved }
             );
+            const basketTotal =
+              language === "de" ? "56,60\u00a0€" : "€56.60";
             const errors = [];
             const page = await context.newPage();
             page.setDefaultTimeout(10000);
@@ -138,7 +140,8 @@ try {
             if (width < 1024) {
               const summary = page.locator("[data-mobile-basket-summary]");
               await summary.waitFor();
-              if (valid) assert((await summary.innerText()).includes("€56.60"));
+              if (valid)
+                assert((await summary.innerText()).includes(basketTotal));
               else {
                 assert(
                   (await summary.innerText()).includes(
@@ -173,7 +176,7 @@ try {
               assert.equal(await cart.locator(".cart-totals").count(), 1);
               assert(
                 (await cart.locator(".cart-totals").innerText()).includes(
-                  "€56.60"
+                  basketTotal
                 )
               );
             } else {

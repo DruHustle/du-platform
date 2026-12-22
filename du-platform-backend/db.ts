@@ -1,3 +1,4 @@
+import { ORDERED_IDS } from "./shared/databaseDialect";
 import { databaseStartupMode, verifyDatabaseSchema } from "./shared/databaseStartup";
 import { initializeWeather } from "./modules/weather/cache";
 import { initializeTravel } from "./modules/travel/schema";
@@ -125,8 +126,7 @@ export async function initializeDatabase(): Promise<void> {
       email VARCHAR(255) NOT NULL UNIQUE,
       password_hash VARCHAR(255) NOT NULL,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
+    ) ${ORDERED_IDS}`);
 
     for (const column of [
       "email_verified_at TIMESTAMP NULL DEFAULT NULL",
@@ -148,8 +148,7 @@ export async function initializeDatabase(): Promise<void> {
       location VARCHAR(255) NOT NULL,
       verification_status VARCHAR(50) NOT NULL DEFAULT 'Verified',
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
+    ) ${ORDERED_IDS}`);
 
     await db.execute(`
     CREATE TABLE IF NOT EXISTS auth_sessions (
@@ -186,8 +185,7 @@ export async function initializeDatabase(): Promise<void> {
       UNIQUE KEY uniq_feature_notifications_feature_email (feature, email),
       INDEX idx_feature_notifications_user_id (user_id),
       CONSTRAINT fk_feature_notifications_user FOREIGN KEY (user_id) REFERENCES users(id) ON DELETE CASCADE
-    )
-  `);
+    ) ${ORDERED_IDS}`);
 
     await db.execute(`
     CREATE TABLE IF NOT EXISTS shop_restock_notifications (
@@ -200,8 +198,7 @@ export async function initializeDatabase(): Promise<void> {
       UNIQUE KEY uniq_shop_restock_slug_email (product_slug, email),
       INDEX idx_shop_restock_slug (product_slug),
       INDEX idx_shop_restock_email (email)
-    )
-  `);
+    ) ${ORDERED_IDS}`);
 
     // Additive, restart-safe upgrade; existing recipients keep English.
     try {
@@ -227,8 +224,7 @@ export async function initializeDatabase(): Promise<void> {
       markets VARCHAR(120) NOT NULL,
       is_published TINYINT(1) NOT NULL DEFAULT 1,
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
-    )
-  `);
+    ) ${ORDERED_IDS}`);
 
     await db.execute(`
     CREATE TABLE IF NOT EXISTS admin_settings (
@@ -249,8 +245,7 @@ export async function initializeDatabase(): Promise<void> {
       created_at DATETIME DEFAULT CURRENT_TIMESTAMP,
       INDEX idx_audit_domain_created (domain, created_at),
       INDEX idx_audit_actor_created (actor_id, created_at)
-    )
-  `);
+    ) ${ORDERED_IDS}`);
 
     await db.execute(`
     CREATE TABLE IF NOT EXISTS rate_limit_buckets (
@@ -277,8 +272,7 @@ export async function initializeDatabase(): Promise<void> {
       updated_at DATETIME DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       UNIQUE KEY uniq_auth_login_failures_email (email_hash),
       INDEX idx_auth_login_failures_locked (locked_until)
-    )
-  `);
+    ) ${ORDERED_IDS}`);
 
     await db.execute(`
     CREATE TABLE IF NOT EXISTS shop_products (
@@ -295,8 +289,7 @@ export async function initializeDatabase(): Promise<void> {
       created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       INDEX idx_shop_products_category (category)
-    )
-  `);
+    ) ${ORDERED_IDS}`);
 
     await db.execute(`
     CREATE TABLE IF NOT EXISTS shop_orders (
@@ -320,8 +313,7 @@ export async function initializeDatabase(): Promise<void> {
       updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP,
       INDEX idx_shop_orders_email (customer_email),
       INDEX idx_shop_orders_manage_token (manage_token_hash)
-    )
-  `);
+    ) ${ORDERED_IDS}`);
 
     try {
       await db.execute(
@@ -364,8 +356,7 @@ export async function initializeDatabase(): Promise<void> {
       INDEX idx_shop_order_items_product_id (product_id),
       CONSTRAINT fk_shop_order_items_order FOREIGN KEY (order_id) REFERENCES shop_orders(id) ON DELETE CASCADE,
       CONSTRAINT fk_shop_order_items_product FOREIGN KEY (product_id) REFERENCES shop_products(id) ON DELETE RESTRICT
-    )
-  `);
+    ) ${ORDERED_IDS}`);
 
     // Add FK constraint on product_id to existing shop_order_items tables
     try {

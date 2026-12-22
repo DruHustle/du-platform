@@ -21,6 +21,19 @@ const endpoints = {
   Pilot: "https://mcp.pilotplans.com/mcp",
 } as const;
 const maxSupplierRows = 100;
+// Hotel searches need a city; an airport name would return only airport hotels
+// or nothing at all.
+const hotelAreas: Record<string, string> = {
+  LGW: "London",
+  CDG: "Paris",
+  FCO: "Rome",
+  MXP: "Milan",
+  ARN: "Stockholm",
+  JFK: "New York",
+  IAD: "Washington DC",
+  ORD: "Chicago",
+  DFW: "Dallas",
+};
 export class TravelProviderError extends Error {
   constructor(
     public code:
@@ -329,7 +342,7 @@ export class PublicTravelSearch {
         provider,
         "search_hotels",
         {
-          location: `${location.name}, ${country}`,
+          location: `${hotelAreas[location.id] ?? location.name}, ${country}`,
           check_in: criteria.departure,
           check_out: criteria.returnDate,
           guests: criteria.adults,
