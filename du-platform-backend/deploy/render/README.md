@@ -64,9 +64,14 @@ server, and CI runs it on every change. Avoid triggers, `LOCK IN SHARE MODE` and
 ## Travel search failures
 
 A failed Kiwi.com or Pilot search is sent once more when the fault looks
-temporary. The Render log records each failure as `[travel] Kiwi.com search
-failed: <reason>`, without the visitor's search details. Repeated `HTTP 429` or
-`HTTP 403` lines mean the supplier is limiting Render's shared addresses.
+temporary. Kiwi.com often puts an error in an otherwise normal reply to Render,
+so that case is tried up to five times over about five seconds. Every attempt
+counts towards the daily limit of 500 supplier requests.
+
+The Render log records each failure as `[travel] Kiwi.com search failed:
+<reason>`, without the visitor's search details. `supplier reported an error` is
+followed by the supplier's own message. Repeated `HTTP 429` or `HTTP 403` lines
+mean the supplier is limiting Render's shared addresses.
 
 ## Release behavior
 
