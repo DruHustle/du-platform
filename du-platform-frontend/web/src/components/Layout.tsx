@@ -48,9 +48,9 @@ import { motion } from "framer-motion";
 import {
   api,
   clearAuthToken,
-  getApiErrorMessage,
   type AuthUser,
 } from "@/lib/api";
+import { localizedApiError } from "@/lib/localizedApiError";
 import {
   clearCurrentUserBootstrap,
   resolveCurrentUserBootstrap,
@@ -315,8 +315,9 @@ export default function Layout({ children }: LayoutProps) {
     } catch (error) {
       setNewsletterFeedback({
         kind: "error",
-        message: getApiErrorMessage(
+        message: localizedApiError(
           error,
+          t,
           tr("footer.newsletter.error", "Unable to subscribe right now.")
         ),
       });

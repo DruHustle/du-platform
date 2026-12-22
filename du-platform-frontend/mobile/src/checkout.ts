@@ -38,6 +38,13 @@ export function canEditRejectedRequest(error: unknown, retrying: boolean): boole
   return error.status === 400 || (!retrying && error.status === 409 && error.code === "SHOP_ORDER_CREATE_FAILED");
 }
 
+// The shop answered and did not accept the request, so the customer may change
+// or discard it. An unknown outcome must only be retried unchanged.
+export function wasRejected(error: unknown): boolean {
+  return error instanceof ApiError && error.status >= 400 && error.status < 500 &&
+    ![401, 403, 408, 429].includes(error.status);
+}
+
 export type QuoteAcceptanceAttempt = { ref: string; version: number; requestId: string };
 
 export function readQuoteAcceptance(raw: string | null): QuoteAcceptanceAttempt | null {

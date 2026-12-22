@@ -11,7 +11,7 @@ const passwordSchema = z.string().superRefine((value, ctx) => {
 });
 
 export const loginSchema = z.object({
-  email: z.string().trim().email(),
+  email: z.string().trim().max(254).email(),
   password: z.string().min(1).max(255),
 });
 
@@ -22,7 +22,7 @@ export const profileSchema = z.object({
 export const registerSchema = z
   .object({
     fullName: z.string().trim().min(2).max(255),
-    email: z.string().trim().email(),
+    email: z.string().trim().max(254).email(),
     password: passwordSchema,
     confirmPassword: z.string().min(1).max(255).optional(),
   })

@@ -98,7 +98,3 @@ export function createMockOnesaReply(
     "Beginnen Sie mit Nachfragepruefung, Compliance und einem kleinen Pilot. Ich kann das fuer Tourismus, Investitionen, Technologie oder alltaegliche Beduerfnisse aufschluesseln."
   );
 }
-
-export function createMockSpeechReply(prompt: string, language: "en" | "sn" | "nd" | "de" = "en"): string {
-  return createMockOnesaReply(prompt, language);
-}

@@ -1,6 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { businessGuideLink, navigationPath, travelLink } from "../src/links";
+import { businessGuideLink, navigationPath, travelLink, travelSectionLink } from "../src/links";
 describe("account deep links", () => {
+  it("opens a destination guide link on the website and leaves native travel links alone", () => {
+    expect(travelSectionLink("/travel#victoria-falls")).toEqual({ path: "/travel#victoria-falls", title: "Destination guide" });
+    for (const path of ["/travel", "/travel/flights", "/travel#<script>", "/shop#x"]) expect(travelSectionLink(path)).toBeUndefined();
+  });
   it.each(["/onesa", "onesa/", "/technology?lng=sn"])("opens Onesa for %s", path => {
     expect(navigationPath(path)).toBe("onesa-ai-chat");
   });

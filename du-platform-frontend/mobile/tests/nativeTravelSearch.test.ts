@@ -57,7 +57,7 @@ describe("native travel searches", () => {
     );
   });
   it.each(["QQ", "ZZ", "EU"])("explains the guest nationality field for %s", code => {
-    expect(() => prepareNativeSearch("stays", criteria, code)).toThrow("ZW for Zimbabwe");
+    expect(() => prepareNativeSearch("stays", criteria, code)).toThrow("such as Zimbabwe or South Africa");
   });
   it("omits the hotel nationality when a traveller changes to flights", () => {
     expect(

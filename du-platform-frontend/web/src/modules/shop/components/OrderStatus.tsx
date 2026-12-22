@@ -1,5 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { api, getApiErrorMessage } from "@/lib/api";
+import { localizedApiError } from "@/lib/localizedApiError";
 import { Button } from "@/components/ui/button";
 import { useTranslation } from "react-i18next";
 import { formatShopMoney } from "../lib/formatShopMoney";
@@ -17,7 +18,7 @@ export default function OrderStatus({
   token: string;
   showEstimate?: boolean;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
   const [status, setStatus] = useState<any>(null),
     [error, setError] = useState(""),
     [busy, setBusy] = useState(false);
@@ -46,7 +47,18 @@ export default function OrderStatus({
           );
       }
     } catch (e) {
-      if (!request.signal.aborted) setError(getApiErrorMessage(e));
+      if (!request.signal.aborted)
+        setError(
+          localizedApiError(
+            e,
+            t,
+            t(
+              (e as any)?.response?.status === 404
+                ? "pilot.status_not_found"
+                : "pilot.status_failed"
+            )
+          )
+        );
     } finally {
       if (!request.signal.aborted) setBusy(false);
     }
@@ -147,7 +159,7 @@ export default function OrderStatus({
               </p>
               <p>
                 {t("pilot.valid_until")}:{" "}
-                {new Date(quote.valid_until).toLocaleString()}
+                {new Date(quote.valid_until).toLocaleString(i18n.language)}
               </p>
               {status.stage === "quote_sent" && !status.quoteExpired && (
                 <Button
@@ -213,7 +225,7 @@ export default function OrderStatus({
               </p>
               {status.refunds?.map((r: any, i: number) => (
                 <p key={i} className="text-sm">
-                  {new Date(r.createdAt).toLocaleString()} ·{" "}
+                  {new Date(r.createdAt).toLocaleString(i18n.language)} ·{" "}
                   {formatShopMoney(r.amountCents, r.currency)}
                 </p>
               ))}
@@ -235,7 +247,7 @@ export default function OrderStatus({
           )}
           {status.history?.map((item: any, i: number) => (
             <p key={i} className="text-sm text-white/75">
-              {new Date(item.created_at).toLocaleString()}:{" "}
+              {new Date(item.created_at).toLocaleString(i18n.language)}:{" "}
               {t(`pilot.stages.${item.action}`, {
                 defaultValue:
                   item.action === "refund"

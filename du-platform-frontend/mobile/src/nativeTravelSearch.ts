@@ -1,3 +1,4 @@
+import countries from "./careCountries.json";
 import type { TravelCriteria } from "./api";
 
 export type TravelCategory = "flights" | "stays";
@@ -53,6 +54,14 @@ function isCalendarDate(value: string): boolean {
   return Number.isFinite(date.getTime()) && date.toISOString().slice(0, 10) === value;
 }
 
+// The provider needs a country code. Travellers can type the country's name.
+export function nationalityCode(value: string): string {
+  const entered = value.trim();
+  const name = entered.toLowerCase();
+  const match = (countries as string[][]).find(([, label]) => label.toLowerCase() === name);
+  return match ? match[0] : entered.toUpperCase();
+}
+
 export function prepareNativeSearch(
   category: TravelCategory,
   criteria: NativeCriteria,
@@ -81,12 +90,12 @@ export function prepareNativeSearch(
     throw new Error("Choose a return date on or after departure.");
   }
   if (category === "flights") return { category, criteria: otherCriteria };
-  const guestNationality = nationality.trim().toUpperCase();
+  const guestNationality = nationalityCode(nationality);
   if (!/^[A-Z]{2}$/.test(guestNationality) ||
       ["ZZ", "XX", "EU", "UN", "EZ", "QO", "XA", "XB"].includes(guestNationality) ||
       (typeof Intl.DisplayNames === "function" &&
         !new Intl.DisplayNames(["en"], { type: "region", fallback: "none" }).of(guestNationality))) {
-    throw new Error("Enter a two-letter nationality code, such as ZW for Zimbabwe or ZA for South Africa.");
+    throw new Error("Enter the guest's nationality as a country name, such as Zimbabwe or South Africa, or its two-letter code.");
   }
   return { category, criteria: { ...otherCriteria, guestNationality } };
 }

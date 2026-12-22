@@ -83,6 +83,14 @@
     }
   },
   "auth": {
+    "password_mismatch": "Amaphasiwedi kawafanani.",
+    "first_name_required": "Faka ibizo lakho.",
+    "surname_required": "Faka isibongo sakho.",
+    "creating_account": "I-akhawunti iyavulwa…",
+    "register_failed": "I-akhawunti yakho kayivulwanga. Zama futhi.",
+    "email_exists": "I-akhawunti ele-imeyili le isikhona. Ngena kumbe usethe kabusha iphasiwedi yakho.",
+    "account_locked": "Uzame kanengi kungaphumeleli. Zama ngemva kwesikhathi kumbe usethe kabusha iphasiwedi yakho.",
+    "rate_limited": "Izicelo sezinengi kakhulu. Mana kancane uzame futhi.",
     "create_account": "Hlanganyela le-Diaspora Unlocked Platform",
     "register_subtitle": "Vula i-akhawunti yenkundla. Ukubuka inkundla lokubhalisela izindaba akudingi i-akhawunti.",
     "full_name": "Ibhizo lalo lonke",
@@ -1328,6 +1336,8 @@
     "access_denied": "I-akhawunti le idinga imvumo yomphathi le-imeyili eqinisekisiweyo. Nxa i-imeyili yakho ivunyelwe, sebenzisa Ukhohlwe Iphasiwedi uphinde ungene."
   },
   "shop": {
+    "price_unavailable": "Intengo kayitholakali",
+    "estimates_unavailable": "Ukulinganiswa kwentengo yokuthumela lokutshintsha imali akutholakali khathesi. Ungasathumela isicelo; imali yonke izabalwa nxa sithunyelwa, iqembu liqinisekise intengo yokucina ungakabhadali.",
     "collections": "Amaqoqo (Collections)",
     "collections_title": "Okuthandayo kweZimbabwe endaweni eyodwa",
     "explore_shop": "Bona zonke impahla",
@@ -1714,6 +1724,8 @@
   "search": {
     "partial": "Eminye impumela yosesho kayitholakali okwamanje.",
     "categories": {
+      "destination": "Indawo",
+      "help": "Usizo le-akhawunti",
       "tourism": "Ukuvakasha",
       "investment": "Imihlahlandlela yezamabhizimusi",
       "technology": "Onesa",
@@ -2021,6 +2033,8 @@
     "link_expired": "Ilinki le ayisebenzi, isiphelelwe kumbe isisetshenzisiwe. Celani enye ngefomu lencwadi yezindaba elingezansi."
   },
   "pilot": {
+    "status_failed": "Isimo sesicelo asivulekanga. Zama futhi.",
+    "status_not_found": "Akulasicelo esihambelana lale ilinki. Vula ilinki yokucina eku-imeyili yerisidi yakho.",
     "available_now": "Kukhona khathesi",
     "home_purpose": "Imikhiqizo yakwethu, uhambo esifundeni lemibono yamabhizimisi kubantu beZimbabwe labanye abavela e-Afrika eseNingizimu abahlala kwamanye amazwe.",
     "browse_products": "Bona imikhiqizo",
@@ -2342,8 +2356,8 @@
       "affiliate-choice": "Qhubeka ku-Kiwi.com uvumele ukulandelelwa kokudluliselwa",
       "referral-failed": "Ilinki yekhomishini kayivulekanga. Indizamtshina oyikhethileyo ilokhu ikhethiwe. Sebenzisa ilinki yomnikezeli kumbe uzame futhi.",
       "no-reservation": "I-DU ayibhukhi kumbe ibambe inani. Ukubhukha lamanani okucina kuqinisekiswa kusayithi yomnikezeli.",
-      "nationality": "Ubuzwe besivakashi (ikhodi yelizwe elezinhlamvu ezimbili)",
-      "nationality-note": "Isibonelo DE, ZW, ZA kumbe GB. Inani lehhotela lingaya ngobuzwe; ungafaki inombolo yepasipoti.",
+      "nationality": "Ubuzwe besivakashi",
+      "nationality-note": "Khetha ilizwe elisepasipotini lesivakashi esikhulu. Inani lehhotela lingaya ngobuzwe; ungafaki inombolo yepasipoti.",
       "selections": "Okukhethiweyo kubanikezeli",
       "selection-note": "Imininingwane yomnikezeli yehlukile emalini yakho yokuhlela. Ingatshintsha njalo ayisikho ukubhukha. Amanani ehhotela angaqinisekiswanga lezindleko akufakwa enanini lonke lohambo.",
       "no-selections": "Akukakhethwa okunikezwa ngumnikezeli.",
@@ -2375,6 +2389,25 @@
       "flights": "Dinga indiza ku-KAYAK ↗",
       "stays": "Dinga indawo yokuhlala ku-KAYAK ↗",
       "car-hire": "Dinga imota zokuqhatsha ku-KAYAK ↗"
+    },
+    "documents": {
+      "title": "Ungakayi eZimbabwe",
+      "reviewed": "Kuhlolwe ngo-22 Mpalakazi 2026 · Imithetho iyatshintsha, ngakho qinisekisa leziphathamandla ungakabhukhi",
+      "entry": {
+        "title": "Amapasipoti lamavisa",
+        "body": "Imithetho yokungena iya ngepasipoti ohamba ngayo, hatshi ilizwe ohlala kulo. Dinga ubuzwe balelo pasipoti kuwebhusayithi kahulumende ye-eVisa: abanye abahambi kabadingi visa, abanye bayabhadala befika, abanye kumele bafake isicelo ku-inthanethi bengakasuki. Hlola ukuthi ipasipoti yakho kumele isebenze kuze kube nini lokuthi idinga amakhasi amangaki angabhalwanga. Nxa uyisizalwane saseZimbabwe futhi, buza i-embassy ukuthi usebenzise yiphi ipasipoti.",
+        "action": "Funda imibuzo esemthethweni nge-eVisa ↗"
+      },
+      "children": {
+        "title": "Ukuhamba labantwana",
+        "body": "Phatha ipasipoti lesitifiketi sokuzalwa somntwana ngamunye. Nxa omunye umzali engahambi, buza i-embassy lenkampani yendiza ukuthi udinga incwadi yemvumo esayiniweyo yini. Hlola imithetho yelizwe ngalinye elintshintsha kulo indiza, kugoqela iSouth Africa.",
+        "action": "Hlola izeluleko zeUK zokungena eZimbabwe ↗"
+      },
+      "customs": {
+        "title": "Ukuletha izipho lokudla",
+        "body": "I-traveller’s rebate ye-ZIMRA ivumela impahla ebikiweyo engedluli ku-US$200 isihlangene njalo engasiyokuthengisa. Uyisebenzisa kanye ngenyanga, ekungeneni kwakho kokuqala ngaleyo nyanga. Ezinye izinto ziyabhadaliswa umthelo loba zingaphansi kwaleli nani, ezinjengamafutha okupheka, iswigila, ifulawa, impuphu, inyama lamafriji. Hlola uluhlu lwamanje, gcina amarisidi njalo ubike okulethayo.",
+        "action": "Funda nge-rebate ku-ZIMRA ↗"
+      }
     }
   },
   "weather": {

@@ -6,6 +6,7 @@ import {
 } from "@/modules/ai/lib/useExperienceRequests";
 import { useMediaStream } from "@/modules/ai/lib/useMediaStream";
 import Layout from "@/components/Layout";
+import { CSRF_HEADERS } from "@/lib/api";
 import { Button } from "@/components/ui/button";
 import { ArrowLeft, Camera, LocateFixed, MapPin, Mic } from "lucide-react";
 import { getArExperienceMetadata } from "@/modules/ai/ar/arExperienceApi";
@@ -535,6 +536,7 @@ export default function TourismAugmentedExperiencePage() {
       formData.append("provider", "groq");
       const res = await fetch("/api/speech", {
         method: "POST",
+        headers: CSRF_HEADERS,
         body: formData,
         signal: experienceMediaSignal(signal),
       });
@@ -644,7 +646,7 @@ export default function TourismAugmentedExperiencePage() {
         let res = await fetch("/api/speech", {
           signal: experienceMediaSignal(signal),
           method: "POST",
-          headers: { "Content-Type": "application/json" },
+          headers: { "Content-Type": "application/json", ...CSRF_HEADERS },
           body: JSON.stringify({
             action: "tts",
             text: normalized,
@@ -658,7 +660,7 @@ export default function TourismAugmentedExperiencePage() {
           res = await fetch("/api/tts", {
             signal: experienceMediaSignal(signal),
             method: "POST",
-            headers: { "Content-Type": "application/json" },
+            headers: { "Content-Type": "application/json", ...CSRF_HEADERS },
             body: JSON.stringify({
               text: normalized,
               voiceId: selectedVoiceId,
@@ -1007,6 +1009,11 @@ export default function TourismAugmentedExperiencePage() {
     setCameraStatus(ui.cameraTurnOnHint);
   }, [camera, ui.cameraTurnOnHint]);
 
+  const latestQueryAI = useRef(queryAI);
+  useEffect(() => {
+    latestQueryAI.current = queryAI;
+  }, [queryAI]);
+
   const startCamera = useCallback(async () => {
     if (!navigator.mediaDevices?.getUserMedia) {
       setCameraStatus(ui.cameraNotSupported);
@@ -1024,12 +1031,13 @@ export default function TourismAugmentedExperiencePage() {
       }
       setCameraEnabled(true);
       setCameraStatus(ui.cameraOnStatus);
-      void queryAI();
-      // Refresh AR guidance while camera mode is active.
+      void latestQueryAI.current();
+      // Refresh AR guidance while camera mode is active, always for the
+      // destination and language selected at that moment.
       if (guidanceIntervalRef.current !== null)
         window.clearInterval(guidanceIntervalRef.current);
       guidanceIntervalRef.current = window.setInterval(() => {
-        void queryAI();
+        void latestQueryAI.current();
       }, 45000);
     } catch {
       setCameraStatus(ui.cameraAccessFail);
@@ -1037,7 +1045,6 @@ export default function TourismAugmentedExperiencePage() {
     }
   }, [
     camera,
-    queryAI,
     ui.cameraAccessFail,
     ui.cameraNotSupported,
     ui.cameraOnStatus,

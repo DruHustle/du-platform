@@ -167,7 +167,9 @@ try {
         body: JSON.stringify({
           success: true,
           data: {
-            results: [{ title: q, category: "Tourism", href: "/travel" }],
+            results: [
+              { title: q, category: "Product", href: "/shop/product/fixture" },
+            ],
           },
         }),
       })
@@ -294,7 +296,7 @@ try {
     .click();
   await page
     .getByRole("status")
-    .filter({ hasText: "Local reset complete" })
+    .filter({ hasText: /password (?:has been )?(?:reset|updated|changed)/i })
     .waitFor();
   await page.locator('a[href="/travel"]:visible').first().click();
   await page.waitForURL("**/travel");
@@ -460,7 +462,7 @@ try {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page
     .getByRole("alert")
-    .filter({ hasText: /valid email address/i })
+    .filter({ hasText: /check that your email address is complete/i })
     .waitFor();
   assert.equal(
     await page.locator("#LoginPage-email").getAttribute("aria-invalid"),
@@ -481,7 +483,7 @@ try {
   await page.getByRole("button", { name: "Sign in", exact: true }).click();
   await page
     .getByRole("alert")
-    .filter({ hasText: /invalid email or password/i })
+    .filter({ hasText: /check your email and password/i })
     .waitFor();
   await page.unroute("**/api/auth/login");
   pass("failed sign-in shows an accessible error and allows retry");
@@ -582,7 +584,7 @@ try {
     .click();
   await page
     .getByRole("status")
-    .filter({ hasText: /newsletter temporarily unavailable/i })
+    .filter({ hasText: /could not submit your email/i })
     .waitFor();
   await page.unroute("**/api/notifications/newsletter");
   await page.route("**/api/notifications/newsletter", route =>

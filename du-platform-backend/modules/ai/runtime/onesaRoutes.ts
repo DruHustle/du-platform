@@ -1,5 +1,9 @@
 import { PUBLIC_SITE_ACTIONS } from "../../../domain/publicSiteInfo";
-import { asksAboutCatalogue, catalogueReply } from "./catalogueContext";
+import {
+  asksAboutCatalogue,
+  catalogueReply,
+  isCatalogueMiss,
+} from "./catalogueContext";
 import {
   buildSampleTripPlan,
   validateTripPlan,
@@ -159,6 +163,10 @@ export type OnesaRouteDeps = {
   isRateLimitedUpstreamError: (error: any) => boolean;
   onChatSuccess: () => void;
 };
+
+const MAX_CHAT_MESSAGE_CHARS = 4000;
+const CATALOGUE_MISS_NOTE =
+  "The published Diaspora Unlocked catalogue was checked and no matching product could be confirmed. If the user is asking about a product, say so and link to [the shop](/shop/products); never state that Diaspora Unlocked stocks an item, or its price, ingredients or availability. If the question is not about a shop product, answer it normally and do not mention the catalogue.";
 
 type RouteRegistrationOptions = {
   prefix?: string;
@@ -421,6 +429,9 @@ export function registerOnesaAIRoutes(
   });
 
   app.post(chatPath, async (req: express.Request, res: express.Response) => {
+    let catalogueMiss: string | null = null;
+    const sendCatalogueReply = (reply: string) =>
+      res.json({ reply, truncated: false, source: "published_catalogue" });
     try {
       const rawMessages = Array.isArray(req.body?.messages)
         ? req.body.messages
@@ -430,7 +441,9 @@ export function registerOnesaAIRoutes(
       const messages: ChatMessage[] = rawMessages
         .map((m: any) => ({
           role: m?.role,
-          content: typeof m?.content === "string" ? m.content.trim() : "",
+          content: typeof m?.content === "string"
+              ? m.content.trim().slice(0, MAX_CHAT_MESSAGE_CHARS)
+              : "",
         }))
         .filter(
           (m: ChatMessage) =>
@@ -446,23 +459,18 @@ export function registerOnesaAIRoutes(
       }
 
       if (asksAboutCatalogue(messages.at(-1)!.content, messages.slice(0, -1))) {
-        return res.json({
-          reply: await catalogueReply(
-            messages.at(-1)!.content,
-            deps.normalizeOnesaLanguage(requestedLanguage),
-            req.body?.currency,
-            undefined,
-            undefined,
-            messages.slice(0, -1)
-          ),
-          truncated: false,
-          source: "published_catalogue",
-        });
-      }
-      const siteQuestion =
-        /this (site|platform)|on du|diaspora unlocked|augmented reality|virtual (reality|experience)|where .*find|where .*open|trip planner/i.test(
-          messages.at(-1)!.content
+        const language = deps.normalizeOnesaLanguage(requestedLanguage);
+        const reply = await catalogueReply(
+          messages.at(-1)!.content,
+          language,
+          req.body?.currency,
+          undefined,
+          undefined,
+          messages.slice(0, -1)
         );
+        if (!isCatalogueMiss(reply, language)) return sendCatalogueReply(reply);
+        catalogueMiss = reply;
+      }
       const context: ChatMessage = {
         role: "system",
         content:
@@ -470,7 +478,13 @@ export function registerOnesaAIRoutes(
           JSON.stringify(PUBLIC_SITE_ACTIONS),
       };
       const result = await deps.generateOnesaReply(
-        siteQuestion ? [context, ...messages] : messages,
+        [
+          context,
+          ...(catalogueMiss
+            ? [{ role: "system" as const, content: CATALOGUE_MISS_NOTE }]
+            : []),
+          ...messages,
+        ],
         requestedLanguage
       );
       if (typeof result?.reply !== "string" || !result.reply.trim()) {
@@ -492,6 +506,8 @@ export function registerOnesaAIRoutes(
         truncated: Boolean(result.truncated),
       });
     } catch (error: any) {
+      // The catalogue answer is still useful when no assistant is available.
+      if (catalogueMiss) return sendCatalogueReply(catalogueMiss);
       if (error instanceof IncompleteOnesaReplyError) {
         return res
           .status(503)

@@ -6,7 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { authPageLink, returnPathFromSearch } from "@/lib/safeRedirect";
-import { api, getApiErrorMessage } from "@/lib/api";
+import { api } from "@/lib/api";
+import { localizedApiError } from "@/lib/localizedApiError";
 import { ArrowLeft } from "lucide-react";
 import { useTranslation } from "react-i18next";
 
@@ -43,8 +44,9 @@ export default function ForgotPassword() {
       setEmail("");
     } catch (err: any) {
       setError(
-        getApiErrorMessage(
+        localizedApiError(
           err,
+          t,
           tr("auth.forgot.request_error", "Unable to submit request.")
         )
       );

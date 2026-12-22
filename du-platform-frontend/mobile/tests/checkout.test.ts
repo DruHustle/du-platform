@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { ApiError } from "../src/api";
-import { canEditRejectedRequest, readPendingOrder, readQuoteAcceptance, reconcileQuoteAcceptance, type OrderPayload } from "../src/checkout";
+import { canEditRejectedRequest, wasRejected, readPendingOrder, readQuoteAcceptance, reconcileQuoteAcceptance, type OrderPayload } from "../src/checkout";
 
 const payload: OrderPayload = {
   items: [{ productId: 7, quantity: 2 }], currency: "EUR", language: "en", customerName: "Test Shopper",
@@ -10,6 +10,11 @@ const payload: OrderPayload = {
 };
 
 describe("native assisted-order recovery", () => {
+  it("offers to release a request only after the shop answered with a refusal", () => {
+    for (const status of [400, 404, 409, 422]) expect(wasRejected(new ApiError("No", status))).toBe(true);
+    for (const status of [0, 401, 403, 408, 429, 500, 503]) expect(wasRejected(new ApiError("Unknown", status))).toBe(false);
+    expect(wasRejected(new Error("offline"))).toBe(false);
+  });
   it("restores the original order including its grant and delivery details", () => {
     expect(readPendingOrder(JSON.stringify(payload))).toEqual(payload);
   });

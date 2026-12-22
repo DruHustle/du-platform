@@ -472,7 +472,11 @@ try {
     await screenshot(page, `${width}-search-error`);
     searchFailed = false;
     await page.getByRole("button", { name: "Try again", exact: true }).click();
-    await page.getByRole("link", { name: /Zimbabwe tourism/ }).waitFor();
+    // Known pages show their translated title instead of the server's English one.
+    await page
+      .locator('main a[href="/travel"]', { hasText: "Travel" })
+      .first()
+      .waitFor();
     pass(`${width}px search error and recovery`);
 
     admin = true;
