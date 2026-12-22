@@ -101,7 +101,8 @@ def product_capture(target):
 
 
 def flight():
-    tap(find('Search Kiwi.com',True)); tap(find('Check current provider details',True,55)); tap(find('Continue to Kiwi.com',True,45))
+    # Round trips have no single-booking flights on some dates. One-way trips do.
+    tap(find('One way',True)); tap(find('Search Kiwi.com',True)); tap(find('Check current provider details',True,55)); tap(find('Continue to Kiwi.com',True,45))
     deadline=time.monotonic()+20
     while time.monotonic()<deadline:
         state=screen.adb('shell','dumpsys','activity','activities').decode()

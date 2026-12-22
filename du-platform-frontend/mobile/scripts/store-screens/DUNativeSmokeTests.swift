@@ -78,6 +78,10 @@ final class DUNativeSmokeTests: XCTestCase {
     func testDirectFlightHandoff() {
         let app = XCUIApplication(bundleIdentifier: "com.diasporaunlocked.app")
         openTravel(in: app)
+        // Round trips have no single-booking flights on some dates. One-way trips do.
+        let oneWay = app.buttons["One way"]
+        scrollTo(oneWay, in: app)
+        oneWay.tap()
         let search = app.buttons["Search Kiwi.com"]
         scrollTo(search, in: app)
         search.tap()
