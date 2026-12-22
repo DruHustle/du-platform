@@ -83,6 +83,14 @@
     }
   },
   "auth": {
+    "password_mismatch": "Passwords do not match.",
+    "first_name_required": "Enter your first name.",
+    "surname_required": "Enter your surname.",
+    "creating_account": "Creating account…",
+    "register_failed": "Your account could not be created. Please try again.",
+    "email_exists": "An account with this email already exists. Sign in or reset your password.",
+    "account_locked": "Too many failed attempts. Try again later or reset your password.",
+    "rate_limited": "Too many requests. Wait a moment and try again.",
     "create_account": "Join Diaspora Unlocked Platform",
     "register_subtitle": "Create a platform account. Browsing and newsletter subscriptions do not require one.",
     "full_name": "Full Name",
@@ -1394,6 +1402,8 @@
     "access_denied": "This account needs administrator permission and verified email access. For an authorised admin email, use Forgot Password, then sign in again."
   },
   "shop": {
+    "price_unavailable": "Price unavailable",
+    "estimates_unavailable": "Current delivery and conversion estimates are unavailable. You can still send an assisted request; the server will calculate the request total, and the team will confirm the final quote before payment.",
     "collections": "Collections",
     "collections_title": "Zimbabwean favourites, in one place",
     "explore_shop": "Browse all products",
@@ -1714,6 +1724,8 @@
   "search": {
     "partial": "Some search results are temporarily unavailable.",
     "categories": {
+      "destination": "Destination",
+      "help": "Help and account",
       "tourism": "Travel",
       "investment": "Business guides",
       "technology": "Onesa",
@@ -2021,6 +2033,8 @@
     "link_expired": "This link is invalid, expired or already used. Request a new confirmation using the newsletter form below."
   },
   "pilot": {
+    "status_failed": "The request status could not be loaded. Try again.",
+    "status_not_found": "No request matches this link. Open the latest link in your receipt email.",
     "available_now": "Available now",
     "home_purpose": "Products from home, journeys across the region and practical business ideas for Zimbabweans and the wider Southern African diaspora.",
     "browse_products": "Browse products",
@@ -2342,8 +2356,8 @@
       "affiliate-choice": "Continue to Kiwi.com with referral tracking",
       "referral-failed": "The referral link could not open. Your flight is still selected. Use the direct provider link or try again.",
       "no-reservation": "No reservation or price hold is created on DU. Booking and final prices are confirmed on the supplier site.",
-      "nationality": "Guest nationality (2-letter country code)",
-      "nationality-note": "For example DE, ZW, ZA or GB. Hotel rate eligibility can depend on nationality; do not enter a passport number.",
+      "nationality": "Guest nationality",
+      "nationality-note": "Choose the country on the passport the lead guest will show. Hotel rate eligibility can depend on nationality; do not enter a passport number.",
       "selections": "Selected supplier options",
       "selection-note": "Supplier observations are separate from your allowances. They can change and are not reservations. Unknown hotel pricing bases and charges are not added to a complete trip total.",
       "no-selections": "No supplier options selected yet.",
@@ -2375,6 +2389,25 @@
       "flights": "Search flights on KAYAK ↗",
       "stays": "Find stays on KAYAK ↗",
       "car-hire": "Search rental cars on KAYAK ↗"
+    },
+    "documents": {
+      "title": "Before you travel to Zimbabwe",
+      "reviewed": "Reviewed 22 December 2026 · Rules change, so confirm them with the authority before booking",
+      "entry": {
+        "title": "Passports and visas",
+        "body": "Entry rules follow the passport you travel on, not the country you live in. Look up that nationality on the government eVisa site: some travellers need no visa, some can pay on arrival and others must apply online before they leave. Check how long your passport must stay valid and how many blank pages it needs. If you are also a Zimbabwean citizen, ask the embassy which passport to use.",
+        "action": "Read the official eVisa questions ↗"
+      },
+      "children": {
+        "title": "Travelling with children",
+        "body": "Pack each child’s passport and birth certificate. If a parent is not travelling, ask the embassy and your airline whether you need a signed consent letter. Check the rules for every country where you change planes, including South Africa.",
+        "action": "Check UK entry advice for Zimbabwe ↗"
+      },
+      "customs": {
+        "title": "Bringing gifts and groceries",
+        "body": "ZIMRA’s traveller’s rebate covers declared goods worth up to US$200 in total that are not for resale. You can use it once a calendar month, on your first entry that month. Some items attract duty even below that value, including cooking oil, sugar, flour, maize meal, meat and refrigerators. Check the current list, keep your receipts and declare what you bring.",
+        "action": "Read the traveller’s rebate at ZIMRA ↗"
+      }
     }
   },
   "weather": {

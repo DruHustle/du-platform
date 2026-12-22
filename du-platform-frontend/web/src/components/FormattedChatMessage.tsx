@@ -1,5 +1,6 @@
 import { allowedOnesaHref } from "@/domain/publicSiteInfo";
 import { Fragment, type ReactNode } from "react";
+import { Link } from "wouter";
 import { cn } from "@/lib/utils";
 
 interface FormattedChatMessageProps {
@@ -20,13 +21,13 @@ function renderInlineBold(text: string, keyPrefix: string): ReactNode[] {
     }
     if (match[2] && allowedOnesaHref(match[3]))
       nodes.push(
-        <a
+        <Link
           key={`${keyPrefix}-link-${boldIndex++}`}
           href={allowedOnesaHref(match[3])!}
           className="underline text-zim-gold underline-offset-4"
         >
           {match[2]}
-        </a>
+        </Link>
       );
     else if (match[2]) nodes.push(match[0]);
     else

@@ -1,15 +1,13 @@
 import express, { type Express, type Request } from "express";
 import { rateLimiter } from "../../../core/rateLimiter";
 import {
-  createMockSpeechReply,
   createMockTtsAudio,
   getMockSpeechTranscription,
   isOnesaMockModeEnabled,
 } from "./mockMode";
 
 type SpeechJsonPayload = {
-  action?: "llm" | "tts" | "stt";
-  prompt?: string;
+  action?: "tts" | "stt";
   text?: string;
   voiceId?: string;
   language?: string;
@@ -33,10 +31,6 @@ type TtsResult =
       provider?: "gemini" | "elevenlabs";
     };
 
-type LlmResult =
-  | { ok: true; reply: string }
-  | { ok: false; status: number; error: string };
-
 const DEFAULT_ELEVENLABS_VOICE_ID = "EXAVITQu4vr4xnSDxMaL";
 const ELEVENLABS_TTS_MODEL_ID = "eleven_multilingual_v2";
 const ELEVENLABS_OUTPUT_FORMAT = String(
@@ -47,7 +41,9 @@ const ELEVENLABS_OUTPUT_FORMAT = String(
 const ELEVENLABS_MAX_CONCURRENT_REQUESTS = 1;
 const DEFAULT_GEMINI_TTS_MODEL = "gemini-2.5-flash-preview-tts";
 const DEFAULT_GROQ_STT_MODEL = "whisper-large-v3-turbo";
-const DEFAULT_GROQ_LLM_MODEL = "llama3-8b-8192";
+// Bounds a stalled provider so one request cannot hold the single voice slot.
+const SPEECH_TIMEOUT_MS = 20_000;
+const MAX_TTS_CHARS = 1500;
 let activeElevenLabsRequests = 0;
 const elevenLabsWaitQueue: Array<() => void> = [];
 
@@ -246,24 +242,20 @@ function parsePcmSampleRate(mimeType: string): number {
   return Number.isFinite(rate) && rate > 0 ? rate : 24000;
 }
 
-function convertPcm16BeToWav(
+// Gemini returns little-endian samples (its docs convert them with ffmpeg
+// "s16le"), which is also what WAV stores, so only a header is needed.
+export function pcm16ToWav(
   bytes: Uint8Array,
   sampleRate: number
 ): Uint8Array {
-  const littleEndianPcm = new Uint8Array(bytes.length);
-  for (let i = 0; i < bytes.length; i += 2) {
-    littleEndianPcm[i] = bytes[i + 1] ?? 0;
-    littleEndianPcm[i + 1] = bytes[i] ?? 0;
-  }
-
   const headerSize = 44;
-  const wav = new Uint8Array(headerSize + littleEndianPcm.length);
+  const wav = new Uint8Array(headerSize + bytes.length);
   const view = new DataView(wav.buffer);
   const byteRate = sampleRate * 2;
   const blockAlign = 2;
 
   wav.set([0x52, 0x49, 0x46, 0x46], 0); // RIFF
-  view.setUint32(4, 36 + littleEndianPcm.length, true);
+  view.setUint32(4, 36 + bytes.length, true);
   wav.set([0x57, 0x41, 0x56, 0x45], 8); // WAVE
   wav.set([0x66, 0x6d, 0x74, 0x20], 12); // fmt
   view.setUint32(16, 16, true); // PCM chunk size
@@ -274,8 +266,8 @@ function convertPcm16BeToWav(
   view.setUint16(32, blockAlign, true);
   view.setUint16(34, 16, true); // bits per sample
   wav.set([0x64, 0x61, 0x74, 0x61], 36); // data
-  view.setUint32(40, littleEndianPcm.length, true);
-  wav.set(littleEndianPcm, 44);
+  view.setUint32(40, bytes.length, true);
+  wav.set(bytes, 44);
   return wav;
 }
 
@@ -300,6 +292,7 @@ async function requestGroqStt(file: Blob): Promise<SttResult> {
       method: "POST",
       headers: { Authorization: `Bearer ${apiKey}` },
       body: form,
+      signal: AbortSignal.timeout(SPEECH_TIMEOUT_MS),
     });
 
     if (!response.ok) {
@@ -349,9 +342,11 @@ async function requestElevenLabsTts(
       provider: "elevenlabs",
     };
 
-  const resolvedVoiceId =
-    String(voiceId ?? DEFAULT_ELEVENLABS_VOICE_ID).trim() ||
-    DEFAULT_ELEVENLABS_VOICE_ID;
+  // The value becomes part of the provider URL, so accept only plain voice ids.
+  const requestedVoiceId = String(voiceId ?? "").trim();
+  const resolvedVoiceId = /^[A-Za-z0-9]{10,40}$/.test(requestedVoiceId)
+    ? requestedVoiceId
+    : DEFAULT_ELEVENLABS_VOICE_ID;
   const maxAttempts = 3;
   const conciseSnippet = buildQuotaSafeTtsSnippet(normalizedText);
   const textVariants =
@@ -389,6 +384,7 @@ async function requestElevenLabsTts(
                 use_speaker_boost: true,
               },
             }),
+            signal: AbortSignal.timeout(SPEECH_TIMEOUT_MS),
           }
         );
 
@@ -525,6 +521,7 @@ async function requestGeminiTts(
             "x-goog-api-key": apiKey,
           },
           body: JSON.stringify(payload),
+          signal: AbortSignal.timeout(SPEECH_TIMEOUT_MS),
         }
       );
 
@@ -581,7 +578,7 @@ async function requestGeminiTts(
           };
         }
         const sampleRate = parsePcmSampleRate(inlineMimeType);
-        const wavBytes = convertPcm16BeToWav(rawBytes, sampleRate);
+        const wavBytes = pcm16ToWav(rawBytes, sampleRate);
         return {
           ok: true,
           bytes: wavBytes,
@@ -613,65 +610,14 @@ async function requestTtsForLanguage(
 ): Promise<TtsResult> {
   const normalizedLanguage = normalizeTtsLanguage(options.language);
   if (shouldUseElevenLabs(normalizedLanguage)) {
-    return await requestElevenLabsTts(text, options.voiceId);
+    const result = await requestElevenLabsTts(text, options.voiceId);
+    const geminiSpeaks =
+      normalizedLanguage === "en" || normalizedLanguage === "de";
+    if (result.ok || !geminiSpeaks || !getGeminiApiKey()) return result;
+    const fallback = await requestGeminiTts(text, normalizedLanguage);
+    return fallback.ok ? fallback : result;
   }
   return await requestGeminiTts(text, normalizedLanguage);
-}
-
-async function requestGroqLlm(prompt: string): Promise<LlmResult> {
-  const apiKey = getGroqApiKey();
-  if (!apiKey)
-    return {
-      ok: false,
-      status: 503,
-      error: "AI language model service is not configured.",
-    };
-
-  try {
-    const response = await fetch(`${getGroqBaseUrl()}/chat/completions`, {
-      method: "POST",
-      headers: {
-        Authorization: `Bearer ${apiKey}`,
-        "Content-Type": "application/json",
-      },
-      body: JSON.stringify({
-        model:
-          process.env.GROQ_MODEL ??
-          process.env.ONESA_SECONDARY_MODEL ??
-          process.env.ONESA_GROQ_MODEL ??
-          process.env.ONESA_GROK_MODEL ??
-          DEFAULT_GROQ_LLM_MODEL,
-        messages: [{ role: "user", content: prompt }],
-      }),
-    });
-
-    if (!response.ok) {
-      const errorText = await response.text().catch(() => "");
-      return {
-        ok: false,
-        status: response.status,
-        error: errorText || "Groq LLM error.",
-      };
-    }
-
-    const payload = (await response.json()) as {
-      choices?: Array<{ message?: { content?: string } }>;
-    };
-    const reply = String(payload?.choices?.[0]?.message?.content ?? "").trim();
-    if (!reply)
-      return {
-        ok: false,
-        status: 502,
-        error: "Groq LLM returned empty response.",
-      };
-    return { ok: true, reply };
-  } catch (error) {
-    return {
-      ok: false,
-      status: 502,
-      error: error instanceof Error ? error.message : "Groq LLM network error.",
-    };
-  }
 }
 
 export function registerWhisperRoutes(app: Express) {
@@ -714,7 +660,7 @@ export function registerTtsRoutes(app: Express) {
         voiceId?: string;
         language?: string;
       };
-      const text = String(body.text ?? "").trim();
+      const text = String(body.text ?? "").trim().slice(0, MAX_TTS_CHARS);
       if (!text)
         return res.status(400).json({ error: "Text input is required." });
       if (isOnesaMockModeEnabled()) {
@@ -743,7 +689,7 @@ export function registerSpeechRoutes(app: Express) {
     maxRequests: 30,
   });
 
-  // JSON branch: action=tts|llm
+  // JSON branch: action=tts
   app.post(
     "/api/speech",
     speechRateLimit,
@@ -760,7 +706,7 @@ export function registerSpeechRoutes(app: Express) {
       }
 
       if (body.action === "tts") {
-        const text = String(body.text ?? "").trim();
+        const text = String(body.text ?? "").trim().slice(0, MAX_TTS_CHARS);
         if (!text)
           return res.status(400).json({ error: "Text input is required." });
         if (isOnesaMockModeEnabled()) {
@@ -777,21 +723,6 @@ export function registerSpeechRoutes(app: Express) {
             .json({ error: tts.error, provider: tts.provider ?? "unknown" });
         res.setHeader("Content-Type", tts.mimeType);
         return res.status(200).send(Buffer.from(tts.bytes));
-      }
-
-      if (body.action === "llm") {
-        const prompt = String(body.prompt ?? "").trim();
-        if (!prompt)
-          return res.status(400).json({ error: "Prompt is required." });
-        if (isOnesaMockModeEnabled()) {
-          return res.status(200).json({
-            reply: createMockSpeechReply(prompt),
-            provider: "mock",
-          });
-        }
-        const llm = await requestGroqLlm(prompt);
-        if (!llm.ok) return res.status(llm.status).json({ error: llm.error });
-        return res.status(200).json({ reply: llm.reply });
       }
 
       return res.status(400).json({ error: "Invalid JSON action" });

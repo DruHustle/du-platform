@@ -31,7 +31,16 @@ describe("mobile API boundary", () => {
     vi.stubGlobal("fetch", post);
     await expect(requestOnesaReply(conversation, new AbortController().signal)).resolves.toBe("Ready");
     expect(JSON.parse(post.mock.calls[0][1].body).messages).toEqual(conversation.slice(3));
+    // The assistant answers in the language of the question.
+    expect(JSON.parse(post.mock.calls[0][1].body)).not.toHaveProperty("language");
     expect(conversation).toHaveLength(23);
+  });
+  it("explains which details failed validation", async () => {
+    vi.stubGlobal("fetch", vi.fn().mockResolvedValue(new Response(JSON.stringify({ success: false, error: {
+      code: "VALIDATION_ERROR", message: "Invalid request payload.",
+      details: { issues: [{ message: "Password must contain a number." }, { message: "Password must contain a number." }, { path: [] }] },
+    } }), { status: 400 })));
+    await expect(request("/test")).rejects.toMatchObject({ message: "Password must contain a number.", status: 400 });
   });
   it("times out a stalled response body after headers arrive", async () => {
     vi.stubGlobal("fetch", vi.fn(async (_url, { signal }) => ({

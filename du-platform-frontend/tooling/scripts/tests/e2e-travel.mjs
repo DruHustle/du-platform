@@ -547,10 +547,10 @@ try {
       );
       if (path === "stays") {
         await page
-          .getByLabel("Guest nationality (2-letter country code)", {
+          .getByLabel("Guest nationality", {
             exact: true,
           })
-          .fill("DE");
+          .selectOption("DE");
         assert.equal(
           await page.getByLabel("Rooms", { exact: true }).inputValue(),
           "1"
@@ -801,7 +801,8 @@ try {
       "Travel Southern Africa"
     );
     await page.locator(".travel-guides article").first().waitFor();
-    assert.equal(await page.locator(".travel-guides article").count(), 4);
+    // Four destination guides and three official-requirement cards.
+    assert.equal(await page.locator(".travel-guides article").count(), 7);
     await fit("editorial guides");
     await page.screenshot({
       path: `${output}/${width}-explore.png`,

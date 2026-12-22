@@ -337,6 +337,15 @@ describe("public read-only Travel providers", () => {
     expect(verifyTravelQuote(rechecked.quote)).toBe(true);
     expect(fetcher).toHaveBeenCalledTimes(2);
   });
+  it("searches hotels by city rather than by airport name", async () => {
+    const { search, fetcher } = service({
+      hotels: [{ ...hotel(), country: "US" }],
+    });
+    await search.search("stays", { ...criteria(), destination: "JFK" });
+    const { location } = JSON.parse(String(fetcher.mock.calls[0][1]?.body))
+      .params.arguments;
+    expect(location).toBe("New York, United States");
+  });
   it("keeps the original hotel search then follows one advertised page for a saved property", async () => {
     let hotels = [hotel()];
     const fetcher = vi

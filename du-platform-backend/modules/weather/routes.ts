@@ -4,11 +4,15 @@ import { weatherCoordinateSchema } from "../../domain/weather";
 import { db } from "../../shared/databaseRuntime";
 import { rateLimiter } from "../../core/rateLimiter";
 import { ok, error } from "../../shared/responseFormatter";
-import { MemoryWeatherCache, SqlWeatherCache } from "./cache";
+import {
+  MemoryWeatherCache,
+  ResilientWeatherCache,
+  SqlWeatherCache,
+} from "./cache";
 import { WeatherProvider, WeatherError } from "./provider";
 export function createWeatherRouter(
   provider = new WeatherProvider(
-    db ? new SqlWeatherCache(db) : new MemoryWeatherCache(),
+    db ? new ResilientWeatherCache(new SqlWeatherCache(db)) : new MemoryWeatherCache(),
     fetch,
     Date.now,
     process.env.WEATHER_GEOCODER_URL || undefined

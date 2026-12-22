@@ -1,6 +1,7 @@
 import React, { useEffect, useRef, useState } from "react";
 import { Keyboard, Linking, Platform, Text } from "react-native";
-import * as WebBrowser from "expo-web-browser";
+import { openSite } from "../openSite";
+import { deviceLanguage } from "../deviceLanguage";
 import { useNavigation } from "@react-navigation/native";
 import * as Crypto from "expo-crypto";
 import { ApiError, request, requestOnesaReply, type ChatMessage } from "../api";
@@ -151,7 +152,7 @@ export function ContactScreen({ route }: { route: { params?: { reportReply?: str
     try {
       const body = pending || {
         name: name.trim(), email: email.trim(), subject: subject.trim(), message: message.trim(),
-        requestId: Crypto.randomUUID(), language: "en", module: "general",
+        requestId: Crypto.randomUUID(), language: deviceLanguage(), module: "general",
       };
       if (!pending) {
         await saveSecurePayload(PENDING_CONTACT_KEY, JSON.stringify(body));
@@ -303,7 +304,7 @@ export function ExternalScreen({route}: {route: {params: {path: string; title: s
     if (!isSitePath(destination)) return;
     setError("");
     try {
-      await WebBrowser.openBrowserAsync(`https://www.diasporaunlocked.com${destination}`);
+      await openSite(destination);
     } catch {
       setError("Could not open the browser.");
     }

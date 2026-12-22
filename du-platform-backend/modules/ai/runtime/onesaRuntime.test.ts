@@ -40,6 +40,60 @@ describe("Onesa generated replies", () => {
     get.mockResolvedValue({ data: { models: [] } });
   });
 
+  it("tells the provider today's date so seasonal advice is current", async () => {
+    post.mockResolvedValue(cloudReply(complete));
+    await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
+    const sent = JSON.stringify(post.mock.calls[0][1]);
+    expect(sent).toContain("Today is ");
+    expect(sent).toContain(String(new Date().getFullYear()));
+  });
+
+  it("keeps German and Shona answers about tourism, trade and investment", async () => {
+    for (const [language, reply] of [
+      [
+        "de",
+        "Tourism, Trade und Investment sind auf der Website als Bereiche benannt. Prüfen Sie jede Angabe selbst.",
+      ],
+      [
+        "sn",
+        "Napoleon haana kumbosvika muZimbabwe. Verenga nhoroondo yenyika kubva kumasosi ari pamutemo.",
+      ],
+    ]) {
+      post.mockResolvedValue(cloudReply(reply));
+      const result = await getOnesaRouteDeps().generateOnesaReply(
+        prompt,
+        language
+      );
+      expect(result.reply).toBe(reply);
+    }
+  });
+
+  it("accepts structured trip plans that repeat their JSON keys", async () => {
+    const plan = JSON.stringify({
+      itinerary: Array.from({ length: 12 }, (_, i) => ({
+        day: i + 1,
+        title: "Day",
+        details: "Visit",
+        estimatedDailyCostUsd: 100,
+      })),
+    });
+    post.mockResolvedValue(cloudReply(plan));
+    const result = await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
+    expect(result.reply).toBe(plan);
+  });
+
+  it.each([
+    "Who are you allowed to bring as a guest to a lodge?",
+    "What is the name of the team that plays in Bulawayo?",
+  ])("does not answer an ordinary question with an introduction: %s", async content => {
+    post.mockResolvedValue(cloudReply(complete));
+    const result = await getOnesaRouteDeps().generateOnesaReply(
+      [{ role: "user", content }],
+      "en"
+    );
+    expect(result.reply).toBe(complete);
+  });
+
   afterEach(() => {
     vi.unstubAllEnvs();
     vi.restoreAllMocks();
@@ -401,6 +455,8 @@ describe("Onesa output identity guard", () => {
     "As Gemini, I can help.",
     "As a large language model trained by Google, I can help.",
     "Grok here, ready to help.",
+    "This is Gemini. How can I help?",
+    "Hello, this is ChatGPT.",
     "I identify as Gemini.",
     "I am an AI assistant from Anthropic.",
     "I am named Nova.",
@@ -434,6 +490,8 @@ describe("Onesa output identity guard", () => {
     "Tools such as Gemini and Grok can be compared for your task.",
     "As an AI assistant, I can help you compare the available tools.",
     "My name is Onesa.",
+    "Open the map app; this is Google Maps, and it works offline.",
+    "Ask them im Google Play Store.",
   ])("preserves Onesa answers and ordinary platform discussions: %s", reply => {
     expect(getOnesaRouteDeps().enforceOnesaIdentityGuard(reply, "en")).toBe(
       reply

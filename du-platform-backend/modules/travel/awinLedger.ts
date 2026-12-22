@@ -1,3 +1,4 @@
+import { ORDERED_IDS } from "../../shared/databaseDialect";
 import { z } from "zod";
 import type { Pool, PoolConnection, RowDataPacket } from "mysql2/promise";
 
@@ -16,7 +17,7 @@ export async function initializeAwinLedger(sql: Sql) {
     currency CHAR(3) NOT NULL, payment_id BIGINT UNSIGNED NULL, observed_at TIMESTAMP(6) NOT NULL DEFAULT CURRENT_TIMESTAMP(6),
     FOREIGN KEY (click_ref) REFERENCES travel_awin_handoffs(click_ref),
     INDEX transaction_history (transaction_id, sequence_id)
-  )`);
+  ) ${ORDERED_IDS}`);
 }
 
 export async function recordAwinHandoff(

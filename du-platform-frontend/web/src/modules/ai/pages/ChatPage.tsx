@@ -14,6 +14,10 @@ import { useTranslation } from "react-i18next";
 import { Link, useSearch } from "wouter";
 import { consumeTravelChatDraft } from "@/modules/travel/chatHandoff";
 
+// Following a link in an answer leaves this page. Keep the conversation for the
+// visitor's return; it is held in memory only and ends with the tab or reload.
+let openConversation: OnesaChatMessage[] | null = null;
+
 export default function ChatPage() {
   const { t, i18n } = useTranslation();
   const starterPrompt = t("onesa.starter_prompt", {
@@ -37,12 +41,14 @@ export default function ChatPage() {
     defaultValue:
       "What are you planning? Ask about a Zimbabwean product, a stop on your trip or a business idea. I can help you find the relevant page and suggest questions to take to a provider.",
   });
-  const [messages, setMessages] = useState<OnesaChatMessage[]>([
-    {
-      role: "assistant",
-      content: welcomeMessage,
-    },
-  ]);
+  const [messages, setMessages] = useState<OnesaChatMessage[]>(
+    () =>
+      openConversation ?? [{ role: "assistant", content: welcomeMessage }]
+  );
+  useEffect(() => {
+    if (messages.some(message => message.role === "user"))
+      openConversation = messages;
+  }, [messages]);
   const example = new URLSearchParams(useSearch()).get("example");
   const exampleKey = example && ["farming", "stock", "jobs", "skills"].includes(example) ? example : null;
   const [input, setInput] = useState(() => exampleKey ? t("tech.ideas." + exampleKey + ".prompt") : "");

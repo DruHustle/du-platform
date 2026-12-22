@@ -108,10 +108,12 @@ try {
     Array.from({ length: 10 }, () => db.getConnection())
   );
   try {
+    const [[server]] = await connections[0].query("SELECT VERSION() AS version");
+    const openTransactions = String(server.version).includes("TiDB")
+      ? "SELECT COUNT(*) AS active FROM information_schema.tidb_trx WHERE session_id = CONNECTION_ID()"
+      : "SELECT COUNT(*) AS active FROM information_schema.innodb_trx WHERE trx_mysql_thread_id = CONNECTION_ID()";
     for (const connection of connections) {
-      const [state] = await connection.query(
-        "SELECT COUNT(*) AS active FROM information_schema.innodb_trx WHERE trx_mysql_thread_id = CONNECTION_ID()"
-      );
+      const [state] = await connection.query(openTransactions);
       assert.equal(
         Number(state[0].active),
         0,

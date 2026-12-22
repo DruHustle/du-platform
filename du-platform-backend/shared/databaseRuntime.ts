@@ -1,5 +1,5 @@
 import mysql from "mysql2/promise";
-import { databaseConnectionOptions } from "./databaseConfig";
+import { databaseConnectionOptions, databaseProvider } from "./databaseConfig";
 
 export type DbLike = mysql.Pool | null;
 
@@ -17,16 +17,22 @@ export function isMemoryFallbackEnabled(): boolean {
   return MEMORY_FALLBACK_ENABLED;
 }
 
-function createUtcPool(options: mysql.PoolOptions): mysql.Pool {
+/**
+ * TiDB fixes a REPEATABLE READ snapshot at BEGIN, before a row lock is granted, so
+ * a later plain read misses what the previous lock holder committed. MySQL takes
+ * that snapshot at the first read. READ COMMITTED restores lock-then-read order.
+ */
+function createUtcPool(options: mysql.PoolOptions, tidb: boolean): mysql.Pool {
   const pool = mysql.createPool({ ...options, timezone: "Z" });
   pool.on("connection", connection => {
     connection.query("SET time_zone = '+00:00'");
+    if (tidb) connection.query("SET SESSION TRANSACTION ISOLATION LEVEL READ COMMITTED");
   });
   return pool;
 }
 function buildPoolFromEnv(): DbLike {
   const options = databaseConnectionOptions(process.env);
-  return options ? createUtcPool(options) : null;
+  return options ? createUtcPool(options, databaseProvider(process.env) === "tidb") : null;
 }
 
 export const db = buildPoolFromEnv();

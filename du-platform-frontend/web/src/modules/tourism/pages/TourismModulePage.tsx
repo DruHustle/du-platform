@@ -1,6 +1,7 @@
 import TravelNav from "../../travel/TravelNav";
 import SearchPanel from "../../travel/SearchPanel";
 import TravelGuides from "../../travel/TravelGuides";
+import TravelDocuments from "../../travel/TravelDocuments";
 import "../../travel/travel.css";
 import { tourismDestinationAnchor } from "@/domain/tourismSearch";
 import { useState, useRef } from "react";
@@ -532,6 +533,7 @@ export default function Tourism({ explore = false }: { explore?: boolean }) {
         </DiscoveryHero>
 
         {!explore && <SearchPanel />}
+        <TravelDocuments />
         <TravelGuides />
         <DiscoverySection
           id="attractions"

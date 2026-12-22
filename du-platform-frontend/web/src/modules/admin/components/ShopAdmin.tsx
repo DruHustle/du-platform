@@ -59,6 +59,7 @@ export default function ShopAdmin({
   const [error, setError] = useState("");
   const [message, setMessage] = useState("");
   const [search, setSearch] = useState("");
+  const loadedStock = useRef("");
   const submitting = useRef(false);
   const formRef = useRef<HTMLFormElement>(null);
   useEffect(() => {
@@ -119,7 +120,15 @@ export default function ShopAdmin({
         stock_qty: Number(form.stock_qty),
         is_active: form.is_active ? 1 : 0,
       };
-      if (editing) await api.put(`/admin/shop-products/${editing}`, payload);
+      // Orders change stock while this form is open. Send it only when edited.
+      if (editing)
+        await api.put(`/admin/shop-products/${editing}`, {
+          ...payload,
+          stock_qty:
+            form.stock_qty === loadedStock.current
+              ? undefined
+              : payload.stock_qty,
+        });
       else await api.post("/admin/shop-products", payload);
       reset();
       setMessage(t("admin.shop.saved"));
@@ -135,6 +144,7 @@ export default function ShopAdmin({
   const edit = (row: AdminShopProduct) => {
     if (busy || !discard()) return;
     setEditing(row.id);
+    loadedStock.current = String(row.stock_qty);
     setForm({
       ...row,
       price: (row.price_cents / 100).toFixed(2),

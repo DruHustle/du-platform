@@ -1,3 +1,4 @@
+import { ORDERED_IDS } from "../../shared/databaseDialect";
 import type { Pool } from "mysql2/promise";
 
 // Additive tables leave catalogue edits and legacy receipts untouched. The
@@ -41,12 +42,12 @@ export async function initializeShopPilot(pool: Pool) {
     id INT AUTO_INCREMENT PRIMARY KEY, order_id INT NOT NULL, version INT NOT NULL,
     currency VARCHAR(3) NOT NULL, items LONGTEXT NOT NULL, shipping_cents INT NOT NULL,
     total_cents INT NOT NULL, valid_until DATETIME NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY quote_version (order_id, version), FOREIGN KEY (order_id) REFERENCES shop_orders(id) ON DELETE CASCADE)`);
+    UNIQUE KEY quote_version (order_id, version), FOREIGN KEY (order_id) REFERENCES shop_orders(id) ON DELETE CASCADE) ${ORDERED_IDS}`);
   await pool.execute(`CREATE TABLE IF NOT EXISTS shop_order_events (
     id INT AUTO_INCREMENT PRIMARY KEY, order_id INT NOT NULL, request_id VARCHAR(80) NOT NULL,
     action VARCHAR(40) NOT NULL, actor VARCHAR(254) NOT NULL, note TEXT NOT NULL,
     public_message TEXT NOT NULL, created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    UNIQUE KEY order_command (order_id, request_id), FOREIGN KEY (order_id) REFERENCES shop_orders(id) ON DELETE CASCADE)`);
+    UNIQUE KEY order_command (order_id, request_id), FOREIGN KEY (order_id) REFERENCES shop_orders(id) ON DELETE CASCADE) ${ORDERED_IDS}`);
   await pool.execute(`CREATE TABLE IF NOT EXISTS shop_order_refunds (
     id INT AUTO_INCREMENT PRIMARY KEY, order_id INT NOT NULL, command_id VARCHAR(80) NOT NULL,
     amount_cents INT NOT NULL, currency VARCHAR(3) NOT NULL,
@@ -55,7 +56,7 @@ export async function initializeShopPilot(pool: Pool) {
     created_at TIMESTAMP NOT NULL DEFAULT CURRENT_TIMESTAMP,
     UNIQUE KEY refund_command (order_id,command_id),
     UNIQUE KEY refund_reference (order_id,reference_provider,reference_hash),
-    FOREIGN KEY (order_id) REFERENCES shop_orders(id) ON DELETE CASCADE)`);
+    FOREIGN KEY (order_id) REFERENCES shop_orders(id) ON DELETE CASCADE) ${ORDERED_IDS}`);
   // An aggregate is not evidence of individual refunds. Preserve the original
   // last-known reference separately; never manufacture historical ledger rows.
   await pool.execute(`CREATE TABLE IF NOT EXISTS shop_refund_legacy_balances (
@@ -84,7 +85,7 @@ export async function initializeShopPilot(pool: Pool) {
     locked_at DATETIME NULL, first_attempt_at DATETIME NULL, accepted_at DATETIME NULL,
     provider_id VARCHAR(255) NULL, error_message VARCHAR(255) NULL,
     UNIQUE KEY order_notification (order_id, event_key),
-    FOREIGN KEY (order_id) REFERENCES shop_orders(id) ON DELETE CASCADE)`);
+    FOREIGN KEY (order_id) REFERENCES shop_orders(id) ON DELETE CASCADE) ${ORDERED_IDS}`);
   for (const column of ["event_data", "payload"]) {
     try {
       await pool.execute(

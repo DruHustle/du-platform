@@ -83,6 +83,14 @@
     }
   },
   "auth": {
+    "password_mismatch": "Die Passwörter stimmen nicht überein.",
+    "first_name_required": "Geben Sie Ihren Vornamen ein.",
+    "surname_required": "Geben Sie Ihren Nachnamen ein.",
+    "creating_account": "Konto wird erstellt…",
+    "register_failed": "Ihr Konto konnte nicht erstellt werden. Bitte versuchen Sie es erneut.",
+    "email_exists": "Für diese E-Mail-Adresse gibt es bereits ein Konto. Melden Sie sich an oder setzen Sie Ihr Passwort zurück.",
+    "account_locked": "Zu viele Fehlversuche. Versuchen Sie es später erneut oder setzen Sie Ihr Passwort zurück.",
+    "rate_limited": "Zu viele Anfragen. Warten Sie einen Moment und versuchen Sie es erneut.",
     "create_account": "Treten Sie der Diaspora Unlocked-Plattform bei",
     "register_subtitle": "Erstellen Sie ein Plattformkonto. Zum Stöbern und für den Newsletter ist kein Konto nötig.",
     "full_name": "Vollständiger Name",
@@ -108,7 +116,7 @@
       "request_sent": "Falls diese Adresse zu einem Konto gehört, kann eine E-Mail zum Zurücksetzen folgen. Versuchen Sie es später erneut, wenn sie nicht ankommt.",
       "request_error": "Die Anfrage konnte nicht gesendet werden. Prüfen Sie Ihre Verbindung und versuchen Sie es erneut.",
       "send_reset_link": "Link zum Zurücksetzen senden",
-      "submitting": "Einreichen...",
+      "submitting": "Wird gesendet…",
       "back_to_login": "Zurück zum Anmelden"
     },
     "reset": {
@@ -120,7 +128,7 @@
       "new_password": "Neues Passwort",
       "show_password": "Passwort anzeigen",
       "hide_password": "Passwort verbergen",
-      "saving": "Sparen...",
+      "saving": "Wird gespeichert…",
       "reset_password": "Passwort zurücksetzen",
       "success": "Passwort-Reset erfolgreich.",
       "error": "Das Passwort konnte nicht zurückgesetzt werden. Öffnen Sie die letzte E-Mail oder fordern Sie einen neuen Link an.",
@@ -378,7 +386,7 @@
         ],
         "bestTime": "Ganzjährig zugänglich; Die Monate der Trockenzeit eignen sich im Allgemeinen besser zum Wandern und zur Erkundung von Sehenswürdigkeiten.",
         "sources": {
-          "gz": "ZTA: Große Ruinen von Simbabwe"
+          "gz": "ZTA: Ruinen von Great Zimbabwe"
         }
       },
       "kariba": {
@@ -468,7 +476,7 @@
         "h3": "Ungezähmte Wildnis",
         "summary": "Mana Pools ist bekannt für seine unglaubliche Schönheit. Es bietet die einzigartige Gelegenheit für unbegleitete Wander-Safaris inmitten von Elefanten und Löwen.",
         "bestTime": "Die Trockenzeit wird in der Regel für Tierbeobachtungen mit hoher Dichte bevorzugt.",
-        "source": "ZTA: Manavorräte"
+        "source": "ZTA: Mana Pools"
       },
       "nyanga": {
         "name": "Nyanga-Nationalpark",
@@ -563,7 +571,7 @@
         "comfort_options": {
           "budget": "Einfach",
           "standard": "Standard",
-          "premium": "Prämie"
+          "premium": "Premium"
         },
         "interests_options": {
           "wildlife": "Tierwelt",
@@ -619,8 +627,8 @@
     },
     "attraction_dialog": {
       "quick_facts": "Kurze Fakten",
-      "what_to_do": "Was zu tun",
-      "best_time": "Beste Zeitberatung",
+      "what_to_do": "Aktivitäten",
+      "best_time": "Beste Reisezeit",
       "official_sources": "Offizielle Quellen"
     },
     "intro": {
@@ -1328,6 +1336,8 @@
     "access_denied": "Dieses Konto benötigt Administratorrechte und eine bestätigte E-Mail-Adresse. Verwenden Sie für eine autorisierte Admin-Adresse „Passwort vergessen“ und melden Sie sich danach erneut an."
   },
   "shop": {
+    "price_unavailable": "Preis nicht verfügbar",
+    "estimates_unavailable": "Aktuelle Schätzungen für Lieferung und Umrechnung sind nicht verfügbar. Sie können trotzdem eine Anfrage senden: Der Gesamtbetrag wird beim Absenden berechnet, und das Team bestätigt das endgültige Angebot vor der Zahlung.",
     "collections": "Kollektionen",
     "collections_title": "Simbabwe-Favoriten an einem Ort",
     "explore_shop": "Alle Produkte ansehen",
@@ -1412,20 +1422,20 @@
         "shona-stone-sculpture": "Steinskulptur.",
         "binga-basket": "Handgeflochtener Korb.",
         "beaded-jewelry-set": "Traditionelles Set aus Halskette und Armband aus Perlen.",
-        "mazoe-variety-pack": "Klassische simbabwische Auswahl an herzlichen Getränken.",
+        "mazoe-variety-pack": "Auswahl klassischer simbabwischer Getränkesirupe.",
         "cerevita-corn-banana-500g": "Frühstückszerealien mit Mais und Banane, 500 g.",
         "mazoe-raspberry-2l-case-6": "Großpackung für die Familie und zum Verschenken.",
         "mazoe-orange-2l-case-6": "Orangensirup im Karton mit sechs 2-Liter-Flaschen.",
-        "mazoe-orange-2l": "Eine Flasche Orangenlikör.",
+        "mazoe-orange-2l": "Orangensirup, einzelne Flasche.",
         "pfuko-maheu-traditional-500ml-case-12": "Traditionelles Maheu in einer günstigen Verpackung.",
-        "pfuko-maheu-traditional-500ml-1": "Traditioneller Maheu, einzelne 500-ml-Flasche.",
+        "pfuko-maheu-traditional-500ml-1": "Traditionelles Maheu, einzelne 500-ml-Flasche.",
         "cascade-orange-400ml-case-6": "Orangen-Milchfruchtgetränk im Karton mit sechs Flaschen.",
         "kariba-kapenta-matemba-100g": "Getrockneter Kapenta, 100 g.",
         "royco-usavi-beef-75g": "Geschmacksmischung für lokale Eintöpfe und Soßen.",
-        "colcom-pork-pie-100g": "Verzehrfertiger herzhafter Kuchen.",
+        "colcom-pork-pie-100g": "Verzehrfertige herzhafte Pastete.",
         "cheeky-chilli-peri-peri-sauce-100ml": "Scharfer Peri-Peri-Kick für Gegrilltes und Pommes.",
-        "mazoe-blackberry-2l": "Brombeerlikör-Favorit.",
-        "mazoe-cream-soda-2l": "Sahne-Soda-Herzgeschmack.",
+        "mazoe-blackberry-2l": "Beliebter Brombeersirup.",
+        "mazoe-cream-soda-2l": "Getränkesirup mit Cream-Soda-Geschmack.",
         "maputi-40g": "Traditioneller Puffmais-Snack.",
         "lobels-lemon-creams-150g": "Klassische Zitronencremekekse.",
         "sun-jam-500g": "Fruchtkonfitüre, 500 g.",
@@ -1536,11 +1546,11 @@
         "order_items": "Bestellartikel:",
         "customer_details": "Kundendaten:",
         "outro": "Bitte bestätigen Sie Bestand, DHL-Lieferung an mein Ziel, Endkosten und Zahlungsanweisungen.",
-        "each": "jede"
+        "each": "je Stück"
       },
       "notify": {
         "cta": "Bei Verfügbarkeit per E-Mail benachrichtigen",
-        "saving": "Sparen...",
+        "saving": "Wird gespeichert…",
         "saved": "Einmalige Produktbenachrichtigung — keine Bestellung, Reservierung oder Zahlung. Unabhängig vom Newsletter.",
         "saved_short": "Bestandsbenachrichtigung gespeichert",
         "dialog_title": "Bei Verfügbarkeit per E-Mail benachrichtigen",
@@ -1647,7 +1657,7 @@
       }
     },
     "cta": {
-      "back": "Zuruck",
+      "back": "Zurück",
       "investment_opportunities": "Investitionsmöglichkeiten",
       "search_ntir": "NTIR durchsuchen"
     }
@@ -1705,7 +1715,7 @@
     "consent": {
       "description": "Unsere Website verwendet anonymisierte Cookies, um Ihnen das beste Browser-Erlebnis zu bieten und aggregierte Statistiken zu sammeln. Hiervon ausgenommen sind Online-Werbe-Cookies.",
       "settings": "Cookie-Einstellungen",
-      "accept": "Akzeptieren Sie Cookies",
+      "accept": "Cookies akzeptieren",
       "title": "Cookie-Einstellungen",
       "optional_description": "Notwendige Speicherung ermöglicht Ihr Konto und Ihre Einstellungen. Sie können zusätzlich optionale Analysen erlauben, um uns bei der Verbesserung der Website zu helfen.",
       "reject": "Nur notwendige"
@@ -1714,6 +1724,8 @@
   "search": {
     "partial": "Ein Teil der Suchergebnisse ist vorübergehend nicht verfügbar.",
     "categories": {
+      "destination": "Reiseziel",
+      "help": "Hilfe und Konto",
       "tourism": "Reisen",
       "investment": "Geschäftsleitfäden",
       "technology": "Onesa",
@@ -1723,14 +1735,14 @@
     },
     "results": {
       "title_with_query": "Suchergebnisse für „{{query}}“",
-      "title_default": "Suche nach Diaspora freigeschaltet",
+      "title_default": "Diaspora Unlocked durchsuchen",
       "summary_fallback": "Öffne diese Seite für Informationen und mögliche nächste Schritte.",
       "view_details": "Details anzeigen"
     },
     "no_results": {
       "title": "Keine Ergebnisse gefunden",
       "message": "Keine Treffer für „{{query}}“. Probiere einen kürzeren Begriff wie „Flüge“ oder „Unterkünfte“.",
-      "return_home": "Heimkehr"
+      "return_home": "Zur Startseite"
     },
     "submit": "Suchen",
     "loading": "Suche läuft…",
@@ -2021,6 +2033,8 @@
     "link_expired": "Dieser Link ist ungültig, abgelaufen oder bereits verwendet. Fordern Sie über das Newsletter-Formular unten eine neue Bestätigung an."
   },
   "pilot": {
+    "status_failed": "Der Anfragestatus konnte nicht geladen werden. Versuchen Sie es erneut.",
+    "status_not_found": "Zu diesem Link gibt es keine Anfrage. Öffnen Sie den neuesten Link in Ihrer Bestätigungs-E-Mail.",
     "available_now": "Jetzt verfügbar",
     "home_purpose": "Produkte aus der Heimat, Reisen durch die Region und praktische Geschäftsideen für Menschen aus Simbabwe und der gesamten Diaspora des südlichen Afrikas.",
     "browse_products": "Produkte ansehen",
@@ -2342,8 +2356,8 @@
       "affiliate-choice": "Mit Provisionszuordnung zu Kiwi.com",
       "referral-failed": "Der Empfehlungslink konnte nicht geöffnet werden. Dein Flug bleibt ausgewählt. Nutze den direkten Anbieterlink oder versuche es erneut.",
       "no-reservation": "DU erstellt keine Reservierung und hält keinen Preis. Buchung und endgültige Preise werden beim Anbieter bestätigt.",
-      "nationality": "Nationalität des Gastes (Ländercode mit 2 Buchstaben)",
-      "nationality-note": "Zum Beispiel DE, ZW, ZA oder GB. Hotelraten können von der Nationalität abhängen; keine Passnummer eingeben.",
+      "nationality": "Nationalität des Gastes",
+      "nationality-note": "Wähle das Land auf dem Pass des Hauptgastes. Hotelraten können von der Nationalität abhängen; keine Passnummer eingeben.",
       "selections": "Ausgewählte Anbieteroptionen",
       "selection-note": "Anbieterbeobachtungen sind von deinen Planungsbeträgen getrennt. Sie können sich ändern und sind keine Reservierungen. Unbestätigte Hotelpreisgrundlagen und Gebühren werden nicht zu einer Gesamtreisesumme addiert.",
       "no-selections": "Noch keine Anbieteroptionen ausgewählt.",
@@ -2375,6 +2389,25 @@
       "flights": "Flüge auf KAYAK suchen ↗",
       "stays": "Unterkünfte auf KAYAK suchen ↗",
       "car-hire": "Mietwagen auf KAYAK suchen ↗"
+    },
+    "documents": {
+      "title": "Vor der Reise nach Simbabwe",
+      "reviewed": "Geprüft am 22. Dezember 2026 · Regeln ändern sich: vor der Buchung bei der Behörde bestätigen",
+      "entry": {
+        "title": "Reisepass und Visum",
+        "body": "Die Einreiseregeln richten sich nach dem Pass, mit dem du reist, nicht nach deinem Wohnort. Suche diese Staatsangehörigkeit auf der eVisa-Seite der Regierung: Manche brauchen kein Visum, manche zahlen bei der Ankunft und andere müssen vor der Abreise online einen Antrag stellen. Prüfe, wie lange dein Pass gültig sein muss und wie viele freie Seiten er braucht. Hast du auch die simbabwische Staatsangehörigkeit, frage die Botschaft, welchen Pass du verwenden sollst.",
+        "action": "Offizielle Fragen zum eVisa lesen ↗"
+      },
+      "children": {
+        "title": "Reisen mit Kindern",
+        "body": "Packe für jedes Kind Reisepass und Geburtsurkunde ein. Reist ein Elternteil nicht mit, frage Botschaft und Fluggesellschaft, ob du eine unterschriebene Einverständniserklärung brauchst. Prüfe die Regeln für jedes Land, in dem ihr umsteigt, auch für Südafrika.",
+        "action": "Britische Einreisehinweise für Simbabwe prüfen ↗"
+      },
+      "customs": {
+        "title": "Geschenke und Lebensmittel mitbringen",
+        "body": "Der Reisefreibetrag der ZIMRA gilt für angemeldete Waren im Gesamtwert von bis zu 200 US-Dollar, die nicht zum Weiterverkauf bestimmt sind. Du kannst ihn einmal pro Kalendermonat bei deiner ersten Einreise in diesem Monat nutzen. Für manche Waren fällt auch unter diesem Wert Zoll an, etwa für Speiseöl, Zucker, Mehl, Maismehl, Fleisch und Kühlschränke. Prüfe die aktuelle Liste, bewahre Belege auf und melde an, was du mitbringst.",
+        "action": "Reisefreibetrag bei der ZIMRA lesen ↗"
+      }
     }
   },
   "weather": {

@@ -43,7 +43,7 @@ describe.skipIf(!url)("verify-only startup against real isolated MySQL", () => {
     await owner.query(`INSERT INTO ${mysql.escapeId(database)}.users (full_name,email,password_hash) VALUES ('Preserved fixture','startup@example.test','existing-hash-bytes')`);
     await owner.query(`CREATE USER ${mysql.escape(reader)}@'%' IDENTIFIED BY 'isolated-startup-test-only'`);
     await owner.query(`GRANT SELECT ON ${mysql.escapeId(database)}.* TO ${mysql.escape(reader)}@'%'`);
-    readonly = mysql.createPool({ host: parsed.hostname, port: Number(parsed.port || 3306), user: reader, password: "isolated-startup-test-only", database });
+    readonly = mysql.createPool({ host: parsed.hostname, port: Number(parsed.port || 3306), user: reader, password: "isolated-startup-test-only", database, allowPublicKeyRetrieval: true });
     before = await snapshot();
   }, 30_000);
 

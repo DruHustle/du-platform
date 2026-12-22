@@ -616,6 +616,7 @@ export async function createShopOrder(payload: {
     };
   }
 
+  let duplicate: unknown;
   const connection = await db.getConnection();
   try {
     await connection.beginTransaction();
@@ -795,14 +796,17 @@ export async function createShopOrder(payload: {
     if (
       payload.requestToken &&
       String((error as any)?.code) === "ER_DUP_ENTRY"
-    ) {
-      const existing = await replay();
-      if (existing) return existing;
-    }
-    throw error;
+    )
+      duplicate = error;
+    else throw error;
   } finally {
     connection.release();
   }
+  // replay() takes its own pool connection. Waiting for one while still holding
+  // another could stall every request under load, so this runs after release.
+  const existing = await replay();
+  if (existing) return existing;
+  throw duplicate;
 }
 
 export async function getShopOrderByRef(orderRef: string, manageToken: string) {

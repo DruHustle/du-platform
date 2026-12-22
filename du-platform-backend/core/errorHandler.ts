@@ -52,6 +52,12 @@ export function errorHandler(
     return res.status(err.statusCode).json(error(err.code, err.message, err.details));
   }
 
+  // Client mistakes reported by Express itself, such as a malformed URL.
+  const status = Number((err as { status?: unknown } | null)?.status);
+  if (Number.isInteger(status) && status >= 400 && status < 500) {
+    return res.status(status).json(error('BAD_REQUEST', 'The request could not be processed.'));
+  }
+
   const message = err instanceof Error ? err.message : 'Unexpected server error';
   logger.error('Unhandled request error', {
     path: req.path,

@@ -24,7 +24,7 @@ let db, browser, approval, server;
 try {
   for (const key of Object.keys(process.env)) {
     if (
-      /^(DATABASE_URL|MYSQL_|AIVEN_|RESEND_API_KEY|ADMIN_EMAILS|FROM_EMAIL)/.test(
+      /^(DATABASE_URL|MYSQL_|AIVEN_|TIDB_|RESEND_API_KEY|ADMIN_EMAILS|FROM_EMAIL)/.test(
         key
       )
     )

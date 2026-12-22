@@ -1,6 +1,12 @@
 import { expect, it } from "vitest";
-import { renderToStaticMarkup } from "react-dom/server";
+import { renderToStaticMarkup as renderMarkup } from "react-dom/server";
+import type { ReactNode } from "react";
+import { Router } from "wouter";
 import FormattedChatMessage from "./FormattedChatMessage";
+
+const renderToStaticMarkup = (node: ReactNode) =>
+  renderMarkup(<Router ssrPath="/">{node}</Router>);
+
 it("links catalogue facts while keeping external scripts and markup inert", () => {
   const html = renderToStaticMarkup(
     <FormattedChatMessage

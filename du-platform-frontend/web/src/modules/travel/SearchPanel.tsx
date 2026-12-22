@@ -11,6 +11,8 @@ import { useTravelDraft, updateDraft, travelEvent } from "./store";
 import { Button } from "@/components/ui/button";
 import SupplierResults from "./SupplierResults";
 import { loadTravelReference, type TravelReference } from "./api";
+import { matchingLocations } from "./locationSearch";
+import { travelNationalities } from "./nationalities";
 
 function LocationField({
   label,
@@ -39,16 +41,7 @@ function LocationField({
     [i18n.language]
   );
   const term = (query ?? "").trim().toLowerCase();
-  const matches = locations
-    .filter(location =>
-      [
-        location.name,
-        location.id,
-        location.country,
-        countries?.of(location.country),
-      ].some(part => part?.toLowerCase().includes(term))
-    )
-    .slice(0, 24);
+  const matches = matchingLocations(term, locations, code => countries?.of(code));
   const chosen = locations.find(location => location.id === value);
   const activeOption = open && matches[index];
   const expanded = open && matches.length > 0;
@@ -178,7 +171,11 @@ export default function SearchPanel({
 }: {
   category?: TravelCategory;
 }) {
-  const { t } = useTranslation();
+  const { t, i18n } = useTranslation();
+  const nationalities = useMemo(
+    () => travelNationalities(i18n.language),
+    [i18n.language]
+  );
   const draft = useTravelDraft();
   const c = draft.criteria;
   const [error, setError] = useState("");
@@ -399,18 +396,20 @@ export default function SearchPanel({
           <>
             <label>
               {t("travel.live.nationality")}
-              <input
+              <select
+                aria-label={t("travel.live.nationality")}
                 value={c.guestNationality ?? ""}
-                maxLength={2}
-                minLength={2}
-                pattern="[A-Z]{2}"
                 required
-                autoCapitalize="characters"
-                onChange={e =>
-                  set("guestNationality", e.target.value.toUpperCase())
-                }
+                onChange={e => set("guestNationality", e.target.value)}
                 aria-describedby="travel-nationality-note"
-              />
+              >
+                <option value="">{t("care.choose_country")}</option>
+                {nationalities.map(country => (
+                  <option key={country.code} value={country.code}>
+                    {country.name}
+                  </option>
+                ))}
+              </select>
             </label>
             <p id="travel-nationality-note" className="travel-form-note">
               {t("travel.live.nationality-note")}

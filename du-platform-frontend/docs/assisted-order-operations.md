@@ -225,7 +225,7 @@ results and owner approval, then remove sandbox data according to policy.
 A reproducible local-only drill is available after other test writers finish:
 
 ```sh
-SHOP_TEST_DATABASE_URL='mysql://root:LOCAL_TEST_PASSWORD@127.0.0.1:13316/du_newsletter_test' \
+SHOP_TEST_DATABASE_URL='mysql://root:LOCAL_TEST_PASSWORD@127.0.0.1:13316/du_newsletter_test?allowPublicKeyRetrieval=true' \
 MYSQL_TEST_CONTAINER=du-gap-mysql-test node du-platform-frontend/tooling/scripts/tests/mysql-restore.mjs
 ```
 

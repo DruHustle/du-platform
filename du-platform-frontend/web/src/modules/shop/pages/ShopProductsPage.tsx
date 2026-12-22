@@ -682,7 +682,7 @@ export default function ShopProducts() {
                     {!receiptOnly && <PilotReadinessNotice />}
                     {!receiptOnly && canCheckout && !pricing && (
                       <p role="status" className="mb-4 text-sm text-amber-200">
-                        Current delivery and conversion estimates are unavailable. You can still send an assisted request; the server will calculate the request total, and the team will confirm the final quote before payment.
+                        {t("shop.estimates_unavailable")}
                       </p>
                     )}
                     {!receiptOnly && invalidBasket && (

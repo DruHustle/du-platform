@@ -28,6 +28,16 @@ def swipe_content(doc):
                    x, str(y1 + (y2-y1)//3), '370')
 
 
+def visible_status():
+    # Include public status text only. Inputs can hold credentials.
+    try:
+        return [node.get('text') for node in screen.tree().iter('node')
+                if node.get('package') == screen.PACKAGE
+                and node.get('class') == 'android.widget.TextView' and node.get('text')]
+    except (ElementTree.ParseError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+        return ['screen could not be read']
+
+
 def find(label, scroll=False, timeout=40, prefix=False, field=False, actionable=False):
     until = time.monotonic() + timeout
     while time.monotonic() < until:
@@ -47,7 +57,7 @@ def find(label, scroll=False, timeout=40, prefix=False, field=False, actionable=
         if scroll:
             swipe_content(doc)
         time.sleep(0.7)
-    raise RuntimeError(f'Could not reach {label!r} in the installed app')
+    raise RuntimeError(f'Could not reach {label!r} in the installed app. Visible status: {visible_status()}')
 
 
 def read_outcome(label, prefix=False):
@@ -120,11 +130,7 @@ def sign_in():
         try:
             read_outcome(rejection)
         except RuntimeError as error:
-            # Include public status text only. Inputs can hold credentials.
-            visible = [node.get('text') for node in screen.tree().iter('node')
-                       if node.get('package') == screen.PACKAGE
-                       and node.get('class') == 'android.widget.TextView' and node.get('text')]
-            raise RuntimeError(f'Expected the credential rejection. Visible status: {visible}') from error
+            raise RuntimeError(f'Expected the credential rejection. Visible status: {visible_status()}') from error
     if find('Email address', field=True).get('text') != email:
         raise RuntimeError('Email lost after retry')
     print('PASS native sign-in rejected synthetic identity twice and kept its email for retry', flush=True)
@@ -176,7 +182,7 @@ def family_stay():
     open_home()
     tap(find('Find a stay', scroll=True))
     find('Choose the city or area where you want to stay.')
-    type_in_field('Guest nationality (two-letter country code)', 'DE')
+    type_in_field('Guest nationality (country)', 'Germany')
     tap(find('Edit travellers and currency', scroll=True))
     tap(find('Add an adult', scroll=True))
     tap(find('Add a child', scroll=True))
@@ -197,7 +203,7 @@ def family_stay():
             ('Could not connect. Check your connection and try again.', 'connection failed'),
             ('The travel response was invalid. Please try again.', 'response did not match the travel contract'),
             ('Enter each child’s age from 0 to 17.', 'child age was not accepted'),
-            ('Enter a two-letter nationality code, such as ZW for Zimbabwe or ZA for South Africa.', 'nationality was not accepted'),
+            ("Enter the guest's nationality as a country name, such as Zimbabwe or South Africa, or its two-letter code.", 'nationality was not accepted'),
         ):
             if screen.node_for(doc, label) is not None:
                 raise RuntimeError(f'Family stay search reported that the {reason}')

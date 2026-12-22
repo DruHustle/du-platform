@@ -8,7 +8,7 @@ import { SafeAreaProvider } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { SessionProvider } from "./src/session";
 import { CartProvider } from "./src/cart";
-import { businessGuideLink, navigationPath } from "./src/links";
+import { businessGuideLink, navigationPath, travelSectionLink } from "./src/links";
 import { shopDestination } from "./src/shopDiscovery";
 import { CareScreen } from "./src/screens/Care";
 import { HomeScreen } from "./src/screens/Home";
@@ -27,7 +27,7 @@ const linking: LinkingOptions<any>={prefixes:["diasporaunlocked://","https://www
   if (sitePath.split(/[?#]/, 1)[0] === "/travel/planner") {
     return { index: 1, routes: [{ name: "Main" }, { name: "External", params: { path: sitePath, title: "Onesa trip planner" } }] };
   }
-  const guide = businessGuideLink(sitePath);
+  const guide = businessGuideLink(sitePath) || travelSectionLink(sitePath);
   if (guide) return { index: 1, routes: [{ name: "Main" }, { name: "External", params: guide }] };
   const shop = shopDestination(sitePath);
   if (!shop) return getStateFromPath(navigationPath(path), options);

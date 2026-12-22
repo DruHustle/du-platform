@@ -765,6 +765,7 @@ export default function BookTripPage() {
                     <input
                       type="date"
                       required
+                      min={formatDateForInput(new Date())}
                       value={startDate}
                       onChange={e => setStartDate(e.target.value)}
                       className="w-full min-w-0 rounded-xl border border-white/15 bg-white/[0.04] px-4 py-3 text-white"
