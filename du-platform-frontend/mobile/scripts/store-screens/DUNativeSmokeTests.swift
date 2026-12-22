@@ -151,8 +151,8 @@ final class DUNativeSmokeTests: XCTestCase {
         let stays = app.buttons["Find a stay"]
         scrollTo(stays, in: app); stays.tap()
         XCTAssertTrue(app.staticTexts["Choose the city or area where you want to stay."].waitForExistence(timeout: 20))
-        let nationality = app.textFields["Guest nationality (two-letter country code)"]
-        finishEntry("DE", in: nationality, app: app)
+        let nationality = app.textFields["Guest nationality (country)"]
+        finishEntry("Germany", in: nationality, app: app)
         let party = app.buttons["Edit travellers and currency"]
         scrollTo(party, in: app); party.tap()
         let adult = app.buttons["Add an adult"]
@@ -169,7 +169,7 @@ final class DUNativeSmokeTests: XCTestCase {
             "Could not connect. Check your connection and try again.": "connection failed",
             "The travel response was invalid. Please try again.": "response did not match the travel contract",
             "Enter each child’s age from 0 to 17.": "child age was not accepted",
-            "Enter a two-letter nationality code, such as ZW for Zimbabwe or ZA for South Africa.": "nationality was not accepted",
+            "Enter the guest's nationality as a country name, such as Zimbabwe or South Africa, or its two-letter code.": "nationality was not accepted",
         ]
         let validOutcomes = [
             "Check current provider details",
