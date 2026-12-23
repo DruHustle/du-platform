@@ -13,12 +13,28 @@ def capture(*args):
         return ''
 
 
+def requests(udid):
+    """The simulator's own timing for each request the app made. Addresses are redacted by iOS."""
+    try:
+        lines = subprocess.run(['xcrun', 'simctl', 'spawn', udid, 'log', 'show', '--last', '4m', '--info', '--style',
+            'compact', '--predicate', 'process == "DiasporaUnlocked" AND subsystem == "com.apple.CFNetwork"'],
+            capture_output=True, text=True, timeout=180).stdout.splitlines()
+    except subprocess.TimeoutExpired:
+        lines = ['request log timed out']
+    wanted = [line for line in lines if 'summary for task' in line or 'resuming' in line or 'error' in line.lower()]
+    print(f'REQUESTS {len(lines)} lines, {len(wanted)} kept', flush=True)
+    for line in wanted[-60:]:
+        print('REQUEST ' + line[:900], flush=True)
+
+
 def watch(stop):
-    while not stop.wait(10):
+    while not stop.wait(15):
         at = datetime.now(timezone.utc).strftime('%H:%M:%S')
         top = [line for line in capture('ps', '-Aro', 'pcpu,pri,comm').splitlines()[1:8]]
         busiest = '; '.join(' '.join([row.split(None, 2)[0], row.split('/')[-1][:28]]) for row in top)
-        print(f'PROBE {at} load {os.getloadavg()[0]:.1f} | {busiest}', flush=True)
+        api = capture('curl', '-s', '-m', '20', '-o', '/dev/null', '-w', '%{http_code} %{time_total}s',
+                      'https://www.diasporaunlocked.com/api/shop/products')
+        print(f'PROBE {at} api {api} load {os.getloadavg()[0]:.1f} | {busiest}', flush=True)
 
 
 @contextmanager

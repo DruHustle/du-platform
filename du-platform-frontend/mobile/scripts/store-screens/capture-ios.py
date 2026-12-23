@@ -7,6 +7,7 @@ import plistlib
 import shutil
 import subprocess
 import sys
+from stall_probe import requests  # temporary
 
 
 def run(*args, **kwargs):
@@ -73,7 +74,7 @@ def journey(name, test_run, udid, result):
 
 def repeat(names, times, test_run, udid, work):
     """Run chosen checks several times, to find or rule out an intermittent failure."""
-    unknown = set(names) - set(JOURNEYS)
+    unknown = set(names) - {'testOpenProductFromHome', *JOURNEYS}
     if unknown:
         raise ValueError(f'Unknown iPhone checks: {sorted(unknown)}')
     run('xcrun', 'simctl', 'bootstatus', udid, '-b')
@@ -81,6 +82,7 @@ def repeat(names, times, test_run, udid, work):
     for attempt in range(1, times + 1):
         for name in names:
             status = journey(name, test_run, udid, work / f'{name}-{attempt}.xcresult')
+            requests(udid)  # temporary
             failures += status != 0
             print(f'REPEAT {name} {attempt}/{times}: {"passed" if status == 0 else "failed"}', flush=True)
     if failures:
