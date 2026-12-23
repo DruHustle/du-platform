@@ -19,6 +19,10 @@ export function validateApiUrl(value: string): string {
 // controlled API proxy as browsers, or a separately configured test backend.
 export const API_URL = validateApiUrl(process.env.EXPO_PUBLIC_API_URL || "https://www.diasporaunlocked.com/api");
 
+// The hosting plan stops an idle server after 15 minutes. Starting it again took 18 seconds
+// when measured, and the host does not promise a time.
+const ANSWER_TIMEOUT_MS = 60_000;
+
 export async function request<T>(path: string, options: {
   method?: "GET" | "POST" | "DELETE" | "PUT";
   body?: unknown;
@@ -37,7 +41,7 @@ export async function request<T>(path: string, options: {
   const cancel = () => controller.abort();
   if (options.signal?.aborted) controller.abort();
   else options.signal?.addEventListener("abort", cancel, { once: true });
-  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? 15_000);
+  const timer = setTimeout(() => controller.abort(), options.timeoutMs ?? ANSWER_TIMEOUT_MS);
   try {
     response = await fetch(endpoint.toString(), {
       method: options.method || "GET",
@@ -78,7 +82,6 @@ export async function requestOnesaReply(conversation: ChatMessage[], signal: Abo
     // Without a language the assistant answers in the language of the question.
     body: { messages: conversation.slice(-20) },
     signal,
-    timeoutMs: 30_000,
   });
   if (typeof result?.reply !== "string" || !result.reply.trim() || result.truncated) {
     throw new Error("The assistant could not complete a response. Please try again.");

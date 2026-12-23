@@ -166,7 +166,6 @@ export default function NTIRSearchPage() {
       const { data } = await api.get("/investment/ntir/search", {
         params: { q },
         signal: controller.signal,
-        timeout: 15_000,
       });
       if (controller.signal.aborted) return;
       if (!Array.isArray(data?.results)) throw new Error("Invalid directory response");

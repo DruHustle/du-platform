@@ -137,7 +137,6 @@ export default function SearchResults() {
     api
       .get("/search", {
         params: { q: query },
-        timeout: 15_000,
         signal: controller.signal,
       })
       .then(({ data }) => {
