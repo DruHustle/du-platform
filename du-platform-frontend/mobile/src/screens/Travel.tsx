@@ -165,7 +165,6 @@ function TravelForm({route, session}: {route?: TravelRoute; session: ReturnType<
     const result = await request<{ quotes: TravelQuote[] }>("/travel/search", {
       method: "POST",
       body: prepareNativeSearch(category, criteria(), nationality),
-      timeoutMs: 30_000,
       signal,
     }).catch((failure: unknown) => {
       if (!signal.aborted && category === "stays" && failure instanceof ApiError &&
@@ -226,7 +225,6 @@ function TravelForm({route, session}: {route?: TravelRoute; session: ReturnType<
       Platform.OS === "android" ? "/travel/revalidate?channel=android" : "/travel/revalidate", {
       method: "POST",
       body: quote,
-      timeoutMs: 30_000,
       signal,
     });
     if (!validQuote(result?.quote) || result.quote.identity !== quote.identity ||

@@ -61,7 +61,7 @@ export async function searchTravel(
   const response = await api.post(
     "/travel/search",
     { category, criteria },
-    { signal, timeout: 30000 }
+    { signal }
   );
   const parsed = travelResultsSchema.parse(response.data);
   if (parsed.category !== category) throw new Error("TRAVEL_INVALID_RESPONSE");
@@ -73,7 +73,6 @@ export async function revalidateTravelQuote(
 ) {
   const response = await api.post("/travel/revalidate?channel=web", quote, {
     signal,
-    timeout: 30000,
   });
   return z
     .object({ quote: travelQuoteSchema, changed: z.boolean(), referralAvailable: z.boolean().optional() })

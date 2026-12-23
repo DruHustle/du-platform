@@ -49,6 +49,23 @@ describe("mobile API boundary", () => {
     })));
     await expect(request("/test", { timeoutMs: 20 })).rejects.toMatchObject({ status: 0, message: "The request timed out. Please try again." });
   });
+  it("waits for an idle server to start, but not forever", async () => {
+    vi.useFakeTimers();
+    try {
+      vi.stubGlobal("fetch", vi.fn((_url, { signal }) => new Promise((resolve, reject) => {
+        const answered = setTimeout(() => resolve(new Response(JSON.stringify({ success: true, data: "awake" }))), 45_000);
+        signal.addEventListener("abort", () => { clearTimeout(answered); reject(new Error("aborted")); });
+      })));
+      const slow = request("/test");
+      await vi.advanceTimersByTimeAsync(45_000);
+      await expect(slow).resolves.toBe("awake");
+      vi.stubGlobal("fetch", vi.fn((_url, { signal }) => new Promise((_resolve, reject) =>
+        signal.addEventListener("abort", () => reject(new Error("aborted"))))));
+      const stalled = expect(request("/test")).rejects.toMatchObject({ message: "The request timed out. Please try again." });
+      await vi.advanceTimersByTimeAsync(60_000);
+      await stalled;
+    } finally { vi.useRealTimers(); }
+  });
   it("accepts a successful no-content action and rejects a failed JSON envelope", async () => {
     vi.stubGlobal("fetch", vi.fn().mockResolvedValueOnce(new Response(null, { status: 204 }))
       .mockResolvedValueOnce(new Response(JSON.stringify({ success: false, error: { code: "UNCONFIRMED", message: "Try again" } }))));

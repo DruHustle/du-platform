@@ -3,9 +3,11 @@ import json
 from pathlib import Path
 import re
 import os
+import plistlib
 import shutil
 import subprocess
 import sys
+import time
 
 
 def run(*args, **kwargs):
@@ -45,6 +47,61 @@ def extract(folder, out, device_id, expected):
         raise ValueError(f'Missing named captures, found: {found}')
 
 
+JOURNEYS = ('testCareLookupForFamilyInZimbabwe', 'testSearchForFamilyStay',
+            'testPlannerExampleAndBusinessGuideBookmark', 'testDirectFlightHandoff',
+            'testRejectedSignInCanRetry', 'testMissingResetLinkOpensRecoveryForm')
+
+
+def skip_recording(test_run):
+    """Xcode films every check, which takes up to two of the runner's four cores. Nobody keeps the film."""
+    with open(test_run, 'rb') as source:
+        settings = plistlib.load(source)
+    configurations = settings.get('TestConfigurations')
+    targets = ([target for item in configurations for target in item['TestTargets']] if configurations
+               else [value for key, value in settings.items() if not key.startswith('__')])
+    for target in targets:
+        target['PreferredScreenCaptureFormat'] = 'screenshots'
+        target['SystemAttachmentLifetime'] = 'keepNever'
+    with open(test_run, 'wb') as output:
+        plistlib.dump(settings, output)
+
+
+def journey(name, test_run, udid, result):
+    return subprocess.run(['xcodebuild', 'test-without-building', '-xctestrun', str(test_run),
+        '-parallel-testing-enabled', 'NO', '-destination', f'id={udid}', '-resultBundlePath', str(result),
+        '-only-testing:DUNativeSmokeUITests/DUNativeSmokeTests/' + name]).returncode
+
+
+def start_simulator(udid, calm=120, longest=600):
+    """Start the simulator, then wait for its first-start background work to die down.
+
+    That work can push the Mac's load past 600, and iOS has stopped the test runner before a check began.
+    """
+    run('xcrun', 'simctl', 'bootstatus', udid, '-b')
+    began = time.monotonic()
+    first = load = os.getloadavg()[0]
+    while load > calm and time.monotonic() - began < longest:
+        time.sleep(15)
+        load = os.getloadavg()[0]
+    print(f'Simulator ready: load {first:.0f}, then {load:.0f} after {time.monotonic() - began:.0f} s', flush=True)
+
+
+def repeat(names, times, test_run, udid, work):
+    """Run chosen checks several times, to find or rule out an intermittent failure."""
+    unknown = set(names) - {'testOpenProductFromHome', *JOURNEYS}
+    if unknown:
+        raise ValueError(f'Unknown iPhone checks: {sorted(unknown)}')
+    start_simulator(udid)
+    failures = 0
+    for attempt in range(1, times + 1):
+        for name in names:
+            status = journey(name, test_run, udid, work / f'{name}-{attempt}.xcresult')
+            failures += status != 0
+            print(f'REPEAT {name} {attempt}/{times}: {"passed" if status == 0 else "failed"}', flush=True)
+    if failures:
+        raise RuntimeError(f'{failures} repeated iPhone checks did not pass.')
+
+
 def main():
     root = Path(sys.argv[1]).resolve()
     work = root / 'work'
@@ -60,13 +117,15 @@ def main():
     test_runs = list((data / 'Build' / 'Products').glob('*.xctestrun'))
     if len(test_runs) != 1:
         raise RuntimeError(f'Expected one simulator test configuration, got {test_runs}')
+    skip_recording(test_runs[0])
+    chosen = os.environ.get('ONLY_JOURNEYS', '').split()
+    if chosen:
+        return repeat(chosen, int(os.environ.get('REPEAT_JOURNEYS') or 1), test_runs[0], devices['iPhone']['udid'], work)
     live_outcomes = []
     for family, device in devices.items():
         udid = device['udid']
         print(f'{family}: {device["name"]}', flush=True)
-        if device['state'] != 'Booted':
-            run('xcrun', 'simctl', 'boot', udid)
-        run('xcrun', 'simctl', 'bootstatus', udid, '-b')
+        start_simulator(udid)
         out = root / 'screens' / family
         out.mkdir(parents=True)
         try:
@@ -88,14 +147,8 @@ def main():
                 run('xcrun', 'xcresulttool', 'export', 'attachments', '--path', str(shop_result), '--output-path', str(shop_folder))
                 extract(shop_folder, out, udid, {'Product'})
             if family == 'iPhone':
-                for name in ('testCareLookupForFamilyInZimbabwe', 'testSearchForFamilyStay',
-                             'testPlannerExampleAndBusinessGuideBookmark', 'testDirectFlightHandoff',
-                             'testRejectedSignInCanRetry', 'testMissingResetLinkOpensRecoveryForm'):
-                    status = subprocess.run(['xcodebuild', 'test-without-building', '-xctestrun', str(test_runs[0]),
-                        '-parallel-testing-enabled', 'NO', '-destination', f'id={udid}',
-                        '-resultBundlePath', str(work / (name + '.xcresult')),
-                        '-only-testing:DUNativeSmokeUITests/DUNativeSmokeTests/' + name]).returncode
-                    live_outcomes.append((name, status))
+                for name in JOURNEYS:
+                    live_outcomes.append((name, journey(name, test_runs[0], udid, work / (name + '.xcresult'))))
         finally:
             run('xcrun', 'simctl', 'shutdown', udid)
     with open(os.environ['GITHUB_STEP_SUMMARY'], 'a') as report:

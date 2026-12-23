@@ -1,17 +1,26 @@
 import XCTest
 
 final class DUNativeSmokeTests: XCTestCase {
+    /// The app gives a request 60 seconds, because an idle server has to start first.
+    private let answer: TimeInterval = 75
+
     override func setUp() {
         super.setUp()
         continueAfterFailure = false
         XCUIDevice.shared.orientation = .portrait
     }
 
+    /// The keyboard has its own short scroll view, which can come before the page.
+    private func page(in app: XCUIApplication) -> XCUIElement {
+        let minimum = app.frame.height / 3
+        return app.scrollViews.allElementsBoundByAccessibilityElement
+            .first { $0.exists && $0.frame.height > minimum } ?? app
+    }
+
     private func scrollTo(_ element: XCUIElement, in app: XCUIApplication, timeout: TimeInterval = 24) {
         let deadline = Date().addingTimeInterval(timeout)
         while !element.isHittable && Date() < deadline {
-            let scroll = app.scrollViews.firstMatch
-            let surface = scroll.exists ? scroll : app
+            let surface = page(in: app)
             if element.exists && element.frame.maxY < app.frame.midY {
                 surface.swipeDown(velocity: .slow)
             } else {
@@ -33,6 +42,7 @@ final class DUNativeSmokeTests: XCTestCase {
         } else {
             field.typeText("\n")
         }
+        _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 5)
     }
 
     /// Public labels only. Text fields are left out because they can hold credentials.
@@ -72,11 +82,11 @@ final class DUNativeSmokeTests: XCTestCase {
         scrollTo(browse, in: app); browse.tap()
         XCTAssertTrue(app.textFields["Search products"].waitForExistence(timeout: 20))
         let product = app.buttons.matching(NSPredicate(format: "label BEGINSWITH %@", "View details for ")).firstMatch
-        XCTAssertTrue(product.waitForExistence(timeout: 30), "Catalogue did not return a product")
+        XCTAssertTrue(product.waitForExistence(timeout: answer), "Catalogue did not return a product")
         scrollTo(product, in: app)
         let name = String(product.label.dropFirst("View details for ".count))
         product.tap()
-        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: 30))
+        XCTAssertTrue(app.staticTexts[name].waitForExistence(timeout: answer))
         let price = app.staticTexts.matching(NSPredicate(format: "label BEGINSWITH %@", "Indicative price:")).firstMatch
         XCTAssertTrue(price.waitForExistence(timeout: 20))
         attach("Product")
@@ -93,10 +103,10 @@ final class DUNativeSmokeTests: XCTestCase {
         scrollTo(search, in: app)
         search.tap()
         let check = app.buttons.matching(NSPredicate(format: "label == %@", "Check current provider details")).firstMatch
-        scrollTo(check, in: app, timeout: 45)
+        scrollTo(check, in: app, timeout: answer)
         check.tap()
         let direct = app.buttons["Continue to Kiwi.com"]
-        scrollTo(direct, in: app, timeout: 45)
+        scrollTo(direct, in: app, timeout: answer)
         direct.tap()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
         XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 20), "Direct action did not foreground Safari")
@@ -130,10 +140,10 @@ final class DUNativeSmokeTests: XCTestCase {
         let signIn = app.buttons["Sign in"]
         scrollTo(signIn, in: app); signIn.tap()
         let rejection = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Invalid email or password")).firstMatch
-        XCTAssertTrue(rejection.waitForExistence(timeout: 20), "First sign-in showed no rejection. \(visibleLabels(in: app))")
+        XCTAssertTrue(rejection.waitForExistence(timeout: answer), "First sign-in showed no rejection. \(visibleLabels(in: app))")
         XCTAssertEqual(email.value as? String, address)
         scrollTo(signIn, in: app); signIn.tap()
-        XCTAssertTrue(rejection.waitForExistence(timeout: 20), "Second sign-in showed no rejection. \(visibleLabels(in: app))")
+        XCTAssertTrue(rejection.waitForExistence(timeout: answer), "Second sign-in showed no rejection. \(visibleLabels(in: app))")
     }
 
     func testCareLookupForFamilyInZimbabwe() {
@@ -151,6 +161,8 @@ final class DUNativeSmokeTests: XCTestCase {
             scrollTo(chooseCountry, in: app); chooseCountry.tap()
         }
         let provider = app.buttons["Read the cash funeral plan at ZB"]
+        // The page is too short to scroll until both choices bring up the providers.
+        XCTAssertTrue(provider.waitForExistence(timeout: 60), "Choosing both countries showed no provider. \(visibleLabels(in: app))")
         scrollTo(provider, in: app)
         XCTAssertTrue(provider.isEnabled)
     }
@@ -189,7 +201,7 @@ final class DUNativeSmokeTests: XCTestCase {
         let result = app.descendants(matching: .any).matching(NSPredicate(
             format: "label IN %@", validOutcomes + failureReasons.keys.sorted()
         )).firstMatch
-        scrollTo(result, in: app, timeout: 60)
+        scrollTo(result, in: app, timeout: answer)
         if let reason = failureReasons[result.label] {
             XCTFail("Family stay search reported that the \(reason)")
         }

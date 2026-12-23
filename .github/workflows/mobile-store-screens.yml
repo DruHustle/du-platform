@@ -1,6 +1,13 @@
 name: Installed mobile store screenshots
 on:
   workflow_dispatch:
+    inputs:
+      journeys:
+        description: 'Run only these iPhone checks (names separated by spaces)'
+        default: ''
+      repeat:
+        description: 'Times to run each one'
+        default: '1'
   pull_request:
     paths:
       - '.github/workflows/mobile-store-screens.yml'
@@ -17,8 +24,8 @@ env:
   EXPO_NO_TELEMETRY: '1'
 jobs:
   ios:
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_MAC_RUNNER || '"macos-26"') }}
-    timeout-minutes: 85
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_MAC_RUNNER || '"macos-26-intel"') }}
+    timeout-minutes: 110
     defaults:
       run:
         working-directory: du-platform-frontend/mobile
@@ -35,15 +42,19 @@ jobs:
       - run: pod install --project-directory=ios
       - run: ruby scripts/store-screens/prepare-ui-tests.rb ios/DiasporaUnlocked.xcodeproj
       - name: Run installed iPhone and iPad Home to Travel journeys
+        env:
+          ONLY_JOURNEYS: ${{ inputs.journeys }}
+          REPEAT_JOURNEYS: ${{ inputs.repeat }}
         run: python3 scripts/store-screens/capture-ios.py "$RUNNER_TEMP/du-ios"
       - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
-        if: always()
+        if: always() && !inputs.journeys
         with:
           name: store-screens-ios-${{ github.event.pull_request.head.sha || github.sha }}
           path: ${{ runner.temp }}/du-ios/screens/**/*.png
           if-no-files-found: error
           retention-days: 2
   android:
+    if: ${{ !inputs.journeys }}
     runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_ANDROID_RUNNER || '"ubuntu-24.04"') }}
     timeout-minutes: 85
     defaults:

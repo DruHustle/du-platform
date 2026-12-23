@@ -99,7 +99,7 @@ export default function WeatherPage() {
       const response = await api.post(
         "/weather/places",
         { query: query.trim() },
-        { signal: controller.signal, timeout: 15000 }
+        { signal: controller.signal }
       );
       const data = z.array(weatherPlaceSchema).max(5).parse(response.data);
       if (!controller.signal.aborted) {
@@ -131,7 +131,7 @@ export default function WeatherPage() {
       const response = await api.post(
         "/weather/forecast",
         { latitude: place.latitude, longitude: place.longitude },
-        { signal: controller.signal, timeout: 15000 }
+        { signal: controller.signal }
       );
       const data = weatherForecastSchema.parse(response.data);
       if (

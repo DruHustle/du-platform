@@ -47,10 +47,14 @@ function resolveApiBaseUrl() {
 // the session cookie need it too.
 export const CSRF_HEADERS = { "X-CSRF-Token": "csrf" };
 
+// The hosting plan stops an idle server after 15 minutes. Starting it again took 18 seconds
+// when measured, and the host does not promise a time.
+const ANSWER_TIMEOUT_MS = 60_000;
+
 export const api = axios.create({
   baseURL: resolveApiBaseUrl(),
   withCredentials: true,
-  timeout: 15_000,
+  timeout: ANSWER_TIMEOUT_MS,
   headers: {
     "Content-Type": "application/json",
     ...CSRF_HEADERS,
