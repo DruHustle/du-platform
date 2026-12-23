@@ -3,6 +3,7 @@ import json
 from pathlib import Path
 import re
 import os
+import plistlib
 import shutil
 import subprocess
 import sys
@@ -50,6 +51,20 @@ JOURNEYS = ('testCareLookupForFamilyInZimbabwe', 'testSearchForFamilyStay',
             'testRejectedSignInCanRetry', 'testMissingResetLinkOpensRecoveryForm')
 
 
+def skip_recording(test_run):
+    """Xcode films every check, which takes up to two of the runner's four cores. Nobody keeps the film."""
+    with open(test_run, 'rb') as source:
+        settings = plistlib.load(source)
+    configurations = settings.get('TestConfigurations')
+    targets = ([target for item in configurations for target in item['TestTargets']] if configurations
+               else [value for key, value in settings.items() if not key.startswith('__')])
+    for target in targets:
+        target['PreferredScreenCaptureFormat'] = 'screenshots'
+        target['SystemAttachmentLifetime'] = 'keepNever'
+    with open(test_run, 'wb') as output:
+        plistlib.dump(settings, output)
+
+
 def journey(name, test_run, udid, result):
     return subprocess.run(['xcodebuild', 'test-without-building', '-xctestrun', str(test_run),
         '-parallel-testing-enabled', 'NO', '-destination', f'id={udid}', '-resultBundlePath', str(result),
@@ -87,11 +102,10 @@ def main():
     test_runs = list((data / 'Build' / 'Products').glob('*.xctestrun'))
     if len(test_runs) != 1:
         raise RuntimeError(f'Expected one simulator test configuration, got {test_runs}')
+    skip_recording(test_runs[0])
     chosen = os.environ.get('ONLY_JOURNEYS', '').split()
     if chosen:
-        from stall_probe import probe  # temporary
-        with probe():
-            return repeat(chosen, int(os.environ.get('REPEAT_JOURNEYS') or 1), test_runs[0], devices['iPhone']['udid'], work)
+        return repeat(chosen, int(os.environ.get('REPEAT_JOURNEYS') or 1), test_runs[0], devices['iPhone']['udid'], work)
     live_outcomes = []
     for family, device in devices.items():
         udid = device['udid']
@@ -132,4 +146,6 @@ def main():
 
 
 if __name__ == '__main__':
-    main()
+    from stall_probe import probe  # temporary
+    with probe():
+        main()
