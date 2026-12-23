@@ -65,6 +65,22 @@ function service(data: unknown) {
     .mockImplementation(async () => response(data));
   return { search: new PublicTravelSearch(fetcher, () => now), fetcher };
 }
+/** Skip the pauses between attempts and return how long they were in total. */
+const withoutPauses = async <T>(run: () => Promise<T>) => {
+  vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "Date"] });
+  const start = Date.now();
+  let settled = false;
+  const work = run().finally(() => (settled = true));
+  work.catch(() => {});
+  while (!settled) {
+    await vi.advanceTimersByTimeAsync(100);
+    await new Promise(resolve => setImmediate(resolve));
+  }
+  const waited = Date.now() - start;
+  vi.useRealTimers();
+  return { work, waited };
+};
+
 describe("public read-only Travel providers", () => {
   it("normalizes verified party amounts and preserves local overnight dates without inventing baggage", async () => {
     const { search, fetcher } = service(flights());
@@ -191,12 +207,13 @@ describe("public read-only Travel providers", () => {
       { error: "supplier failure" },
       { ...flights(), currency: "USD" },
       { ...flights(), passengers: { adults: 2 } },
-    ])
-      await expect(
+    ]) {
+      const { work } = await withoutPauses(() =>
         service(data).search.search("flights", criteria())
-      ).rejects.toBeInstanceOf(Error);
-    // The supplier error is tried eight times, with real pauses.
-  }, 15000);
+      );
+      await expect(work).rejects.toBeInstanceOf(Error);
+    }
+  });
   it.each([
     { bookingUrl: "https://evil.example/booking" },
     { bookingUrl: "https://kiwi.com.evil.example/u/x" },
@@ -580,28 +597,32 @@ describe("public read-only Travel providers", () => {
       const fetcher = vi
         .fn<typeof fetch>()
         .mockImplementation(async () =>
-          response(++calls < 8 ? { error: "try later" } : flights())
+          response(++calls < 12 ? { error: "try later" } : flights())
         );
-      expect((await search(fetcher)).quotes).toHaveLength(1);
-      expect(fetcher).toHaveBeenCalledTimes(8);
-    }, 15000);
-    it("stops after eight Kiwi.com or two Pilot error replies", async () => {
+      const { work, waited } = await withoutPauses(() => search(fetcher));
+      expect((await work).quotes).toHaveLength(1);
+      expect(fetcher).toHaveBeenCalledTimes(12);
+      // The pauses must leave time for the answers inside the 25-second limit.
+      expect(waited).toBeGreaterThan(13_000);
+      expect(waited).toBeLessThan(18_000);
+    });
+    it("stops after twelve Kiwi.com or two Pilot error replies", async () => {
       for (const [category, attempts] of [
-        ["flights", 8],
+        ["flights", 12],
         ["stays", 2],
       ] as const) {
         const fetcher = vi
           .fn<typeof fetch>()
           .mockImplementation(async () => response({ error: "try later" }));
-        await expect(
-          new PublicTravelSearch(fetcher, () => now).search(
-            category,
-            criteria()
-          )
-        ).rejects.toMatchObject({ code: "TRAVEL_PROVIDER_UNAVAILABLE" });
+        const { work } = await withoutPauses(() =>
+          new PublicTravelSearch(fetcher, () => now).search(category, criteria())
+        );
+        await expect(work).rejects.toMatchObject({
+          code: "TRAVEL_PROVIDER_UNAVAILABLE",
+        });
         expect(fetcher).toHaveBeenCalledTimes(attempts);
       }
-    }, 15000);
+    });
     it("records the supplier's message without the visitor's search", async () => {
       const fetcher = vi
         .fn<typeof fetch>()
