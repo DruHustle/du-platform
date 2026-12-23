@@ -12,8 +12,8 @@ from xml.etree import ElementTree
 PACKAGE = 'com.diasporaunlocked.app'
 
 
-def adb(*args):
-    return subprocess.run(['adb', *args], check=True, capture_output=True, timeout=25).stdout
+def adb(*args, timeout=25):
+    return subprocess.run(['adb', *args], check=True, capture_output=True, timeout=timeout).stdout
 
 
 def tree():
@@ -43,7 +43,7 @@ def wait_for_label(label):
             launcher_retries += 1
             # The system dialog interrupts startup even when the app itself is healthy.
             # Restore its existing task and recheck the original accessibility label.
-            adb('shell', 'am', 'start', '-W', '-n', PACKAGE + '/.MainActivity')
+            adb('shell', 'am', 'start', '-n', PACKAGE + '/.MainActivity')
             deadline = time.monotonic() + 65
         time.sleep(1)
     visible = [(n.get('package'), n.get('text'), n.get('content-desc')) for n in document.iter('node') if n.get('text') or n.get('content-desc')]
@@ -86,7 +86,7 @@ def main():
     adb('shell', 'settings', 'put', 'system', 'accelerometer_rotation', '0')
     adb('shell', 'input', 'keyevent', 'KEYCODE_WAKEUP')
     adb('shell', 'wm', 'dismiss-keyguard')
-    adb('install', '-r', sys.argv[2]); adb('shell', 'am', 'start', '-W', '-n', PACKAGE + '/.MainActivity')
+    adb('install', '-r', sys.argv[2], timeout=120); adb('shell', 'am', 'start', '-n', PACKAGE + '/.MainActivity')
     wait_for_label('Plan your next trip home')
     capture(output / 'Home.png')
     for attempt in range(4):
