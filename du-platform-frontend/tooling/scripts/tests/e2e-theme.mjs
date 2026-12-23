@@ -27,6 +27,9 @@ async function appearance(page) {
   assert.equal(await page.evaluate(() => document.documentElement.classList.contains("dark")), false);
   assert.equal(await page.evaluate(() => getComputedStyle(document.documentElement).colorScheme), "light");
 }
+// Safari's engine reports a request that is cut off by leaving the page as an
+// "access control checks" page error, so let each page finish first.
+const finish = page => page.waitForLoadState("networkidle");
 try {
   for (const [engineName, engine] of [
     ["chromium", chromium],
@@ -58,6 +61,7 @@ try {
         assert.equal(await page.evaluate(() => matchMedia("(prefers-reduced-motion: reduce)").matches), true);
         await page.emulateMedia({ colorScheme: "light" });
         await appearance(page);
+        await finish(page);
         await page.reload();
         await appearance(page);
         await page.locator(".travel-search").screenshot({
@@ -74,6 +78,7 @@ try {
           "/travel/car-hire",
           "/travel/my-trips",
         ]) {
+          await finish(page);
           await page.goto(base + path + "?lng=en");
           await page.locator(".travel-heading h1").waitFor();
           assert.equal(
@@ -94,6 +99,7 @@ try {
           "/business-guides",
           "/travel/explore",
         ]) {
+          await finish(page);
           await page.goto(base + path + "?lng=en");
           await page.locator(".discovery-section").first().waitFor();
           await appearance(page);
@@ -121,6 +127,7 @@ try {
         checks.push(
           `${engineName}/${width}: branded appearance after a saved dark preference and OS changes, Travel navigation/headings, five discovery pages and overflow`
         );
+        await finish(page);
         await context.close();
       }
       const blocked = await browser.newContext({
@@ -142,6 +149,7 @@ try {
         .getByRole("heading", { name: "Flights", level: 1, exact: true })
         .waitFor();
       await appearance(page);
+      await finish(page);
       await blocked.close();
       checks.push(
         `${engineName}: blocked storage retains the branded appearance`
