@@ -7,6 +7,7 @@ import plistlib
 import shutil
 import subprocess
 import sys
+import time
 
 
 def run(*args, **kwargs):
@@ -71,12 +72,26 @@ def journey(name, test_run, udid, result):
         '-only-testing:DUNativeSmokeUITests/DUNativeSmokeTests/' + name]).returncode
 
 
+def start_simulator(udid, calm=120, longest=600):
+    """Start the simulator, then wait for its first-start background work to die down.
+
+    That work can push the Mac's load past 600, and iOS has stopped the test runner before a check began.
+    """
+    run('xcrun', 'simctl', 'bootstatus', udid, '-b')
+    began = time.monotonic()
+    first = load = os.getloadavg()[0]
+    while load > calm and time.monotonic() - began < longest:
+        time.sleep(15)
+        load = os.getloadavg()[0]
+    print(f'Simulator ready: load {first:.0f}, then {load:.0f} after {time.monotonic() - began:.0f} s', flush=True)
+
+
 def repeat(names, times, test_run, udid, work):
     """Run chosen checks several times, to find or rule out an intermittent failure."""
     unknown = set(names) - {'testOpenProductFromHome', *JOURNEYS}
     if unknown:
         raise ValueError(f'Unknown iPhone checks: {sorted(unknown)}')
-    run('xcrun', 'simctl', 'bootstatus', udid, '-b')
+    start_simulator(udid)
     failures = 0
     for attempt in range(1, times + 1):
         for name in names:
@@ -110,9 +125,7 @@ def main():
     for family, device in devices.items():
         udid = device['udid']
         print(f'{family}: {device["name"]}', flush=True)
-        if device['state'] != 'Booted':
-            run('xcrun', 'simctl', 'boot', udid)
-        run('xcrun', 'simctl', 'bootstatus', udid, '-b')
+        start_simulator(udid)
         out = root / 'screens' / family
         out.mkdir(parents=True)
         try:
