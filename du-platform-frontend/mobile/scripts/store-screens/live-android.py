@@ -42,7 +42,7 @@ def visible_status():
         return ['screen could not be read']
 
 
-def find(label, scroll=False, timeout=40, prefix=False, field=False, actionable=False):
+def find(label, scroll=False, timeout=40, prefix=False, field=False, actionable=False, optional=False):
     until = time.monotonic() + timeout
     while time.monotonic() < until:
         try:
@@ -61,6 +61,8 @@ def find(label, scroll=False, timeout=40, prefix=False, field=False, actionable=
         if scroll:
             swipe_content(doc)
         time.sleep(0.7)
+    if optional:
+        return None
     raise RuntimeError(f'Could not reach {label!r} in the installed app. Visible status: {visible_status()}')
 
 
@@ -116,9 +118,24 @@ def describe_launch(state):
     return f'Web links opened: {sorted(set(hosts))}. Active screens: {sorted(set(active))}. App status: {visible_status()}'
 
 
+SEARCH_FAILURES = (
+    'Could not complete the supplier search. Keep your trip details and try again later.',
+    'The request timed out. Please try again.',
+    'Could not connect. Check your connection and try again.',
+    'The travel response was invalid. Please try again.',
+    'No options were returned for this search. Try different dates or locations.',
+)
+
+
 def flight():
     # Round trips have no single-booking flights on some dates. One-way trips do.
-    tap(find('One way',True)); tap(find('Search Kiwi.com',True)); tap(find('Check current provider details',True,ANSWER))
+    tap(find('One way',True)); tap(find('Search Kiwi.com',True))
+    # An error appears under this button. Scrolling for results would pass it without saying why.
+    find('Searching…', timeout=5, optional=True)
+    find('Search Kiwi.com', timeout=ANSWER)
+    for text in visible_status():
+        if text in SEARCH_FAILURES: raise RuntimeError(f'The app reported: {text}')
+    tap(find('Check current provider details',True,ANSWER))
     handoff = find('Continue to Kiwi.com',True,ANSWER)
     screen.adb('logcat', '-c')
     tap(handoff)
