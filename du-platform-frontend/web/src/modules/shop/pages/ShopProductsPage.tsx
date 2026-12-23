@@ -428,11 +428,10 @@ export default function ShopProducts() {
       }
       const payload = parsed.data;
       const requestToken = await prepareCheckoutAttempt(payload);
-      const { data } = await api.post(
-        "/shop/orders",
-        { ...payload, requestToken },
-        { timeout: 20_000 }
-      );
+      const { data } = await api.post("/shop/orders", {
+        ...payload,
+        requestToken,
+      });
       if (!isOrderReceipt(data?.order))
         throw new Error("Invalid order response");
       saveOrderReceipt(data.order);

@@ -7,7 +7,6 @@ import plistlib
 import shutil
 import subprocess
 import sys
-from stall_probe import requests  # temporary
 
 
 def run(*args, **kwargs):
@@ -82,7 +81,6 @@ def repeat(names, times, test_run, udid, work):
     for attempt in range(1, times + 1):
         for name in names:
             status = journey(name, test_run, udid, work / f'{name}-{attempt}.xcresult')
-            requests(udid)  # temporary
             failures += status != 0
             print(f'REPEAT {name} {attempt}/{times}: {"passed" if status == 0 else "failed"}', flush=True)
     if failures:
@@ -148,6 +146,4 @@ def main():
 
 
 if __name__ == '__main__':
-    from stall_probe import probe  # temporary
-    with probe():
-        main()
+    main()

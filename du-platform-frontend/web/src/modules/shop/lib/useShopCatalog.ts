@@ -72,7 +72,7 @@ export function refreshShopCatalog(force = false): Promise<void> {
     return Promise.resolve();
   publish({ ...catalog, status: "loading" });
   request = api
-    .get("/shop/products", { timeout: 15_000 })
+    .get("/shop/products")
     .then(({ data }) => {
       const products = validateShopProducts(data?.products);
       const pricing = parseShopPricing(data?.pricing);

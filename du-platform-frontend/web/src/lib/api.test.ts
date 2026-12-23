@@ -16,6 +16,11 @@ it("development retains explicit local backend configuration", async () => {
   expect(api.defaults.baseURL).toBe("http://127.0.0.1:5012/api");
 });
 
+it("gives an idle server time to start", async () => {
+  const { api } = await import("./api");
+  expect(api.defaults.timeout).toBe(60_000);
+});
+
 import { getApiErrorMessage } from "./api";
 describe("user-facing API failure messages", () => {
   it("gives recoverable feedback for timeouts and offline requests", () => {

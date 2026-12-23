@@ -13,6 +13,10 @@ screen = importlib.util.module_from_spec(spec)
 spec.loader.exec_module(screen)
 
 
+# The app gives a request 60 seconds, because an idle server has to start first.
+ANSWER = 75
+
+
 def tap(node):
     x1,y1,x2,y2 = screen.rect(node.attrib['bounds'])
     screen.adb('shell', 'input', 'tap', str((x1+x2)//2), str((y1+y2)//2))
@@ -75,7 +79,7 @@ def read_outcome(label, prefix=False):
     for _ in range(2):
         screen.adb("shell", "input", "swipe", middle, str(top + (bottom-top)//4),
                         middle, str(top + 3*(bottom-top)//4), "300")
-    return find(label, scroll=True, prefix=prefix)
+    return find(label, scroll=True, timeout=ANSWER, prefix=prefix)
 
 
 def product_capture(target):
@@ -89,12 +93,12 @@ def product_capture(target):
     screen.wait_for_label('Plan your next trip home')
     tap(find('Browse Zimbabwean products', True))
     find('Search products')
-    product = find('View details for ', scroll=True, prefix=True)
+    product = find('View details for ', scroll=True, timeout=ANSWER, prefix=True)
     name = product.get('content-desc', '').removeprefix('View details for ')
     if not name:
         raise RuntimeError('Missing accessible product name')
     tap(product)
-    find(name)
+    find(name, timeout=ANSWER)
     find('Indicative price:', prefix=True)
     screen.capture(Path(target))
     print('PASS installed Android product details and indicative price')
@@ -114,8 +118,8 @@ def describe_launch(state):
 
 def flight():
     # Round trips have no single-booking flights on some dates. One-way trips do.
-    tap(find('One way',True)); tap(find('Search Kiwi.com',True)); tap(find('Check current provider details',True,55))
-    handoff = find('Continue to Kiwi.com',True,45)
+    tap(find('One way',True)); tap(find('Search Kiwi.com',True)); tap(find('Check current provider details',True,ANSWER))
+    handoff = find('Continue to Kiwi.com',True,ANSWER)
     screen.adb('logcat', '-c')
     tap(handoff)
     state=''
@@ -208,7 +212,7 @@ def family_stay():
     tap(find('Add a child', scroll=True))
     type_in_field('Child 1 age (0–17)', '6')
     tap(find('Search Pilot', scroll=True))
-    until = time.monotonic() + 60
+    until = time.monotonic() + ANSWER
     while time.monotonic() < until:
         doc = screen.tree()
         if screen.node_for(doc, 'Check current provider details') is not None:
