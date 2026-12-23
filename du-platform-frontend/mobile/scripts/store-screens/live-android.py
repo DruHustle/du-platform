@@ -101,13 +101,11 @@ def read_outcome(label, prefix=False):
 
 def product_capture(target):
     assistant_target = Path(target).with_name('Onesa.png')
-    screen.adb('shell','am','start','-W','-a','android.intent.action.VIEW',
+    screen.adb('shell','am','start','-a','android.intent.action.VIEW',
                '-d', 'diasporaunlocked://onesa-ai-chat', screen.PACKAGE)
     screen.wait_for_label('Plan three days in Victoria Falls')
     screen.capture(assistant_target)
-    screen.adb('shell', 'am', 'force-stop', screen.PACKAGE)
-    screen.adb('shell', 'am', 'start', '-W', '-n', screen.PACKAGE+'/.MainActivity')
-    screen.wait_for_label('Plan your next trip home')
+    open_home()
     press('Browse Zimbabwean products', True)
     find('Search products')
     product = press('View details for ', scroll=True, timeout=ANSWER, prefix=True)
@@ -223,23 +221,25 @@ def sign_in():
 
 
 def recover_missing_reset_link():
-    screen.adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW',
-               '-d', 'diasporaunlocked://reset-password?next=%2Ftravel%2Fstays', screen.PACKAGE)
+    open_home()
+    open_app_link('reset-password?next=%2Ftravel%2Fstays')
     press('Request a new reset link', scroll=True)
     find('Send reset instructions', scroll=True)
     find('Email address')
     print('PASS Android missing reset link opens the email recovery form')
 
 
-
 def open_home():
+    # A browser left loading a provider's page can slow the emulator for the next check.
+    screen.adb('shell', 'am', 'force-stop', 'com.android.chrome')
     screen.adb('shell', 'am', 'force-stop', screen.PACKAGE)
-    screen.adb('shell', 'am', 'start', '-W', '-n', screen.PACKAGE + '/.MainActivity')
+    # Waiting for the screen itself allows a slow start. A link opened before then can be lost.
+    screen.adb('shell', 'am', 'start', '-n', screen.PACKAGE + '/.MainActivity')
     screen.wait_for_label('Plan your next trip home')
 
 
 def open_app_link(path):
-    screen.adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW',
+    screen.adb('shell', 'am', 'start', '-a', 'android.intent.action.VIEW',
                '-d', 'diasporaunlocked://' + path, screen.PACKAGE)
 
 
@@ -277,6 +277,7 @@ def family_stay():
 
 
 def planner_and_guide():
+    open_home()
     open_app_link('onesa')
     press('Plan three days in Victoria Falls', scroll=True)
     find('Open trip planner')
