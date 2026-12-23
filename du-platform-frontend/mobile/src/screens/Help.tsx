@@ -85,7 +85,7 @@ export function AssistantScreen() {
     <Copy>Ask about Diaspora Unlocked, products, travel and business information. Onesa cannot book travel or accept payments.</Copy>
     <Card>
       <Heading>Sharing this chat</Heading>
-      <Copy>When you send a message, Diaspora Unlocked shares it and recent messages in this chat with Google Gemini to generate a reply. Groq, Anthropic or Cerebras may process the same messages if a fallback provider is used.</Copy>
+      <Copy>When you send a message, Diaspora Unlocked shares it and recent messages in this chat with Google Gemini to generate a reply. Groq or Cerebras may process the same messages if a fallback provider is used.</Copy>
       {sharing === "review" ? <>
         <Action title="Allow sharing for this chat" onPress={() => setSharing("allowed")} />
         <Action title="Keep my draft private" secondary onPress={stopSharing} />

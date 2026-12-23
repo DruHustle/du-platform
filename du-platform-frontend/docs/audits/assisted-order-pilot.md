@@ -15,7 +15,7 @@ No production catalogue edits were performed in either audit pass.
 5. Medium: Onesa had no catalogue retrieval; public HTML had only metadata/loading shell; frontend CSP absent; mobile navigation hid labels and checkout used nested scrolling.
 6. High launch dependency: legal operator identity/address and actual commercial procedures incomplete. Owner confirmed Diaspora Unlocked, Germany, existing site contact details, DHL, and requested draft procedures. This does not establish a legal entity, registration, fulfilment coverage or approved terms.
 
-Live ping identified the baseline commit; MySQL and Gemini readiness responded healthy. The AI endpoint also listed Groq, Anthropic and Cerebras fallback targets. A healthy endpoint does not establish provider contract or privacy compliance.
+Live ping identified the baseline commit; MySQL and Gemini readiness responded healthy. The AI endpoint also listed fallback targets, including Groq and Cerebras. A healthy endpoint does not establish provider contract or privacy compliance.
 
 Main branch protection was confirmed absent, then configured using GitHub's supported public-repository protection API: up-to-date `Build and Test (22.x)` from GitHub Actions (app 15368), enforced for admins, PR required, zero mandatory independent approvals, conversation resolution, no force pushes/deletion. Read-back verified the configuration.
 

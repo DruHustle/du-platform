@@ -32,16 +32,6 @@ provider.post(/.*/, (req, res) => {
       .status(outcome.status)
       .json({ error: { message: "Fixture unavailable" } });
   const reason = outcome.reason ?? undefined;
-  if (req.path.startsWith("/claude/"))
-    return res.json({
-      content: [{ type: "text", text: outcome.text }],
-      stop_reason:
-        reason === "stop"
-          ? "end_turn"
-          : reason === "length"
-            ? "max_tokens"
-            : reason,
-    });
   if (req.path.startsWith("/local/"))
     return res.json({
       ...(req.path.endsWith("/api/generate")
@@ -82,12 +72,9 @@ function configure(kind = "cloud", secondary = false) {
   Object.assign(process.env, {
     ONESA_PROVIDER: kind === "local" ? "ollama" : "openai_compatible",
     ONESA_GEMINI_BASE_URL: `${providerOrigin}/primary/${id}/v1`,
-    ONESA_GEMINI_API_KEY: kind === "claude" ? "" : "fixture-key",
+    ONESA_GEMINI_API_KEY: "fixture-key",
     ONESA_GEMINI_MODEL: "fixture-model",
     ONESA_AI_FALLBACK_MODEL: "fixture-model",
-    ONESA_CLAUDE_BASE_URL: `${providerOrigin}/claude/${id}`,
-    ONESA_CLAUDE_API_KEY: kind === "claude" ? "fixture-key" : "",
-    ONESA_CLAUDE_MODEL: "fixture-model",
     ONESA_GROK_AI_BASE_URL: `${providerOrigin}/secondary/${id}/v1`,
     ONESA_GROK_AI_API_KEY: secondary ? "fixture-key" : "",
     ONESA_GROK_MODEL: "fixture-model",
@@ -131,7 +118,7 @@ try {
     "identity questions in four selected languages do not contact a provider"
   );
 
-  for (const name of ["Gemini", "Grok", "ChatGPT", "Claude"]) {
+  for (const name of ["Gemini", "Grok", "ChatGPT", "Perplexity"]) {
     configure();
     respond = () => ({ text: `I'm ${name}, your assistant.`, reason: "stop" });
     const result = await chat("Give me some travel guidance.");
@@ -166,7 +153,7 @@ try {
     "restarted bullet from the screenshot is deduplicated in the public response"
   );
 
-  for (const kind of ["cloud", "claude", "local"]) {
+  for (const kind of ["cloud", "local"]) {
     configure(kind);
     respond = entry => ({
       text: rewritten(entry) ? complete : original,
