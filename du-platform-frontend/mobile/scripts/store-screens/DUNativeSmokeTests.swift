@@ -7,11 +7,17 @@ final class DUNativeSmokeTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    /// The keyboard has its own short scroll view, which can come before the page.
+    private func page(in app: XCUIApplication) -> XCUIElement {
+        let minimum = app.frame.height / 3
+        return app.scrollViews.allElementsBoundByAccessibilityElement
+            .first { $0.exists && $0.frame.height > minimum } ?? app
+    }
+
     private func scrollTo(_ element: XCUIElement, in app: XCUIApplication, timeout: TimeInterval = 24) {
         let deadline = Date().addingTimeInterval(timeout)
         while !element.isHittable && Date() < deadline {
-            let scroll = app.scrollViews.firstMatch
-            let surface = scroll.exists ? scroll : app
+            let surface = page(in: app)
             if element.exists && element.frame.maxY < app.frame.midY {
                 surface.swipeDown(velocity: .slow)
             } else {
@@ -33,6 +39,7 @@ final class DUNativeSmokeTests: XCTestCase {
         } else {
             field.typeText("\n")
         }
+        _ = app.keyboards.firstMatch.waitForNonExistence(withTimeout: 5)
     }
 
     /// Public labels only. Text fields are left out because they can hold credentials.
