@@ -158,6 +158,8 @@ final class DUNativeSmokeTests: XCTestCase {
             scrollTo(chooseCountry, in: app); chooseCountry.tap()
         }
         let provider = app.buttons["Read the cash funeral plan at ZB"]
+        // The page is too short to scroll until both choices bring up the providers.
+        XCTAssertTrue(provider.waitForExistence(timeout: 60), "Choosing both countries showed no provider. \(visibleLabels(in: app))")
         scrollTo(provider, in: app)
         XCTAssertTrue(provider.isEnabled)
     }
