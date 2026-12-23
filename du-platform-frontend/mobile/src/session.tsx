@@ -24,8 +24,10 @@ export function SessionProvider({ children }: React.PropsWithChildren) {
   const [error, setError] = useState("");
   const generation = useRef(0);
   const running = useRef<Promise<void> | null>(null);
+  const guest = useRef(false);
   const clear = useCallback(async () => {
     generation.current++;
+    guest.current = true;
     setUser(null); setToken(""); setLoading(false);
     await Promise.all([SESSION_KEY, ORDER_KEY, PENDING_ORDER_KEY, PENDING_CONTACT_KEY, PENDING_ORDER_COMMAND_KEY].map(key => deleteSecurePayload(key)));
   }, []);
@@ -33,13 +35,14 @@ export function SessionProvider({ children }: React.PropsWithChildren) {
     if (running.current) return running.current;
     const version = generation.current;
     const task = (async () => {
-      // Returning to the app refreshes a signed-in account in the background, so
-      // a half-completed form on the account screen stays open.
-      if (!tokenRef.current) setLoading(true);
+      // Returning to the app checks the account in the background. The loading
+      // screen would replace a half-completed sign-in form and drop its taps.
+      if (!tokenRef.current && !guest.current) setLoading(true);
       setError("");
       try {
         const token = await SecureStore.getItemAsync(SESSION_KEY);
-        if (!token) { if (version === generation.current) { setUser(null); setToken(""); } return; }
+        if (!token) { if (version === generation.current) { guest.current = true; setUser(null); setToken(""); } return; }
+        guest.current = false;
         const refreshed = await request<{accessToken: string}>("/auth/token/refresh", { method: "POST", body: {}, token });
         const account = await request<{user: User}>("/auth/me", { token: refreshed.accessToken });
         if (version === generation.current) { setToken(refreshed.accessToken); setUser(account.user); }
@@ -61,6 +64,7 @@ export function SessionProvider({ children }: React.PropsWithChildren) {
     generation.current++;
     // Requests started as a guest stay on this device. Signing out clears them.
     await SecureStore.setItemAsync(SESSION_KEY, result.sessionToken);
+    guest.current = false;
     setToken(result.accessToken); setUser(result.user); setLoading(false); setError("");
   };
   const signIn = async (email: string, password: string) => accept(await request<AuthResult>("/auth/native/login", { method: "POST", body: {email, password} }));
