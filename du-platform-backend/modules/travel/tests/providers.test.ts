@@ -195,7 +195,8 @@ describe("public read-only Travel providers", () => {
       await expect(
         service(data).search.search("flights", criteria())
       ).rejects.toBeInstanceOf(Error);
-  });
+    // The supplier error is tried eight times, with real pauses.
+  }, 15000);
   it.each([
     { bookingUrl: "https://evil.example/booking" },
     { bookingUrl: "https://kiwi.com.evil.example/u/x" },
@@ -579,14 +580,14 @@ describe("public read-only Travel providers", () => {
       const fetcher = vi
         .fn<typeof fetch>()
         .mockImplementation(async () =>
-          response(++calls < 5 ? { error: "try later" } : flights())
+          response(++calls < 8 ? { error: "try later" } : flights())
         );
       expect((await search(fetcher)).quotes).toHaveLength(1);
-      expect(fetcher).toHaveBeenCalledTimes(5);
-    });
-    it("stops after five Kiwi.com or two Pilot error replies", async () => {
+      expect(fetcher).toHaveBeenCalledTimes(8);
+    }, 15000);
+    it("stops after eight Kiwi.com or two Pilot error replies", async () => {
       for (const [category, attempts] of [
-        ["flights", 5],
+        ["flights", 8],
         ["stays", 2],
       ] as const) {
         const fetcher = vi
@@ -600,7 +601,7 @@ describe("public read-only Travel providers", () => {
         ).rejects.toMatchObject({ code: "TRAVEL_PROVIDER_UNAVAILABLE" });
         expect(fetcher).toHaveBeenCalledTimes(attempts);
       }
-    }, 10000);
+    }, 15000);
     it("records the supplier's message without the visitor's search", async () => {
       const fetcher = vi
         .fn<typeof fetch>()
