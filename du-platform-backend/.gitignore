@@ -9,7 +9,6 @@ coverage/
 !.env.example
 .local-root/
 .cert/
-.claude/
 *.pem
 *.key
 *.log

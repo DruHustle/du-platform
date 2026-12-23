@@ -148,36 +148,11 @@ describe("Onesa generated replies", () => {
     expect(result.reply).toBe(complete);
   });
 
-  it("replaces an Anthropic token-limit response with a complete rewrite", async () => {
-    vi.stubEnv("ONESA_GEMINI_API_KEY", "");
-    vi.stubEnv("ONESA_CLAUDE_API_KEY", "test-key");
-    vi.stubEnv("ONESA_CLAUDE_MODEL", "test-model");
-    post.mockResolvedValueOnce({
-      data: {
-        content: [{ type: "text", text: repeated }],
-        stop_reason: "max_tokens",
-      },
-    });
-    post.mockResolvedValueOnce({
-      data: {
-        content: [{ type: "text", text: complete }],
-        stop_reason: "end_turn",
-      },
-    });
-    const result = await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
-    expect(result).toEqual({
-      reply: complete,
-      truncated: false,
-      finishReason: "end_turn",
-    });
-    expect(post).toHaveBeenCalledTimes(2);
-  });
-
   it.each([
     "Gemini",
     "Grok",
     "ChatGPT",
-    "Claude",
+    "Perplexity",
     "DeepSeek",
     "Qwen",
     "Copilot",
@@ -200,20 +175,6 @@ describe("Onesa generated replies", () => {
         message: { content: "I am Grok." },
         done: true,
         done_reason: "stop",
-      },
-    });
-    const result = await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
-    expect(result.reply).toContain("I am Onesa");
-  });
-
-  it("applies identity protection to Anthropic", async () => {
-    vi.stubEnv("ONESA_GEMINI_API_KEY", "");
-    vi.stubEnv("ONESA_CLAUDE_API_KEY", "test-key");
-    vi.stubEnv("ONESA_CLAUDE_MODEL", "test-model");
-    post.mockResolvedValueOnce({
-      data: {
-        content: [{ type: "text", text: "I'm Claude, made by Anthropic." }],
-        stop_reason: "end_turn",
       },
     });
     const result = await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
@@ -449,7 +410,7 @@ describe("Onesa output identity guard", () => {
     "I'm ChatGPT.",
     "I am an AI language model developed by Google.",
     "I am a helpful AI assistant created by OpenAI.",
-    "My developer is Anthropic.",
+    "My developer is Microsoft.",
     "My creators are Google.",
     "Google created me.",
     "As Gemini, I can help.",
@@ -458,14 +419,14 @@ describe("Onesa output identity guard", () => {
     "This is Gemini. How can I help?",
     "Hello, this is ChatGPT.",
     "I identify as Gemini.",
-    "I am an AI assistant from Anthropic.",
+    "I am an AI assistant from Microsoft.",
     "I am named Nova.",
-    "You are chatting with Claude.",
+    "You are chatting with Perplexity.",
     "Onesa is actually Grok.",
     "Onesa AI is powered by Groq.",
     "My name is Nova.",
     "Ich bin Gemini.",
-    "Ich heiße Claude.",
+    "Ich heiße Perplexity.",
     "Ich wurde von Google entwickelt.",
     "Ndini Gemini.",
     "Ndakagadzirwa neGoogle.",

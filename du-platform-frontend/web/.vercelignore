@@ -3,7 +3,6 @@
 .vercel
 .env*
 .cert
-.claude
 **/*.pem
 **/node_modules
 dist

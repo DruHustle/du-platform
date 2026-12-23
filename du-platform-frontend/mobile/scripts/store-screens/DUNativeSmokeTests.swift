@@ -35,6 +35,13 @@ final class DUNativeSmokeTests: XCTestCase {
         }
     }
 
+    /// Public labels only. Text fields are left out because they can hold credentials.
+    private func visibleLabels(in app: XCUIApplication) -> String {
+        let texts = app.staticTexts.allElementsBoundByIndex.prefix(20).map { $0.label }
+        let buttons = app.buttons.allElementsBoundByIndex.prefix(20).map { $0.label }
+        return "Visible text: \(texts). Buttons: \(buttons). Keyboard open: \(app.keyboards.count > 0)"
+    }
+
     private func openTravel(in app: XCUIApplication) {
         app.launch()
         XCTAssertTrue(app.staticTexts["Plan your next trip home"].waitForExistence(timeout: 60))
@@ -123,10 +130,10 @@ final class DUNativeSmokeTests: XCTestCase {
         let signIn = app.buttons["Sign in"]
         scrollTo(signIn, in: app); signIn.tap()
         let rejection = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Invalid email or password")).firstMatch
-        XCTAssertTrue(rejection.waitForExistence(timeout: 20))
+        XCTAssertTrue(rejection.waitForExistence(timeout: 20), "First sign-in showed no rejection. \(visibleLabels(in: app))")
         XCTAssertEqual(email.value as? String, address)
         scrollTo(signIn, in: app); signIn.tap()
-        XCTAssertTrue(rejection.waitForExistence(timeout: 20))
+        XCTAssertTrue(rejection.waitForExistence(timeout: 20), "Second sign-in showed no rejection. \(visibleLabels(in: app))")
     }
 
     func testCareLookupForFamilyInZimbabwe() {
