@@ -96,7 +96,6 @@ test("Docker build context excludes local credentials and certificate keys", asy
     ".codex",
     ".agents",
     ".local-root",
-    ".claude",
     "**/*.pem",
     "**/*.key",
     "**/*.sql",

@@ -65,7 +65,7 @@ server, and CI runs it on every change. Avoid triggers, `LOCK IN SHARE MODE` and
 
 A failed Kiwi.com or Pilot search is sent once more when the fault looks
 temporary. Kiwi.com often puts an error in an otherwise normal reply to Render,
-so that case is tried up to five times over about five seconds. Every attempt
+so that case is tried up to eight times over about seven seconds. Every attempt
 counts towards the daily limit of 500 supplier requests.
 
 The Render log records each failure as `[travel] Kiwi.com search failed:

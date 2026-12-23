@@ -58,9 +58,10 @@ class SupplierFailure extends TravelProviderError {
 }
 const temporaryStatuses = [408, 425, 429, 500, 502, 503, 504];
 const retryDelayMs = 400;
-// Kiwi.com answers about half of the requests from Render with an error in the
-// reply, within a fraction of a second. The same search then usually works.
-const supplierErrorAttempts = { "Kiwi.com": 5, Pilot: 2 } as const;
+// Kiwi.com answers more than half of the requests from Render with "Something
+// went wrong." within a fraction of a second. The same search then often works.
+const supplierErrorAttempts = { "Kiwi.com": 8, Pilot: 2 } as const;
+const maxBackoffMs = 800;
 const maxRetryDelayMs = 3000;
 function retryDelay(response: Response) {
   const seconds = Number(response.headers.get("Retry-After") ?? "");
@@ -286,9 +287,12 @@ export class PublicTravelSearch {
           // The visitor left, so there is nothing to report or repeat.
           if (signal?.aborted) throw e;
           const failure = e instanceof SupplierFailure ? e : undefined;
-          // Later attempts wait longer: 0.4, 0.8, 1.2 and 1.6 seconds.
+          // Our own pause grows from 0.4 to 0.8 seconds. A supplier's
+          // Retry-After is only used once, so it is never shortened.
           const wait =
-            failure?.retryAfterMs && failure.retryAfterMs * attempt;
+            failure?.retryAfterMs === retryDelayMs
+              ? Math.min(retryDelayMs * attempt, maxBackoffMs)
+              : failure?.retryAfterMs;
           const retry =
             attempt < (failure?.attempts ?? 1) &&
             wait !== undefined &&

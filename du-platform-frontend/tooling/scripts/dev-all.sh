@@ -145,7 +145,6 @@ ensure_ollama() {
 
     local secondary_key secondary_base secondary_model secondary_candidates
     local tertiary_key tertiary_base tertiary_model tertiary_candidates
-    local claude_key claude_base claude_model
     local cerebras_key cerebras_base cerebras_model
     secondary_key="$(get_groq_env_value "AI_API_KEY")"
     secondary_base="$(get_groq_env_value "AI_BASE_URL")"
@@ -155,9 +154,6 @@ ensure_ollama() {
     tertiary_base="$(get_env_value "ONESA_TERTIARY_AI_BASE_URL")"
     tertiary_model="$(get_env_value "ONESA_TERTIARY_MODEL")"
     tertiary_candidates="$(get_env_value "ONESA_TERTIARY_MODEL_CANDIDATES")"
-    claude_key="$(get_env_value "ONESA_CLAUDE_API_KEY")"
-    claude_base="$(get_env_value "ONESA_CLAUDE_BASE_URL")"
-    claude_model="$(get_env_value "ONESA_CLAUDE_MODEL")"
     cerebras_key="$(get_env_value "ONESA_CEREBRAS_API_KEY")"
     cerebras_base="$(get_env_value "ONESA_CEREBRAS_BASE_URL")"
     cerebras_model="$(get_env_value "ONESA_CEREBRAS_MODEL")"
@@ -179,17 +175,6 @@ ensure_ollama() {
       echo "[dev:all] Set ONESA_TERTIARY_AI_BASE_URL, ONESA_TERTIARY_AI_API_KEY, and ONESA_TERTIARY_MODEL."
       if [[ -n "${tertiary_candidates}" ]]; then
         echo "[dev:all] NOTE: ONESA_TERTIARY_MODEL_CANDIDATES is set but base/key/model is incomplete."
-      fi
-    fi
-
-    if [[ -n "${claude_key}" ]]; then
-      if [[ -z "${claude_model}" ]]; then
-        echo "[dev:all] WARNING: ONESA_CLAUDE_API_KEY is set but ONESA_CLAUDE_MODEL is missing."
-      else
-        echo "[dev:all] Claude fallback enabled from env: ONESA_CLAUDE_* configured."
-      fi
-      if [[ -z "${claude_base}" ]]; then
-        echo "[dev:all] NOTE: ONESA_CLAUDE_BASE_URL not set. Using default https://api.anthropic.com."
       fi
     fi
 

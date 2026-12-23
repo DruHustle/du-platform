@@ -35,7 +35,6 @@ const ignored = new Set([
   "build",
   ".local-root",
   ".cert",
-  ".claude",
 ]);
 for (const name of apps) {
   const app = path.resolve(root, name);

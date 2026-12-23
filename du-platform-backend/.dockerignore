@@ -10,13 +10,12 @@ private
 .vercel
 playwright-report
 test-results
-# Local credentials, certificates and agent state never enter image build context.
+# Local credentials, certificates and tool state never enter image build context.
 .cert
 .aws
 .codex
 .agents
 .local-root
-.claude
 *.pem
 **/*.pem
 *.key
