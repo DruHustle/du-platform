@@ -39,7 +39,7 @@ final class DUNativeSmokeTests: XCTestCase {
         } else {
             field.typeText("\n")
         }
-        _ = app.keyboards.firstMatch.waitForNonExistence(withTimeout: 5)
+        _ = app.keyboards.firstMatch.waitForNonExistence(timeout: 5)
     }
 
     /// Public labels only. Text fields are left out because they can hold credentials.
