@@ -28,8 +28,9 @@ def swipe_content(doc):
     if display is not None:
         x1, y1, x2, y2 = screen.rect(display.attrib['bounds'])
         x = str((x1 + x2) // 2)
+        # A slow drag. A quick one keeps gliding and can pass a whole screen unread.
         screen.adb('shell', 'input', 'swipe', x, str(y1 + 3*(y2-y1)//4),
-                   x, str(y1 + (y2-y1)//3), '370')
+                   x, str(y1 + (y2-y1)//3), '1200')
 
 
 def visible_status():
@@ -131,26 +132,55 @@ def describe_launch(state):
     return f'Web links opened: {sorted(set(hosts))}. Active screens: {sorted(set(active))}. App status: {visible_status()}'
 
 
-SEARCH_FAILURES = (
-    'Could not complete the supplier search. Keep your trip details and try again later.',
-    'The request timed out. Please try again.',
-    'Could not connect. Check your connection and try again.',
-    'The travel response was invalid. Please try again.',
-    'No options were returned for this search. Try different dates or locations.',
-)
+OFFER = 'Check current provider details'
+NO_OPTIONS = 'No options were returned for this search. Try different dates or locations.'
+SEARCH_FAILURES = {
+    'Could not complete the supplier search. Keep your trip details and try again later.': 'supplier search failed',
+    'The request timed out. Please try again.': 'request timed out',
+    'Could not connect. Check your connection and try again.': 'connection failed',
+    'The travel response was invalid. Please try again.': 'response did not match the travel contract',
+    'Enter each child’s age from 0 to 17.': 'child age was not accepted',
+    "Enter the guest's nationality as a country name, such as Zimbabwe or South Africa, or its two-letter code.": 'nationality was not accepted',
+}
+
+
+def search_provider(button):
+    """Search, wait for the app to finish, then read down the page from the button. Returns OFFER or NO_OPTIONS."""
+    press(button, scroll=True)
+    ran = find('Searching…', timeout=5, optional=True) is not None
+    find(button, timeout=ANSWER)
+    seen, previous = [], None
+    until = time.monotonic() + 90
+    while time.monotonic() < until:
+        try:
+            doc = screen.tree()
+        except (ElementTree.ParseError, subprocess.CalledProcessError, subprocess.TimeoutExpired):
+            time.sleep(1)
+            continue
+        for outcome in (OFFER, NO_OPTIONS):
+            if screen.node_for(doc, outcome) is not None:
+                return outcome
+        for label, reason in SEARCH_FAILURES.items():
+            if screen.node_for(doc, label) is not None:
+                raise RuntimeError(f'{button}: the app reported that the {reason}')
+        # Public status text only. Inputs can hold personal details.
+        texts = [node.get('text') for node in doc.iter('node') if node.get('package') == screen.PACKAGE
+                 and node.get('class') == 'android.widget.TextView' and node.get('text')]
+        if texts == previous:
+            break  # The end of the page.
+        previous = texts
+        seen += [text for text in texts if text not in seen]
+        swipe_content(doc)
+        time.sleep(0.7)
+    raise RuntimeError(f'{button}: no result or known error. Seen searching: {ran}. Page from the button down: {seen}')
 
 
 def flight():
     # Round trips have no single-booking flights on some dates. One-way trips do.
     press('One way',True)
-    search = press('Search Kiwi.com',True)
-    # An error appears under this button. Scrolling for results would pass it without saying why.
-    started = find('Searching…', timeout=5, optional=True) is not None
-    after = find('Search Kiwi.com', timeout=ANSWER)
-    print(f"Flight search: seen running {started}, button {search.get('bounds')} then {after.get('bounds')}", flush=True)
-    for text in visible_status():
-        if text in SEARCH_FAILURES: raise RuntimeError(f'The app reported: {text}')
-    press('Check current provider details',True,ANSWER)
+    if search_provider('Search Kiwi.com') != OFFER:
+        raise RuntimeError(f'Kiwi.com search: {NO_OPTIONS}')
+    press(OFFER,True)
     find('Continue to Kiwi.com',True,ANSWER)
     screen.adb('logcat', '-c')
     press('Continue to Kiwi.com',True)
@@ -242,29 +272,8 @@ def family_stay():
     press('Add an adult', scroll=True)
     press('Add a child', scroll=True)
     type_in_field('Child 1 age (0–17)', '6')
-    press('Search Pilot', scroll=True)
-    until = time.monotonic() + ANSWER
-    while time.monotonic() < until:
-        doc = screen.tree()
-        if screen.node_for(doc, 'Check current provider details') is not None:
-            print('PASS installed Android Pilot family search returned a stay')
-            return
-        if screen.node_for(doc, 'No options were returned for this search. Try different dates or locations.') is not None:
-            print('PASS installed Android Pilot family search returned no options')
-            return
-        for label, reason in (
-            ('Could not complete the supplier search. Keep your trip details and try again later.', 'supplier search failed'),
-            ('The request timed out. Please try again.', 'request timed out'),
-            ('Could not connect. Check your connection and try again.', 'connection failed'),
-            ('The travel response was invalid. Please try again.', 'response did not match the travel contract'),
-            ('Enter each child’s age from 0 to 17.', 'child age was not accepted'),
-            ("Enter the guest's nationality as a country name, such as Zimbabwe or South Africa, or its two-letter code.", 'nationality was not accepted'),
-        ):
-            if screen.node_for(doc, label) is not None:
-                raise RuntimeError(f'Family stay search reported that the {reason}')
-        swipe_content(doc)
-        time.sleep(1)
-    raise RuntimeError('No family stay results, valid empty outcome, or recognized error appeared')
+    outcome = 'a stay' if search_provider('Search Pilot') == OFFER else 'no options'
+    print(f'PASS installed Android Pilot family search returned {outcome}', flush=True)
 
 
 def planner_and_guide():
