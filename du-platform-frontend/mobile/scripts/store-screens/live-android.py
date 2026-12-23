@@ -100,6 +100,11 @@ def product_capture(target):
     print('PASS installed Android product details and indicative price')
 
 
+# Android writes "Intent { act=... }" for an open screen and "START u0 {act=... }" for a launch.
+KIWI_LINK = re.compile(r'(?:Intent|START u\d+) \{[^\n]*?act=android\.intent\.action\.VIEW[^\n]*?'
+                       r'dat=https?://(?:[\w-]+\.)*kiwi\.com(?:[/ ?}]|$)', re.MULTILINE)
+
+
 def describe_launch(state):
     # Host names and activity names only. Booking links can hold search details.
     hosts = re.findall(r'act=android\.intent\.action\.VIEW[^\n]*?dat=(https?://[^/ ?}]+)', state)
@@ -109,13 +114,18 @@ def describe_launch(state):
 
 def flight():
     # Round trips have no single-booking flights on some dates. One-way trips do.
-    tap(find('One way',True)); tap(find('Search Kiwi.com',True)); tap(find('Check current provider details',True,55)); tap(find('Continue to Kiwi.com',True,45))
+    tap(find('One way',True)); tap(find('Search Kiwi.com',True)); tap(find('Check current provider details',True,55))
+    handoff = find('Continue to Kiwi.com',True,45)
+    screen.adb('logcat', '-c')
+    tap(handoff)
     state=''
     deadline=time.monotonic()+20
     while time.monotonic()<deadline:
-        state=screen.adb('shell','dumpsys','activity','activities').decode()
+        # Chrome's welcome screen can replace the link in the list of open screens. The launch log keeps it.
+        launches=screen.adb('logcat','-d','-v','brief','-s','ActivityTaskManager:I').decode(errors='replace')
+        state=launches+screen.adb('shell','dumpsys','activity','activities').decode()
         # Verify the immediately launched activity's VIEW intent, host, and foreground browser separately.
-        intents=re.findall(r'Intent \{[^\n]*?act=android.intent.action.VIEW[^\n]*?dat=https?://(?:[\w-]+\.)*kiwi\.com(?:[/ ?}]|$)',state)
+        intents=KIWI_LINK.search(state)
         foreground=re.search(r'(?:mResumedActivity|topResumedActivity)[^\n]*(?:com\.android\.(?:chrome|browser)|org\.chromium)',state)
         if intents and foreground:
             print('PASS installed Android direct Kiwi.com handoff; browser foreground, matching Android VIEW intent')
