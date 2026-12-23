@@ -17,7 +17,7 @@ env:
   EXPO_NO_TELEMETRY: '1'
 jobs:
   ios:
-    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_MAC_RUNNER || '"macos-26"') }}
+    runs-on: ${{ fromJSON(!github.event.pull_request.head.repo.fork && vars.ONESA_MAC_RUNNER || '"macos-26-intel"') }}
     timeout-minutes: 85
     defaults:
       run:
