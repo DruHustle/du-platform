@@ -5,6 +5,5 @@ node_modules
 *.min.css
 **/.local-root/
 **/.cert/
-**/.claude/
 **/.env
 **/.env.*

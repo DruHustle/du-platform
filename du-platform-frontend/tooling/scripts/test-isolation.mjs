@@ -5,7 +5,7 @@ import { spawnSync } from "node:child_process";
 
 const root=process.cwd();
 const temp=await fs.mkdtemp(path.join(os.tmpdir(),"du-isolated-apps-"));
-const skip=new Set(["node_modules","dist",".expo",".git","Pods",".gradle","build",".DS_Store",".local-root",".cert",".claude"]);
+const skip=new Set(["node_modules","dist",".expo",".git","Pods",".gradle","build",".DS_Store",".local-root",".cert"]);
 const apps=[
   {name:"web",src:"du-platform-frontend/web",commands:[["pnpm",["install","--frozen-lockfile","--ignore-scripts"]],["pnpm",["check"]],["pnpm",["build"]]]},
   {name:"backend",src:"du-platform-backend",commands:[["pnpm",["install","--frozen-lockfile","--ignore-scripts"]],["pnpm",["check"]],["pnpm",["build"]]]},
@@ -15,7 +15,7 @@ try {
   for(const app of apps){
     const target=path.join(temp,app.name);
     await fs.cp(path.join(root,app.src),target,{recursive:true,filter:source=>!skip.has(path.basename(source))&&!/^\.env(?:\.|$)/.test(path.basename(source))||path.basename(source)===".env.example"});
-    for (const privateName of [".env", ".local-root", ".cert", ".claude"]) {
+    for (const privateName of [".env", ".local-root", ".cert"]) {
       try { await fs.access(path.join(target,privateName)); throw new Error(`${app.name}: copied private local data: ${privateName}`); }
       catch (error) { if (error.code !== "ENOENT") throw error; }
     }

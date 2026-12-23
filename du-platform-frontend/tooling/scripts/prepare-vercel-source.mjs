@@ -38,7 +38,6 @@ const excluded = new Set([
   ".git",
   ".vercel",
   ".cert",
-  ".claude",
   ".local-root",
   ".aws",
   ".codex",
