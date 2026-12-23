@@ -100,9 +100,17 @@ def product_capture(target):
     print('PASS installed Android product details and indicative price')
 
 
+def describe_launch(state):
+    # Host names and activity names only. Booking links can hold search details.
+    hosts = re.findall(r'act=android\.intent\.action\.VIEW[^\n]*?dat=(https?://[^/ ?}]+)', state)
+    active = re.findall(r'ResumedActivity[=:][^\n]*?([\w.]+/[\w.]+)', state)
+    return f'Web links opened: {sorted(set(hosts))}. Active screens: {sorted(set(active))}. App status: {visible_status()}'
+
+
 def flight():
     # Round trips have no single-booking flights on some dates. One-way trips do.
     tap(find('One way',True)); tap(find('Search Kiwi.com',True)); tap(find('Check current provider details',True,55)); tap(find('Continue to Kiwi.com',True,45))
+    state=''
     deadline=time.monotonic()+20
     while time.monotonic()<deadline:
         state=screen.adb('shell','dumpsys','activity','activities').decode()
@@ -113,7 +121,8 @@ def flight():
             print('PASS installed Android direct Kiwi.com handoff; browser foreground, matching Android VIEW intent')
             return
         time.sleep(1)
-    raise RuntimeError('Provider launch did not expose both the Kiwi.com intent and foreground browser')
+    raise RuntimeError('Provider launch did not expose both the Kiwi.com intent and foreground browser. '
+                       + describe_launch(state))
 
 
 def sign_in():
