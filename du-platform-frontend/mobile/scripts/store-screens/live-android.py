@@ -66,6 +66,20 @@ def find(label, scroll=False, timeout=40, prefix=False, field=False, actionable=
     raise RuntimeError(f'Could not reach {label!r} in the installed app. Visible status: {visible_status()}')
 
 
+def press(label, scroll=False, timeout=40, **options):
+    """Tap a control once it stops moving. A choice above it can shift the page after its position is read."""
+    until = time.monotonic() + 15
+    node = find(label, scroll=scroll, timeout=timeout, **options)
+    while time.monotonic() < until:
+        time.sleep(0.5)
+        latest = find(label, scroll=scroll, **options)
+        if latest.attrib['bounds'] == node.attrib['bounds']:
+            tap(latest)
+            return latest
+        node = latest
+    raise RuntimeError(f'{label!r} did not stop moving')
+
+
 def read_outcome(label, prefix=False):
     # After submitting, the form can shrink and place its receipt above the old button.
     try:
@@ -93,13 +107,12 @@ def product_capture(target):
     screen.adb('shell', 'am', 'force-stop', screen.PACKAGE)
     screen.adb('shell', 'am', 'start', '-W', '-n', screen.PACKAGE+'/.MainActivity')
     screen.wait_for_label('Plan your next trip home')
-    tap(find('Browse Zimbabwean products', True))
+    press('Browse Zimbabwean products', True)
     find('Search products')
-    product = find('View details for ', scroll=True, timeout=ANSWER, prefix=True)
+    product = press('View details for ', scroll=True, timeout=ANSWER, prefix=True)
     name = product.get('content-desc', '').removeprefix('View details for ')
     if not name:
         raise RuntimeError('Missing accessible product name')
-    tap(product)
     find(name, timeout=ANSWER)
     find('Indicative price:', prefix=True)
     screen.capture(Path(target))
@@ -129,16 +142,18 @@ SEARCH_FAILURES = (
 
 def flight():
     # Round trips have no single-booking flights on some dates. One-way trips do.
-    tap(find('One way',True)); tap(find('Search Kiwi.com',True))
+    press('One way',True)
+    search = press('Search Kiwi.com',True)
     # An error appears under this button. Scrolling for results would pass it without saying why.
-    find('Searching…', timeout=5, optional=True)
-    find('Search Kiwi.com', timeout=ANSWER)
+    started = find('Searching…', timeout=5, optional=True) is not None
+    after = find('Search Kiwi.com', timeout=ANSWER)
+    print(f"Flight search: seen running {started}, button {search.get('bounds')} then {after.get('bounds')}", flush=True)
     for text in visible_status():
         if text in SEARCH_FAILURES: raise RuntimeError(f'The app reported: {text}')
-    tap(find('Check current provider details',True,ANSWER))
-    handoff = find('Continue to Kiwi.com',True,ANSWER)
+    press('Check current provider details',True,ANSWER)
+    find('Continue to Kiwi.com',True,ANSWER)
     screen.adb('logcat', '-c')
-    tap(handoff)
+    press('Continue to Kiwi.com',True)
     state=''
     deadline=time.monotonic()+20
     while time.monotonic()<deadline:
@@ -167,7 +182,7 @@ def sign_in():
     type_in_field('Password', 'FixtureOnly123!')
     rejection = 'Invalid email or password.'
     for _ in range(2):
-        tap(find('Sign in', scroll=True, actionable=True))
+        press('Sign in', scroll=True, actionable=True)
         try:
             read_outcome(rejection)
         except RuntimeError as error:
@@ -180,7 +195,7 @@ def sign_in():
 def recover_missing_reset_link():
     screen.adb('shell', 'am', 'start', '-W', '-a', 'android.intent.action.VIEW',
                '-d', 'diasporaunlocked://reset-password?next=%2Ftravel%2Fstays', screen.PACKAGE)
-    tap(find('Request a new reset link', scroll=True))
+    press('Request a new reset link', scroll=True)
     find('Send reset instructions', scroll=True)
     find('Email address')
     print('PASS Android missing reset link opens the email recovery form')
@@ -199,8 +214,7 @@ def open_app_link(path):
 
 
 def type_in_field(label, value):
-    node = find(label, scroll=True, field=True)
-    tap(node)
+    press(label, scroll=True, field=True)
     screen.adb('shell', 'input', 'text', value)
     # Exit the software keyboard only when the input method actually opened it.
     if 'mInputShown=true' in screen.adb('shell', 'dumpsys', 'input_method').decode():
@@ -209,26 +223,26 @@ def type_in_field(label, value):
 
 def care_lookup():
     open_home()
-    tap(find('Find funeral cover providers', scroll=True))
-    tap(find('How can I cover funeral costs for a relative in Zimbabwe?', scroll=True))
+    press('Find funeral cover providers', scroll=True)
+    press('How can I cover funeral costs for a relative in Zimbabwe?', scroll=True)
     for label, country in [('Where do you live?', 'Germany'),
                            ('Where does the person you want to cover live?', 'Zimbabwe')]:
         type_in_field(label, country)
-        tap(find(country, scroll=True, actionable=True))
+        press(country, scroll=True, actionable=True)
     find('Read the cash funeral plan at ZB', scroll=True)
     print('PASS installed Android family funeral cover lookup for a German resident and a relative in Zimbabwe')
 
 
 def family_stay():
     open_home()
-    tap(find('Find a stay', scroll=True))
+    press('Find a stay', scroll=True)
     find('Choose the city or area where you want to stay.')
     type_in_field('Guest nationality (country)', 'Germany')
-    tap(find('Edit travellers and currency', scroll=True))
-    tap(find('Add an adult', scroll=True))
-    tap(find('Add a child', scroll=True))
+    press('Edit travellers and currency', scroll=True)
+    press('Add an adult', scroll=True)
+    press('Add a child', scroll=True)
     type_in_field('Child 1 age (0–17)', '6')
-    tap(find('Search Pilot', scroll=True))
+    press('Search Pilot', scroll=True)
     until = time.monotonic() + ANSWER
     while time.monotonic() < until:
         doc = screen.tree()
@@ -255,7 +269,7 @@ def family_stay():
 
 def planner_and_guide():
     open_app_link('onesa')
-    tap(find('Plan three days in Victoria Falls', scroll=True))
+    press('Plan three days in Victoria Falls', scroll=True)
     find('Open trip planner')
     open_app_link('business-guides/farming')
     find('Farming and food production guide')
