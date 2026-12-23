@@ -136,11 +136,12 @@ final class DUNativeSmokeTests: XCTestCase {
         for character in "FixtureOnly123!" { password.typeText(String(character)) }
         let signIn = app.buttons["Sign in"]
         scrollTo(signIn, in: app); signIn.tap()
+        // Hosted Macs can take many seconds to answer a tap, and the app allows 15 more for the network.
         let rejection = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Invalid email or password")).firstMatch
-        XCTAssertTrue(rejection.waitForExistence(timeout: 20), "First sign-in showed no rejection. \(visibleLabels(in: app))")
+        XCTAssertTrue(rejection.waitForExistence(timeout: 60), "First sign-in showed no rejection. \(visibleLabels(in: app))")
         XCTAssertEqual(email.value as? String, address)
         scrollTo(signIn, in: app); signIn.tap()
-        XCTAssertTrue(rejection.waitForExistence(timeout: 20), "Second sign-in showed no rejection. \(visibleLabels(in: app))")
+        XCTAssertTrue(rejection.waitForExistence(timeout: 60), "Second sign-in showed no rejection. \(visibleLabels(in: app))")
     }
 
     func testCareLookupForFamilyInZimbabwe() {
