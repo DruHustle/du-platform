@@ -2,9 +2,9 @@
 
 ## First release
 
-Neither store has a record for this app yet. Version 1.0.1 (build 2) is the first upload. Set up these items once, then follow the platform sections below.
+Neither store has a record for this app yet. Version 1.0.1 (build 2) is the first upload. The app is published from the Onesa developer accounts. Set up these items once, then use “Upload from GitHub” below or the manual platform sections.
 
-1. **Developer accounts.** Register both as an organization. Google’s [Play Console requirements](https://support.google.com/googleplay/android-developer/answer/10788890) ask for an organization account for financial services, and the Care pages cover funeral cash plans. A new personal Google account also needs [a closed test with at least 12 testers for 14 days](https://support.google.com/googleplay/android-developer/answer/14151465) before public release. Organization accounts with [Apple](https://developer.apple.com/help/account/membership/program-enrollment/) and [Google](https://support.google.com/googleplay/android-developer/answer/13628312) need the legal entity’s D-U-N-S number, which can take up to 30 days to arrive.
+1. **Developer accounts.** Both Onesa accounts should be registered as an organization. Google’s [Play Console requirements](https://support.google.com/googleplay/android-developer/answer/10788890) ask for an organization account for financial services, and the Care pages cover funeral cash plans. A new personal Google account also needs [a closed test with at least 12 testers for 14 days](https://support.google.com/googleplay/android-developer/answer/14151465) before public release. Organization accounts with [Apple](https://developer.apple.com/help/account/membership/program-enrollment/) and [Google](https://support.google.com/googleplay/android-developer/answer/13628312) need the legal entity’s D-U-N-S number, which can take up to 30 days to arrive.
 2. **Android upload key.** Create it on an owner-controlled computer, outside the repository, and keep a protected backup. Play creates the separate app-signing key when Play App Signing is accepted.
 
    ```sh
@@ -16,6 +16,38 @@ Neither store has a record for this app yet. Version 1.0.1 (build 2) is the firs
 3. **App records.** In Play Console create the app, then open an internal testing track. In the Apple Developer account register `com.diasporaunlocked.app` with Associated Domains, then create the app in App Store Connect with that identifier.
 4. **Listing.** Use the copy in `STORE-LISTING.md`, the graphics in `store-assets/` and the screenshots saved by the Installed mobile store screenshots workflow.
 5. **Declarations.** Complete Apple App Privacy, Play Data safety and Play’s [Financial features declaration](https://support.google.com/googleplay/android-developer/answer/13849271), which lists insurance as a feature. The app shows funeral cover information and sends visitors to the provider. The owner decides the answer.
+
+## Upload from GitHub
+
+**Actions → Signed store upload → Run workflow** signs the version on `main` and sends it to internal testing. It never publishes to customers. It runs only when someone starts it.
+
+In this repository open **Settings → Environments**, create `mobile-store`, limit it to the `main` branch and add the values below. The names match Onesa’s own pipeline. GitHub never shows a saved secret again, so take each value from where the Onesa owner keeps the originals.
+
+| Android | Kind | Value |
+| --- | --- | --- |
+| `ANDROID_PLAY_UPLOAD_KEYSTORE_BASE64` | Secret | The upload keystore file, encoded as base64 |
+| `ANDROID_PLAY_UPLOAD_STORE_PASSWORD` | Secret | Keystore password |
+| `ANDROID_PLAY_UPLOAD_KEY_PASSWORD` | Secret | Key password. A PKCS12 keystore uses the keystore password. |
+| `ANDROID_PLAY_UPLOAD_ALIAS` | Variable | Key alias, such as `du-upload` |
+| `ANDROID_PLAY_UPLOAD_CERT_SHA256` | Variable | SHA-256 fingerprint of the upload certificate |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Secret | Publisher service account with access to this app. Not needed for the first upload. |
+
+| iPhone | Kind | Value |
+| --- | --- | --- |
+| `APPLE_TEAM_ID` | Variable | Onesa’s Apple team ID |
+| `APPLE_DISTRIBUTION_P12_BASE64` | Secret | Onesa’s Apple Distribution certificate with its private key, encoded as base64 |
+| `APPLE_DISTRIBUTION_P12_PASSWORD` | Secret | Password for that file |
+| `APPLE_PROVISIONING_PROFILE_BASE64` | Secret | A new App Store profile for `com.diasporaunlocked.app` with Associated Domains, encoded as base64 |
+| `APP_STORE_CONNECT_PRIVATE_KEY` | Secret | The full text of the App Store Connect API `.p8` key |
+| `APP_STORE_CONNECT_KEY_ID` | Variable | API key ID |
+| `APP_STORE_CONNECT_ISSUER_ID` | Variable | API issuer ID |
+
+On a Mac, `base64 -i <file> | pbcopy` copies a file in the right form.
+
+- **First Android upload.** Google accepts the first bundle only through Play Console. Choose `android-first-bundle`, download the signed bundle from the run within seven days and upload it to Internal testing. Choose `android-internal-testing` for later versions.
+- **iPhone.** Create the app in App Store Connect first, then choose `ios-testflight`.
+
+A run stops before building when a value is missing and lists the missing names. Raise the build number in every version file before uploading again.
 
 ## Android
 

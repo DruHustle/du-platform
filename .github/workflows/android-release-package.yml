@@ -23,6 +23,9 @@ on:
       - "du-platform-frontend/mobile/scripts/test-release-apk.py"
       - "du-platform-frontend/mobile/scripts/sign-play-bundle.py"
       - "du-platform-frontend/mobile/scripts/test-play-bundle.py"
+      - "du-platform-frontend/mobile/scripts/test-store-signing.py"
+      - "du-platform-frontend/mobile/scripts/check-ios-profile.py"
+      - "du-platform-frontend/mobile/scripts/require-values.sh"
 
 permissions:
   contents: read
@@ -57,6 +60,8 @@ jobs:
         run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
       - name: Exercise signature and rejection checks with temporary credentials
         run: python3 scripts/test-release-apk.py
+      - name: Exercise the store signing checks with made-up values
+        run: python3 scripts/test-store-signing.py
       - name: Install the pinned Google bundletool for Play qualification
         run: |
           tool="$RUNNER_TEMP/bundletool.jar"

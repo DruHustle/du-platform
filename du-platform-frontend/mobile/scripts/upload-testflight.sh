@@ -18,7 +18,7 @@ apps=("$work"/Payload/*.app)
 [[ ${#apps[@]} == 1 && -d "${apps[0]}" ]] || { echo "Expected exactly one application in the IPA." >&2; exit 2; }
 app=${apps[0]}
 codesign --verify --deep --strict "$app"
-codesign --display --entitlements - "$app" > "$work/signed-entitlements.plist"
+codesign --display --entitlements - --xml "$app" > "$work/signed-entitlements.plist"
 security cms -D -i "$app/embedded.mobileprovision" > "$work/profile.plist"
 python3 - "$app/Info.plist" "$work/signed-entitlements.plist" "$work/profile.plist" <<'PY'
 import os, plistlib, sys
