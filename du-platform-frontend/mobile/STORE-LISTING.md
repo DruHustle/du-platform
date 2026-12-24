@@ -1,6 +1,6 @@
 # Diaspora Unlocked store listing
 
-English copy for the existing Apple and Google listings. Bundle and package identifier: `com.diasporaunlocked.app`.
+English copy for the first Apple and Google listings. Bundle and package identifier: `com.diasporaunlocked.app`.
 
 | Field | Listing copy |
 | --- | --- |
@@ -21,9 +21,18 @@ Use Care to look up funeral cash plans and repatriation services. Check where yo
 
 Use Onesa to draft three days in Victoria Falls or find a product. Look up a business or read the farming guide before planning a project. Some tools open on the Diaspora Unlocked website.
 
+## Graphics
+
+| File | Use |
+| --- | --- |
+| `store-assets/play-icon.png` | Google Play app icon, 512 × 512 |
+| `store-assets/play-feature-graphic.jpg` | Google Play feature graphic, 1024 × 500 |
+
+The iPhone app already contains its 1024 × 1024 App Store icon.
+
 ## What’s new in 1.0.1
 
-Use this text for the App Store “What’s New” field and the Google Play release notes. Apple does not ask for it on an app’s first version. Google allows 500 characters.
+Use this text for the App Store “What’s New” field and the Google Play release notes. Leave it out of the first App Store version, which has no “What’s New” field. Google allows 500 characters.
 
 - Your basket stays when you sign in.
 - Type your country's name when you search for a stay.

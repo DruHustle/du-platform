@@ -1,5 +1,22 @@
 # Distributing Diaspora Unlocked on phones
 
+## First release
+
+Neither store has a record for this app yet. Version 1.0.1 (build 2) is the first upload. Set up these items once, then follow the platform sections below.
+
+1. **Developer accounts.** Register both as an organization. Google’s [Play Console requirements](https://support.google.com/googleplay/android-developer/answer/10788890) ask for an organization account for financial services, and the Care pages cover funeral cash plans. A new personal Google account also needs [a closed test with at least 12 testers for 14 days](https://support.google.com/googleplay/android-developer/answer/14151465) before public release. Organization accounts with [Apple](https://developer.apple.com/help/account/membership/program-enrollment/) and [Google](https://support.google.com/googleplay/android-developer/answer/13628312) need the legal entity’s D-U-N-S number, which can take up to 30 days to arrive.
+2. **Android upload key.** Create it on an owner-controlled computer, outside the repository, and keep a protected backup. Play creates the separate app-signing key when Play App Signing is accepted.
+
+   ```sh
+   keytool -genkeypair -keystore du-play-upload.p12 -storetype PKCS12 -alias du-upload -keyalg RSA -keysize 4096 -validity 10000
+   keytool -list -v -keystore du-play-upload.p12 -alias du-upload
+   ```
+
+   The second command prints the SHA-256 fingerprint for `PLAY_UPLOAD_CERT_SHA256`.
+3. **App records.** In Play Console create the app, then open an internal testing track. In the Apple Developer account register `com.diasporaunlocked.app` with Associated Domains, then create the app in App Store Connect with that identifier.
+4. **Listing.** Use the copy in `STORE-LISTING.md`, the graphics in `store-assets/` and the screenshots saved by the Installed mobile store screenshots workflow.
+5. **Declarations.** Complete Apple App Privacy, Play Data safety and Play’s [Financial features declaration](https://support.google.com/googleplay/android-developer/answer/13849271), which lists insurance as a feature. The app shows funeral cover information and sends visitors to the provider. The owner decides the answer.
+
 ## Android
 
 Build from the release commit in this mobile directory with the supported Node and Java versions and the Android SDK. Confirm the native version code increases for an update. The Android manifest must identify `com.diasporaunlocked.app`.
@@ -34,7 +51,7 @@ With Android SDK Platform 36 and Build Tools 36.0.0 installed, run `python3 scri
 
 ### Google Play App Bundle
 
-In the existing listing for `com.diasporaunlocked.app`, check the highest version code across all tracks and the registered **upload certificate** fingerprint under App integrity. Use the release code approved for the next upload, update the Expo and tracked native versions together (`tests/releaseVersion.test.ts` fails if any of them differ), and build the full release bundle. The Android release packaging workflow builds the full AAB and checks each configured ABI. Pull requests from release/ branches in this repository retain the original unsigned bundle for owner signing for two days. The manual “Retain the complete unsigned AAB” option also saves it for two days. The separate directly installable QA APK targets arm64.
+In the Play Console app for `com.diasporaunlocked.app`, check the highest version code across all tracks and the registered **upload certificate** fingerprint under App integrity. Use the release code approved for the next upload, update the Expo and tracked native versions together (`tests/releaseVersion.test.ts` fails if any of them differ), and build the full release bundle. The Android release packaging workflow builds the full AAB and checks each configured ABI. Pull requests from release/ branches in this repository retain the original unsigned bundle for owner signing for two days. The manual “Retain the complete unsigned AAB” option also saves it for two days. The separate directly installable QA APK targets arm64.
 
 ```sh
 export EXPO_PUBLIC_API_URL=https://www.diasporaunlocked.com/api
@@ -49,11 +66,11 @@ python3 scripts/sign-play-bundle.py sign "$bundle" play-upload.aab --version-cod
 python3 scripts/sign-play-bundle.py verify play-upload.aab --version-code "$RELEASE_VERSION_CODE"
 ```
 
-Upload the checked AAB to the existing testing track. Record the version code and processing outcome. Install from that track and verify sign-in, itinerary handoff and the account-deletion request with a disposable reviewer account. Promote the same tested bundle using the existing release settings and retain the Publishing overview submission status. The separate packaging workflow only uses a temporary QA key.
+Upload the checked AAB to the testing track. Record the version code and processing outcome. Install from that track and verify sign-in, itinerary handoff and the account-deletion request with a disposable reviewer account. Promote the same tested bundle using the existing release settings and retain the Publishing overview submission status. The separate packaging workflow only uses a temporary QA key.
 
 ## iOS
 
-Select the owner’s existing App Store Connect record for `com.diasporaunlocked.app`. Match the team, registered identifier, version history and next available build number before archiving. Select that team in Xcode and configure the app’s release signing and distribution profile. Enable Associated Domains for the registered app ID if the app uses universal links. Its entitlement names `applinks:www.diasporaunlocked.com`. Publish the AASA configuration for the actual team and bundle identifier to enable those links. The repository’s EAS production profile has no linked Expo project ID or Apple credentials. The checked-in native Xcode project can be archived independently. Release-branch pull requests retain the unsigned iPhoneOS archive for two days. A manual run of Generic iOS Release archive can also retain it. The GitHub job summary includes its SHA-256. CI simulator apps cannot be installed through TestFlight or the App Store.
+Select the owner’s App Store Connect record for `com.diasporaunlocked.app`. Match the team, registered identifier, version history and next available build number before archiving. Select that team in Xcode and configure the app’s release signing and distribution profile. Enable Associated Domains for the registered app ID if the app uses universal links. Its entitlement names `applinks:www.diasporaunlocked.com`. Publish the AASA configuration for the actual team and bundle identifier to enable those links. The repository’s EAS production profile has no linked Expo project ID or Apple credentials. The checked-in native Xcode project can be archived independently. Release-branch pull requests retain the unsigned iPhoneOS archive for two days. A manual run of Generic iOS Release archive can also retain it. The GitHub job summary includes its SHA-256. CI simulator apps cannot be installed through TestFlight or the App Store.
 
 On a Mac with the supported Xcode and a signed-in owner account, set `APPLE_TEAM_ID` to the team identifier. From this mobile directory create a Release archive for a physical iOS destination.
 
@@ -84,7 +101,7 @@ After deployment, fetch `https://www.diasporaunlocked.com/.well-known/apple-app-
 
 The same signed files can be uploaded from an authorised release workstation using Fastlane. Keep credential files outside the repository. Read the version and track from the existing listing before choosing the file.
 
-- **TestFlight.** Export the App Store distribution IPA from the archive in Organizer. On macOS, set `ASC_API_KEY_JSON` to the local Fastlane App Store Connect API key JSON, and set `IOS_APP_ID_PREFIX`, `IOS_RELEASE_VERSION` and `IOS_RELEASE_BUILD` to the approved values. Run `scripts/upload-testflight.sh path/to/DiasporaUnlocked.ipa`. The helper verifies the signed app and its distribution profile and uploads to the existing bundle ID. Select the processed build in TestFlight and use the existing test group.
+- **TestFlight.** Export the App Store distribution IPA from the archive in Organizer. On macOS, set `ASC_API_KEY_JSON` to the local Fastlane App Store Connect API key JSON, and set `IOS_APP_ID_PREFIX`, `IOS_RELEASE_VERSION` and `IOS_RELEASE_BUILD` to the approved values. Run `scripts/upload-testflight.sh path/to/DiasporaUnlocked.ipa`. The helper verifies the signed app and its distribution profile and uploads to that bundle ID. Select the processed build in TestFlight and add it to the test group.
 - **Google Play testing.** Set `PLAY_SERVICE_ACCOUNT_JSON` to the registered publisher service account JSON and `PLAY_TEST_TRACK` to the existing active testing track. With the same signing-verification environment used above, run `scripts/upload-play-test.sh path/to/play-upload.aab`. It validates the signed AAB and sends the release to that track without changing listing text or screenshots. After an interrupted upload, first check the build or version code in the store before retrying.
 
 Record both the console’s processing status and the installation through its testing service. Once the installed sign-in and Travel checks pass, use App Review or Play Publishing overview to submit the verified release with the listing’s existing settings.
