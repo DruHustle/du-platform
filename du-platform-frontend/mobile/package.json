@@ -2,7 +2,7 @@
   "name": "diaspora-unlocked-mobile",
   "description": "Native Diaspora Unlocked application for iOS and Android",
   "license": "0BSD",
-  "version": "1.0.0",
+  "version": "1.0.1",
   "main": "index.ts",
   "dependencies": {
     "@react-native-community/netinfo": "12.0.1",

@@ -21,6 +21,17 @@ Use Care to look up funeral cash plans and repatriation services. Check where yo
 
 Use Onesa to draft three days in Victoria Falls or find a product. Look up a business or read the farming guide before planning a project. Some tools open on the Diaspora Unlocked website.
 
+## What’s new in 1.0.1
+
+Use this text for the App Store “What’s New” field and the Google Play release notes. Apple does not ask for it on an app’s first version. Google allows 500 characters.
+
+- Your basket stays when you sign in.
+- Type your country's name when you search for a stay.
+- Check visa, passport and customs rules from the Travel page.
+- Onesa replies in the language you write in.
+- Order, sign-in and search messages now say what to correct.
+- The app waits for a slow server instead of showing an error.
+
 ## Reviewer and disclosure preparation
 
 Use a dedicated ordinary account and deliver its credentials to each store through its private reviewer-access field. For Travel, provide valid future dates and check that the supplier opens with the selected trip. For Shop, use a test recipient in an isolated environment to verify alert confirmation and cancellation. Capture genuine release-build screenshots of Home, the Travel criteria and provider handoff, product details and a confirmed test alert on the required phone and tablet displays. Exclude personal information and private receipt tokens. Record the distributed build identifiers alongside the captures.

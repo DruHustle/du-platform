@@ -16,8 +16,8 @@ In the signing shell, set `ANDROID_RELEASE_KEYSTORE` to the private keystore pat
 
 ```sh
 release_dir=android/app/build/outputs/apk/release
-scripts/sign-release-apk.sh sign "$release_dir/app-release-unsigned.apk" "diaspora-unlocked-1.0.0.apk"
-scripts/sign-release-apk.sh verify "diaspora-unlocked-1.0.0.apk"
+scripts/sign-release-apk.sh sign "$release_dir/app-release-unsigned.apk" "diaspora-unlocked-1.0.1.apk"
+scripts/sign-release-apk.sh verify "diaspora-unlocked-1.0.1.apk"
 ```
 
 Choose the filename for the actual version. The helper checks the package, launcher, release manifest, page alignment, APK signatures and owner certificate, then prints the file SHA-256. QA signing identities and debug builds must stay out of customer distribution. A smoke test on a supported Android phone can confirm installation and behavior on that device. Diaspora Unlocked’s native journey and application readiness checks apply to the features and release claims they cover. An owner-signed preview can be published with its tested scope and known limitations identified in the public release notes. For Play use an Android App Bundle from `:app:bundleRelease`, sign it with the registered upload key and complete the relevant release track in Play Console.
@@ -26,7 +26,7 @@ Upload the verified APK to `https://www.diasporaunlocked.com/downloads/` or to a
 
 ```sh
 curl --fail --location --proto '=https' --proto-redir '=https' "$PUBLIC_APK_URL" -o downloaded-release.apk
-cmp "diaspora-unlocked-1.0.0.apk" downloaded-release.apk
+cmp "diaspora-unlocked-1.0.1.apk" downloaded-release.apk
 scripts/sign-release-apk.sh verify downloaded-release.apk
 ```
 
@@ -34,7 +34,7 @@ With Android SDK Platform 36 and Build Tools 36.0.0 installed, run `python3 scri
 
 ### Google Play App Bundle
 
-In the existing listing for `com.diasporaunlocked.app`, check the highest version code across all tracks and the registered **upload certificate** fingerprint under App integrity. Use the release code approved for the next upload, update the Expo and tracked native versions together, and build the full release bundle. The Android release packaging workflow builds the full AAB and checks each configured ABI. Pull requests from release/ branches in this repository retain the original unsigned bundle for owner signing for two days. The manual “Retain the complete unsigned AAB” option also saves it for two days. The separate directly installable QA APK targets arm64.
+In the existing listing for `com.diasporaunlocked.app`, check the highest version code across all tracks and the registered **upload certificate** fingerprint under App integrity. Use the release code approved for the next upload, update the Expo and tracked native versions together (`tests/releaseVersion.test.ts` fails if any of them differ), and build the full release bundle. The Android release packaging workflow builds the full AAB and checks each configured ABI. Pull requests from release/ branches in this repository retain the original unsigned bundle for owner signing for two days. The manual “Retain the complete unsigned AAB” option also saves it for two days. The separate directly installable QA APK targets arm64.
 
 ```sh
 export EXPO_PUBLIC_API_URL=https://www.diasporaunlocked.com/api
