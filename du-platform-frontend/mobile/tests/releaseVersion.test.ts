@@ -7,19 +7,18 @@ const all = (text: string, pattern: RegExp) => Array.from(text.matchAll(pattern)
 const { expo } = JSON.parse(read("app.json"));
 
 // The stores read the native files, while a regenerated project reads app.json.
+// Expo leaves placeholder versions in the Xcode project. Info.plist sets the real ones.
 describe("release version", () => {
   it("is the same in every file that carries it", () => {
     const lock = JSON.parse(read("package-lock.json"));
-    const project = read("ios/DiasporaUnlocked.xcodeproj/project.pbxproj");
     const versions = [
       JSON.parse(read("package.json")).version,
       lock.version,
       lock.packages[""].version,
       ...all(read("android/app/build.gradle"), /versionName "([^"]+)"/g),
       ...all(read("ios/DiasporaUnlocked/Info.plist"), /<key>CFBundleShortVersionString<\/key>\s*<string>([^<]+)</g),
-      ...all(project, /MARKETING_VERSION = ([^;]+);/g),
     ];
-    expect(versions).toEqual(Array(7).fill(expo.version));
+    expect(versions).toEqual(Array(5).fill(expo.version));
   });
 
   it("uses one build number for Android and iOS", () => {
@@ -27,8 +26,7 @@ describe("release version", () => {
       expo.ios.buildNumber,
       ...all(read("android/app/build.gradle"), /versionCode (\d+)/g),
       ...all(read("ios/DiasporaUnlocked/Info.plist"), /<key>CFBundleVersion<\/key>\s*<string>([^<]+)</g),
-      ...all(read("ios/DiasporaUnlocked.xcodeproj/project.pbxproj"), /CURRENT_PROJECT_VERSION = ([^;]+);/g),
     ];
-    expect(builds).toEqual(Array(5).fill(String(expo.android.versionCode)));
+    expect(builds).toEqual(Array(3).fill(String(expo.android.versionCode)));
   });
 });
