@@ -1,0 +1,182 @@
+name: Signed store upload
+
+# Manual only. Signs the version on main with the owner's store identity and
+# sends it to internal testing. It never publishes to customers.
+on:
+  workflow_dispatch:
+    inputs:
+      destination:
+        description: Where the signed build goes
+        type: choice
+        options:
+          - android-first-bundle (download, then upload it in Play Console)
+          - android-internal-testing
+          - ios-testflight
+        required: true
+
+permissions:
+  contents: read
+
+concurrency:
+  group: mobile-store-upload
+  cancel-in-progress: false
+
+env:
+  CI: "1"
+  EXPO_NO_TELEMETRY: "1"
+  EXPO_PUBLIC_API_URL: https://www.diasporaunlocked.com/api
+  EXPO_PUBLIC_WEB_URL: https://www.diasporaunlocked.com
+  FASTLANE_SKIP_UPDATE_CHECK: "1"
+  FASTLANE_OPT_OUT_USAGE: "1"
+
+jobs:
+  android:
+    name: Sign the Android bundle
+    if: github.ref == 'refs/heads/main' && startsWith(inputs.destination, 'android-')
+    # Store credentials stay on GitHub's own disposable machines.
+    runs-on: ubuntu-24.04
+    environment: mobile-store
+    timeout-minutes: 60
+    defaults:
+      run:
+        shell: bash
+        working-directory: du-platform-frontend/mobile
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check that every signing value is present
+        env:
+          ANDROID_PLAY_UPLOAD_KEYSTORE_BASE64: ${{ secrets.ANDROID_PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          ANDROID_PLAY_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_PLAY_UPLOAD_STORE_PASSWORD }}
+          ANDROID_PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_PLAY_UPLOAD_KEY_PASSWORD }}
+          ANDROID_PLAY_UPLOAD_ALIAS: ${{ vars.ANDROID_PLAY_UPLOAD_ALIAS }}
+          ANDROID_PLAY_UPLOAD_CERT_SHA256: ${{ vars.ANDROID_PLAY_UPLOAD_CERT_SHA256 }}
+          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          DESTINATION: ${{ inputs.destination }}
+        run: |
+          names=(ANDROID_PLAY_UPLOAD_KEYSTORE_BASE64 ANDROID_PLAY_UPLOAD_STORE_PASSWORD ANDROID_PLAY_UPLOAD_KEY_PASSWORD
+                 ANDROID_PLAY_UPLOAD_ALIAS ANDROID_PLAY_UPLOAD_CERT_SHA256)
+          [[ "$DESTINATION" != android-internal-testing ]] || names+=(GOOGLE_PLAY_SERVICE_ACCOUNT_JSON)
+          bash scripts/require-values.sh "${names[@]}"
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - uses: actions/setup-java@b6effb05e454b25005698d916606bdc6ffcbf961 # v5
+        with:
+          distribution: temurin
+          java-version: '17'
+      - run: npm ci --no-audit --no-fund
+      - name: Confirm the version matches in every file
+        run: |
+          npx vitest run tests/releaseVersion.test.ts
+          echo "RELEASE_VERSION_CODE=$(jq -r .expo.android.versionCode app.json)" >> "$GITHUB_ENV"
+      - name: Install Android package tools
+        run: |
+          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          tool="$RUNNER_TEMP/bundletool.jar"
+          curl --fail --location --retry 3 --silent --show-error https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o "$tool"
+          echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $tool" | sha256sum --check
+          echo "BUNDLETOOL_JAR=$tool" >> "$GITHUB_ENV"
+      - name: Build the bundle
+        run: bash android/gradlew -p android --no-daemon :app:bundleRelease
+      - name: Install the store upload tool
+        if: inputs.destination == 'android-internal-testing'
+        run: |
+          gem install --user-install --no-document fastlane -v 2.243.0
+          echo "$(ruby -e 'print Gem.user_dir')/bin" >> "$GITHUB_PATH"
+      - name: Sign the bundle and send it to internal testing when selected
+        env:
+          KEYSTORE_BASE64: ${{ secrets.ANDROID_PLAY_UPLOAD_KEYSTORE_BASE64 }}
+          PLAY_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_PLAY_UPLOAD_STORE_PASSWORD }}
+          PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_PLAY_UPLOAD_KEY_PASSWORD }}
+          PLAY_UPLOAD_ALIAS: ${{ vars.ANDROID_PLAY_UPLOAD_ALIAS }}
+          PLAY_UPLOAD_CERT_SHA256: ${{ vars.ANDROID_PLAY_UPLOAD_CERT_SHA256 }}
+          SERVICE_ACCOUNT: ${{ inputs.destination == 'android-internal-testing' && secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || '' }}
+          PLAY_TEST_TRACK: internal
+        run: |
+          umask 077
+          private=$(mktemp -d "$RUNNER_TEMP/signing.XXXXXX")
+          trap 'rm -rf -- "$private"' EXIT
+          export PLAY_UPLOAD_KEYSTORE="$private/upload.keystore"
+          printf '%s' "$KEYSTORE_BASE64" | base64 --decode > "$PLAY_UPLOAD_KEYSTORE"
+          signed="$RUNNER_TEMP/diaspora-unlocked-$RELEASE_VERSION_CODE.aab"
+          python3 scripts/sign-play-bundle.py sign android/app/build/outputs/bundle/release/app-release.aab \
+            "$signed" --version-code "$RELEASE_VERSION_CODE"
+          sha256sum "$signed" >> "$GITHUB_STEP_SUMMARY"
+          if [[ -n "$SERVICE_ACCOUNT" ]]; then
+            export PLAY_SERVICE_ACCOUNT_JSON="$private/publisher.json"
+            printf '%s' "$SERVICE_ACCOUNT" > "$PLAY_SERVICE_ACCOUNT_JSON"
+            bash scripts/upload-play-test.sh "$signed"
+          fi
+      - name: Keep the signed bundle
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: signed-play-bundle-${{ github.sha }}
+          path: ${{ runner.temp }}/diaspora-unlocked-*.aab
+          if-no-files-found: ignore
+          retention-days: 7
+
+  ios:
+    name: Sign the iPhone app and send it to TestFlight
+    if: github.ref == 'refs/heads/main' && inputs.destination == 'ios-testflight'
+    runs-on: macos-26-intel
+    environment: mobile-store
+    timeout-minutes: 100
+    defaults:
+      run:
+        shell: bash
+        working-directory: du-platform-frontend/mobile
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - name: Check that every signing value is present
+        env:
+          APPLE_DISTRIBUTION_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          APPLE_DISTRIBUTION_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          APP_STORE_CONNECT_KEY_ID: ${{ vars.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ vars.APP_STORE_CONNECT_ISSUER_ID }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: |
+          bash scripts/require-values.sh APPLE_DISTRIBUTION_P12_BASE64 APPLE_DISTRIBUTION_P12_PASSWORD \
+            APPLE_PROVISIONING_PROFILE_BASE64 APP_STORE_CONNECT_PRIVATE_KEY APP_STORE_CONNECT_KEY_ID \
+            APP_STORE_CONNECT_ISSUER_ID APPLE_TEAM_ID
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+      - run: npm ci --no-audit --no-fund
+      - name: Confirm the version matches in every file
+        run: npx vitest run tests/releaseVersion.test.ts
+      - run: pod install --project-directory=ios
+      - name: Install the store upload tool
+        run: |
+          gem install --user-install --no-document fastlane -v 2.243.0
+          echo "$(ruby -e 'print Gem.user_dir')/bin" >> "$GITHUB_PATH"
+      - name: Sign the app
+        env:
+          APPLE_DISTRIBUTION_P12_BASE64: ${{ secrets.APPLE_DISTRIBUTION_P12_BASE64 }}
+          APPLE_DISTRIBUTION_P12_PASSWORD: ${{ secrets.APPLE_DISTRIBUTION_P12_PASSWORD }}
+          APPLE_PROVISIONING_PROFILE_BASE64: ${{ secrets.APPLE_PROVISIONING_PROFILE_BASE64 }}
+          APPLE_TEAM_ID: ${{ vars.APPLE_TEAM_ID }}
+        run: bash scripts/sign-ios-release.sh "$RUNNER_TEMP/DiasporaUnlocked.ipa"
+      - name: Send the signed app to TestFlight
+        env:
+          APP_STORE_CONNECT_PRIVATE_KEY: ${{ secrets.APP_STORE_CONNECT_PRIVATE_KEY }}
+          APP_STORE_CONNECT_KEY_ID: ${{ vars.APP_STORE_CONNECT_KEY_ID }}
+          APP_STORE_CONNECT_ISSUER_ID: ${{ vars.APP_STORE_CONNECT_ISSUER_ID }}
+        run: |
+          umask 077
+          private=$(mktemp -d "$RUNNER_TEMP/connect.XXXXXX")
+          trap 'rm -rf -- "$private"' EXIT
+          export ASC_API_KEY_JSON="$private/key.json"
+          jq -n '{key_id: env.APP_STORE_CONNECT_KEY_ID, issuer_id: env.APP_STORE_CONNECT_ISSUER_ID,
+                  key: env.APP_STORE_CONNECT_PRIVATE_KEY, in_house: false}' > "$ASC_API_KEY_JSON"
+          IOS_RELEASE_VERSION=$(jq -r .expo.version app.json)
+          IOS_RELEASE_BUILD=$(jq -r .expo.ios.buildNumber app.json)
+          export IOS_RELEASE_VERSION IOS_RELEASE_BUILD
+          shasum -a 256 "$RUNNER_TEMP/DiasporaUnlocked.ipa" >> "$GITHUB_STEP_SUMMARY"
+          bash scripts/upload-testflight.sh "$RUNNER_TEMP/DiasporaUnlocked.ipa"

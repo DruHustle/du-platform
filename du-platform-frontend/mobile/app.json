@@ -2,12 +2,13 @@
   "expo": {
     "name": "Diaspora Unlocked",
     "slug": "diaspora-unlocked",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "scheme": "diasporaunlocked",
     "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "ios": {
       "bundleIdentifier": "com.diasporaunlocked.app",
+      "buildNumber": "2",
       "supportsTablet": true,
       "associatedDomains": [
         "applinks:www.diasporaunlocked.com"
@@ -15,6 +16,7 @@
     },
     "android": {
       "package": "com.diasporaunlocked.app",
+      "versionCode": 2,
       "adaptiveIcon": {
         "backgroundColor": "#071525",
         "foregroundImage": "./assets/icon.png"
