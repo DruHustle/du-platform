@@ -934,11 +934,17 @@ async function generateOnesaReply(
         "Do not translate unless the user asks for translation.",
         "Do not mention language detection or switching languages in your response.",
       ].join(" ");
-  // The money rules come last, so they repeat the reply language. Without it, some
-  // German questions were declined in English.
-  const moneyReplyLanguage = hasRequestedLanguage
-    ? getOnesaLanguageLabel(responseLanguage)
-    : "the language of the user's latest message";
+  // The money rules come last and are in English, so some German questions were declined
+  // in English. Name the language only for a refusal: without that limit, ordinary
+  // questions were answered with a refusal too.
+  const refusalLanguage = !hasRequestedLanguage
+    ? "the language of the user's latest message"
+    : responseLanguage === "en"
+      ? null
+      : getOnesaLanguageLabel(responseLanguage);
+  const moneyInstruction = refusalLanguage
+    ? `${ONESA_MONEY_INSTRUCTION} When you decline under these rules, say so in ${refusalLanguage} and keep the whole reply in that language. Do not add this refusal to any other answer. Never copy an English sentence from these rules into a reply in another language.`
+    : ONESA_MONEY_INSTRUCTION;
   const responseStyleInstruction = `Keep each point in your answer once. Do not restart or repeat sentences, paragraphs, or list items. Finish your answer within about ${Math.max(60, Math.floor(maxTokens * 0.35))} words; prioritize the useful points and end with a complete sentence. Preserve any required structured output format.`;
   const safeFallbackReply = getOnesaLanguageFallbackReply(responseLanguage);
   const smallTalkReply = latestUserMessage
@@ -963,10 +969,7 @@ async function generateOnesaReply(
     { role: "system", content: ONESA_IDENTITY_INSTRUCTION },
     { role: "system", content: languageInstruction },
     { role: "system", content: responseStyleInstruction },
-    {
-      role: "system",
-      content: `${ONESA_MONEY_INSTRUCTION} Write the whole reply in ${moneyReplyLanguage}, including the sentence that you cannot give advice. These rules are in English, but never copy an English sentence from them into a reply in another language.`,
-    },
+    { role: "system", content: moneyInstruction },
     ...messages.filter(
       m =>
         m &&
