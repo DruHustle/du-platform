@@ -308,6 +308,23 @@ describe("Onesa generated replies", () => {
     expect(moneyRules(post.mock.calls[0][1])).toHaveLength(1);
   });
 
+  it.each([
+    ["de", "Write the whole reply in German,"],
+    ["sn", "Write the whole reply in Shona,"],
+    ["nd", "Write the whole reply in Ndebele,"],
+    ["en", "Write the whole reply in English,"],
+    [undefined, "Write the whole reply in the language of the user's latest"],
+  ])(
+    "asks for money questions to be declined in the reply language: %s",
+    async (language, expected) => {
+      post.mockResolvedValueOnce(cloudReply(complete));
+      await getOnesaRouteDeps().generateOnesaReply(prompt, language);
+      const [rules] = moneyRules(post.mock.calls[0][1]);
+      expect(rules).toContain(expected);
+      expect(rules).toContain("the sentence that you cannot give advice");
+    }
+  );
+
   it("links the money and insurance rules only to published pages", async () => {
     post.mockResolvedValueOnce(cloudReply(complete));
     await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
