@@ -165,6 +165,15 @@ export type OnesaRouteDeps = {
 };
 
 const MAX_CHAT_MESSAGE_CHARS = 4000;
+
+function describeWait(waitMs: number): string {
+  if (!(waitMs > 0)) return "shortly";
+  const seconds = Math.ceil(waitMs / 1000);
+  if (seconds === 1) return "in about 1 second";
+  if (seconds <= 90) return `in about ${seconds} seconds`;
+  return `in about ${Math.ceil(seconds / 60)} minutes`;
+}
+
 const CATALOGUE_MISS_NOTE =
   "The published Diaspora Unlocked catalogue was checked and no matching product could be confirmed. If the user is asking about a product, say so and link to [the shop](/shop/products); never state that Diaspora Unlocked stocks an item, or its price, ingredients or availability. If the question is not about a shop product, answer it normally and do not mention the catalogue.";
 
@@ -518,8 +527,7 @@ export function registerOnesaAIRoutes(
         deps.getRetryAfterMs(error) ?? deps.getGlobalBackoffRemainingMs();
       if (upstreamStatus === 429 || deps.isRateLimitedUpstreamError(error)) {
         return res.status(429).json({
-          message:
-            "Onesa is receiving too many requests right now. Please try again shortly.",
+          message: `Onesa is receiving too many requests right now. Please try again ${describeWait(retryAfterMs)}.`,
           retryAfterMs: retryAfterMs > 0 ? retryAfterMs : undefined,
         });
       }
