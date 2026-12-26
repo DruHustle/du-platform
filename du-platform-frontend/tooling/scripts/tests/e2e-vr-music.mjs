@@ -131,6 +131,25 @@ try {
     page = await context.newPage();
     page.setDefaultTimeout(12000);
     page.on("pageerror", error => errors.push(error.message));
+    const requests = new Set();
+    page.on("request", request => {
+      // Music keeps its request open while it plays.
+      if (request.resourceType() !== "media") requests.add(request);
+    });
+    for (const ended of ["requestfinished", "requestfailed"])
+      page.on(ended, request => requests.delete(request));
+    // Safari's engine reports a request that is cut off by leaving the page as an
+    // "access control checks" page error, so let the page's requests finish first.
+    const finish = async () => {
+      for (let quiet = 0, checked = 0; quiet < 5; checked++) {
+        assert(
+          checked < 120,
+          `Unfinished requests: ${[...requests].map(request => request.url())}`
+        );
+        quiet = requests.size ? 0 : quiet + 1;
+        await page.waitForTimeout(100);
+      }
+    };
     await page.goto(base + "/travel/virtual-experience");
     const on = page.getByRole("button", { name: "Music: On", exact: true });
     const off = page.getByRole("button", { name: "Music: Off", exact: true });
@@ -225,12 +244,16 @@ try {
     await stopped();
     await page.screenshot({ path: `${output}/music-off-${width}.png` });
     await off.click();
+    // A new destination asks Onesa for a narration.
+    const narration = page.waitForRequest("**/api/ai/chat");
     await page.locator("#vr-destination").selectOption({ index: 1 });
     assert(
       await page.evaluate(
         () => window.__music.node.paused && window.__music.node.muted
       )
     );
+    await narration;
+    await finish();
     await page.goto(base + "/travel/virtual-experience");
     await on.waitFor();
     await page.waitForFunction(() => window.__music.plays > 0);
@@ -249,6 +272,7 @@ try {
     console.log(
       `PASS ${engine} ${width}: toggle, retries, late playback, failed and stale requests, destination and navigation cleanup`
     );
+    await finish();
     await context.close();
   }
   assert.deepEqual(errors, []);
