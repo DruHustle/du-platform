@@ -7,6 +7,8 @@ import { Icon, type IconName } from "./icons";
 import { keyboardBottomInset } from "./keyboardLayout";
 import { colors, fonts, highlight } from "./theme";
 
+let pages = 0;
+
 /**
  * A page. `hero` runs edge to edge under the top bar and gets the bar's height to keep its text clear of it.
  * `pinned` floats under the top bar. It must not move the page, or a field just scrolled clear of the keyboard slides behind it.
@@ -17,6 +19,9 @@ export function Screen({ children, hero, pinned }: React.PropsWithChildren<{
 }>) {
   const insets = useSafeAreaInsets();
   const bars = useContext(BarInsets);
+  // React Native 0.86 reuses the native scroll view of a page that has gone. It clears the inset but still remembers its
+  // value, and would skip an equal one. Then the tab bar covers the last buttons. A tiny difference makes it apply.
+  const [nudge] = useState(() => (++pages % 1000) / 10000);
   const viewport = useRef<View>(null);
   const measurement = useRef(0);
   const [keyboardInset, setKeyboardInset] = useState(0);
@@ -53,7 +58,7 @@ export function Screen({ children, hero, pinned }: React.PropsWithChildren<{
         automaticallyAdjustKeyboardInsets indicatorStyle="white"
         scrollIndicatorInsets={{ top: bars.top, bottom: bars.bottom }}
         // The tab bar counts as an inset, so that iPhone scrolls a control clear of it and not just behind it.
-        contentInset={{ bottom: bars.bottom }}
+        contentInset={{ bottom: bars.bottom && bars.bottom + nudge }}
         contentContainerStyle={{ paddingBottom: bars.bottom ? 24 : Math.max(36, insets.bottom + 16) }}>
         {hero?.(bars.top)}
         <View style={[styles.content, { paddingTop: hero ? 28 : bars.top + 20 }]}>{children}</View>

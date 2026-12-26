@@ -212,8 +212,14 @@ describe("page behind the glass bars", () => {
     await render(page());
     const scroll = view.root.findByType("ScrollView");
     expect(content().paddingTop).toBeGreaterThan(100);
-    expect(scroll.props.contentInset).toEqual({ bottom: 83 });
+    expect(scroll.props.contentInset.bottom).toBeCloseTo(83, 0);
     expect(scroll.props.scrollIndicatorInsets).toEqual({ top: 100, bottom: 83 });
+  });
+
+  it("never repeats an inset, which iPhone would skip on a reused page", async () => {
+    await render(<>{page()}{page()}</>);
+    const [first, second] = view.root.findAllByType("ScrollView").map(scroll => scroll.props.contentInset.bottom);
+    expect(first).not.toBe(second);
   });
 
   it("gives a hero the bar height", async () => {

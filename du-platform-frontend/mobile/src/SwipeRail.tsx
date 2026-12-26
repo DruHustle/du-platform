@@ -49,7 +49,8 @@ export function SwipeRail({ label, children }: React.PropsWithChildren<{ label: 
       {arrow(current - 1, "previous", "Previous")}
       {arrow(current + 1, "next", "Next")}
     </View>}
-    <ScrollView ref={rail} horizontal showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
+    {/* iPhone scrolls a page to its top when its top edge is tapped, but only if one scroll view on screen asks for that. */}
+    <ScrollView ref={rail} horizontal scrollsToTop={false} showsHorizontalScrollIndicator={false} keyboardShouldPersistTaps="handled"
       decelerationRate="fast" snapToOffsets={cards.map((_, index) => index * step)} scrollEventThrottle={32}
       onScroll={({ nativeEvent: { contentOffset, contentSize, layoutMeasurement } }) => setCurrent(
         railPosition(contentOffset.x, step, cards.length, contentSize.width - layoutMeasurement.width))}

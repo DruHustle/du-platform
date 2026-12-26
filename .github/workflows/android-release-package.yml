@@ -57,7 +57,7 @@ jobs:
       - name: Install mobile dependencies
         run: npm ci --no-audit --no-fund
       - name: Install Android package tools
-        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"'
+        run: bash scripts/install-android-tools.sh
       - name: Exercise signature and rejection checks with temporary credentials
         run: python3 scripts/test-release-apk.py
       - name: Exercise the store signing checks with made-up values

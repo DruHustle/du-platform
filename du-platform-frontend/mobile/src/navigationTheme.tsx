@@ -1,5 +1,5 @@
 import React from "react";
-import { Image, Platform, Pressable, StyleSheet, Text, View } from "react-native";
+import { Image, Platform, Pressable, StyleSheet, Text, View, useWindowDimensions } from "react-native";
 import { DarkTheme, type Theme } from "@react-navigation/native";
 import type { BottomTabNavigationOptions } from "@react-navigation/bottom-tabs";
 import { Header, getHeaderTitle } from "@react-navigation/elements";
@@ -47,18 +47,29 @@ export const homeOptions: BottomTabNavigationOptions = { headerTitle: Brand };
 
 const icons: Record<string, IconName> = { Home: "home", Shop: "shop", Travel: "travel", Assistant: "onesa", Account: "account" };
 
-export function tabOptions({ route }: { route: { name: string } }): BottomTabNavigationOptions {
-  return {
+/**
+ * The tab names grow with the phone's text size, but only as far as the longest one fits its fifth of the bar.
+ * On iPhone they stay the same size: holding a tab shows it enlarged there.
+ */
+export function tabNameSize(width: number, fontScale: number) {
+  return Platform.OS === "ios" ? 12 : Math.min(12 * fontScale, 16, (width / 5 - 10) / 4.3);
+}
+
+export function useTabOptions() {
+  const { width, fontScale } = useWindowDimensions();
+  const nameSize = tabNameSize(width, fontScale);
+  return ({ route }: { route: { name: string } }): BottomTabNavigationOptions => ({
     headerTransparent: barsFloat,
     header: ({ options }) => <Bar {...options} title={getHeaderTitle(options, route.name)} />,
     headerRight: () => <MenuButton />,
     tabBarActiveTintColor: "#fdc700",
     tabBarInactiveTintColor: colors.text,
-    tabBarLabelStyle: { fontFamily: fonts.strong, fontSize: 12 },
+    tabBarAllowFontScaling: false,
+    tabBarLabelStyle: { fontFamily: fonts.strong, fontSize: nameSize },
     tabBarStyle: [styles.tabBar, barsFloat && styles.floating],
     tabBarBackground: () => <Glass style={styles.bottomBar} />,
     tabBarIcon: ({ color }) => <Icon name={icons[route.name]} size={22} color={color} />,
-  };
+  });
 }
 
 export const stackOptions: NativeStackNavigationOptions = {

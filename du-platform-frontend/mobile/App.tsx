@@ -19,7 +19,7 @@ import { ShopScreen, ProductScreen, CartScreen } from "./src/screens/Shop";
 import { TravelScreen } from "./src/screens/Travel";
 import { AccountScreen, ResetPasswordScreen } from "./src/screens/Account";
 import { AssistantScreen, ContactScreen, SearchScreen, ExternalScreen } from "./src/screens/Help";
-import { homeOptions, navigationTheme, stackOptions, tabOptions } from "./src/navigationTheme";
+import { homeOptions, navigationTheme, stackOptions, useTabOptions } from "./src/navigationTheme";
 import { Icon } from "./src/icons";
 import { ScreenFrame } from "./src/ScreenFrame";
 import { fonts } from "./src/theme";
@@ -30,7 +30,7 @@ void SplashScreen.preventAutoHideAsync().catch(() => {});
 type RootStackParams = { Care: undefined; Main: undefined; Product: {slug: string}; Cart: undefined; Search: undefined; Contact: {reportReply: string} | undefined; Reset: {token?: string} | undefined; External: {path: string; title: string} };
 const Tabs=createBottomTabNavigator();const Stack=createNativeStackNavigator<RootStackParams>();
 const frame=({children}:{children:React.ReactElement})=><ScreenFrame>{children}</ScreenFrame>;
-function MainTabs(){return <Tabs.Navigator screenLayout={frame} screenOptions={tabOptions}><Tabs.Screen name="Home" component={HomeScreen} options={homeOptions}/><Tabs.Screen name="Shop" component={ShopScreen}/><Tabs.Screen name="Travel" component={TravelScreen}/><Tabs.Screen name="Assistant" component={AssistantScreen} options={{title:"Onesa",tabBarAccessibilityLabel:"Onesa"}}/><Tabs.Screen name="Account" component={AccountScreen}/></Tabs.Navigator>;}
+function MainTabs(){return <Tabs.Navigator screenLayout={frame} screenOptions={useTabOptions()}><Tabs.Screen name="Home" component={HomeScreen} options={homeOptions}/><Tabs.Screen name="Shop" component={ShopScreen}/><Tabs.Screen name="Travel" component={TravelScreen}/><Tabs.Screen name="Assistant" component={AssistantScreen} options={{title:"Onesa",tabBarAccessibilityLabel:"Onesa"}}/><Tabs.Screen name="Account" component={AccountScreen}/></Tabs.Navigator>;}
 const linking: LinkingOptions<any>={prefixes:["diasporaunlocked://","https://www.diasporaunlocked.com"],getInitialURL:firstLink,config:{initialRouteName:"Main",screens:{Main:{screens:{Home:"",Shop:"shop",Travel:"travel/:section?",Assistant:"onesa-ai-chat",Account:"login" }},Care:"care",Product:"shop/product/:slug",Reset:"reset-password"}},getStateFromPath: (path, options) => {
   const sitePath = path.startsWith("/") ? path : `/${path}`;
   if (sitePath.split(/[?#]/, 1)[0] === "/travel/planner") {

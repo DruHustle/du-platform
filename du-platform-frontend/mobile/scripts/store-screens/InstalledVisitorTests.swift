@@ -1,6 +1,14 @@
 import XCTest
 
 final class InstalledVisitorTests: XCTestCase {
+    /// The blur library holds an animation open to set the strength of its blur, and XCTest waits a minute for that
+    /// before every step. These arguments are the library's own switch for test tools: same blur, no animation.
+    private func installedApp() -> XCUIApplication {
+        let app = XCUIApplication(bundleIdentifier: "com.diasporaunlocked.app")
+        app.launchArguments = ["-detoxServer", "none", "-detoxSessionId", "none"]
+        return app
+    }
+
     /// The page scrolls behind the glass tab bar, where a tap would open a tab and not press the control.
     private func isReachable(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
         guard element.isHittable else { return false }
@@ -25,7 +33,7 @@ final class InstalledVisitorTests: XCTestCase {
 
     func testAlertAndSupportReceipt() {
         continueAfterFailure = false
-        let app = XCUIApplication(bundleIdentifier: "com.diasporaunlocked.app")
+        let app = installedApp()
         app.launch()
         app.open(URL(string: "diasporaunlocked://shop/product/qa-visitor-product")!)
         XCTAssertTrue(app.staticTexts["Installed QA product"].waitForExistence(timeout: 30))

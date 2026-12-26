@@ -36,7 +36,7 @@ export function HomeScreen() {
             place to stay near family.
           </Text>
           <View style={styles.actions}>
-            <ButtonPair>
+            <ButtonPair icons>
               <Action
                 title="Search flights"
                 icon="plane"

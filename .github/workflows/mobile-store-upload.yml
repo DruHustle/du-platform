@@ -73,7 +73,7 @@ jobs:
           echo "RELEASE_VERSION_CODE=$(jq -r .expo.android.versionCode app.json)" >> "$GITHUB_ENV"
       - name: Install Android package tools
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
+          bash scripts/install-android-tools.sh
           tool="$RUNNER_TEMP/bundletool.jar"
           curl --fail --location --retry 3 --silent --show-error https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o "$tool"
           echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $tool" | sha256sum --check
