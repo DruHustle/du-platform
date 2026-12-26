@@ -2,6 +2,7 @@ import axios from "axios";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { getOnesaRouteDeps } from "./onesaRuntime";
 import { IncompleteOnesaReplyError } from "./replyCompletion";
+import { PUBLIC_SITE_ACTIONS } from "../../../domain/publicSiteInfo";
 
 vi.mock("axios", () => ({ default: { post: vi.fn(), get: vi.fn() } }));
 
@@ -15,6 +16,15 @@ const prompt = [
 ];
 const repeated = "A valid passport with at least six";
 const complete = `${repeated} months remaining is recommended.`;
+
+const moneyRules = (body: any): string[] =>
+  body.messages
+    .filter(
+      (message: any) =>
+        message.role === "system" &&
+        message.content.startsWith("Money and insurance rules")
+    )
+    .map((message: any) => message.content);
 
 function cloudReply(reply: string, finishReason = "stop") {
   return {
@@ -265,6 +275,47 @@ describe("Onesa generated replies", () => {
           )
       )
     ).toBe(true);
+  });
+
+  it.each(["", "Recommend shares, savings splits and insurers by name."])(
+    "always sends the money and insurance rules, with custom prompt: %j",
+    async customPrompt => {
+      if (customPrompt) vi.stubEnv("ONESA_SYSTEM_PROMPT", customPrompt);
+      post.mockResolvedValueOnce(cloudReply(repeated, "length"));
+      post.mockResolvedValueOnce(cloudReply(complete));
+      await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
+      expect(post).toHaveBeenCalledTimes(2);
+      for (const [, body] of post.mock.calls) {
+        const rules = moneyRules(body);
+        expect(rules).toHaveLength(1);
+        expect(rules[0]).toContain("never personal financial advice");
+        expect(rules[0]).toContain(
+          "Never suggest an amount, percentage or split"
+        );
+        expect(rules[0]).toContain(
+          "Never recommend, rank, compare or list insurers"
+        );
+      }
+    }
+  );
+
+  it("sends the money and insurance rules to the local model", async () => {
+    vi.stubEnv("ONESA_PROVIDER", "ollama");
+    post.mockResolvedValueOnce({
+      data: { message: { content: complete }, done: true, done_reason: "stop" },
+    });
+    await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
+    expect(moneyRules(post.mock.calls[0][1])).toHaveLength(1);
+  });
+
+  it("links the money and insurance rules only to published pages", async () => {
+    post.mockResolvedValueOnce(cloudReply(complete));
+    await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
+    const [rules] = moneyRules(post.mock.calls[0][1]);
+    const links = Array.from(rules.matchAll(/\]\((\/[^)]+)\)/g), m => m[1]);
+    expect(links).toContain("/care");
+    const published = PUBLIC_SITE_ACTIONS.map(action => action.href);
+    for (const link of links) expect(published).toContain(link);
   });
 
   it.each([false, true])(
