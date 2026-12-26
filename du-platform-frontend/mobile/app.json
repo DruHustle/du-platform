@@ -5,7 +5,7 @@
     "version": "1.0.1",
     "scheme": "diasporaunlocked",
     "icon": "./assets/icon.png",
-    "userInterfaceStyle": "light",
+    "userInterfaceStyle": "dark",
     "ios": {
       "bundleIdentifier": "com.diasporaunlocked.app",
       "buildNumber": "2",
@@ -73,6 +73,7 @@
       "expo-secure-store",
       "expo-status-bar",
       "./plugins/withUnsignedRelease.cjs",
+      "./plugins/withDarkStart.cjs",
       [
         "expo-build-properties",
         {
@@ -81,7 +82,16 @@
           }
         }
       ],
-      "./plugins/withQuotedIosBundle.cjs"
+      "./plugins/withQuotedIosBundle.cjs",
+      "expo-font",
+      [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#020618",
+          "image": "./assets/icon.png",
+          "imageWidth": 160
+        }
+      ]
     ]
   }
 }

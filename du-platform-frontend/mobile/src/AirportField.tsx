@@ -7,7 +7,8 @@ import {
   parseAirports,
   type Airport,
 } from "./travelAirports";
-import { colors, Copy, Field } from "./ui";
+import { colors, fonts } from "./theme";
+import { Copy, Field } from "./ui";
 
 export function useAirportDirectory() {
   const [airports, setAirports] = useState<Airport[] | null>(null);
@@ -106,7 +107,7 @@ export function AirportField({
 }
 
 const styles = StyleSheet.create({
-  container: { gap: 4 },
+  container: { gap: 8 },
   option: {
     minHeight: 48,
     flexDirection: "row",
@@ -114,17 +115,19 @@ const styles = StyleSheet.create({
     flexWrap: "wrap",
     justifyContent: "space-between",
     gap: 6,
-    paddingHorizontal: 12,
+    paddingHorizontal: 14,
     paddingVertical: 8,
-    borderRadius: 8,
-    backgroundColor: colors.pale,
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: colors.edge,
+    backgroundColor: colors.raised,
   },
   optionText: {
-    color: colors.ink,
-    fontWeight: "600",
+    color: colors.title,
+    fontFamily: fonts.strong,
     fontSize: 16,
     flexShrink: 1,
   },
-  caption: { color: "#43556b", fontSize: 15, lineHeight: 21 },
-  pressed: { backgroundColor: colors.border },
+  caption: { color: colors.text, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },
+  pressed: { backgroundColor: colors.goldTint },
 });

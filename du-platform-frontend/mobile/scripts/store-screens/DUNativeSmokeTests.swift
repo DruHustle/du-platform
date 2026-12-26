@@ -17,18 +17,25 @@ final class DUNativeSmokeTests: XCTestCase {
             .first { $0.exists && $0.frame.height > minimum } ?? app
     }
 
+    /// The page scrolls behind the glass tab bar, where a tap would open a tab and not press the control.
+    private func isReachable(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        guard element.isHittable else { return false }
+        let tab = app.buttons["Home, tab, 1 of 5"]
+        return !tab.exists || element.frame.midY < tab.frame.minY
+    }
+
     private func scrollTo(_ element: XCUIElement, in app: XCUIApplication, timeout: TimeInterval = 24) {
         let deadline = Date().addingTimeInterval(timeout)
-        while !element.isHittable && Date() < deadline {
+        while !isReachable(element, in: app) && Date() < deadline {
             let surface = page(in: app)
             if element.exists && element.frame.maxY < app.frame.midY {
                 surface.swipeDown(velocity: .slow)
             } else {
                 surface.swipeUp(velocity: .slow)
             }
-            if element.waitForExistence(timeout: 1), element.isHittable { return }
+            if element.waitForExistence(timeout: 1), isReachable(element, in: app) { return }
         }
-        XCTAssertTrue(element.isHittable, "Expected action did not become reachable: \(element.debugDescription)")
+        XCTAssertTrue(isReachable(element, in: app), "Expected action did not become reachable: \(element.debugDescription)")
     }
 
     private func finishEntry(_ value: String, in field: XCUIElement, app: XCUIApplication) {

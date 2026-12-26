@@ -6,24 +6,32 @@ import { TravelScreen } from "../src/screens/Travel";
 import { ProductScreen, ShopScreen } from "../src/screens/Shop";
 
 const fakes = vi.hoisted(() => ({
-  platform: { OS: "ios" }, open: vi.fn(), request: vi.fn(), navigate: vi.fn(),
+  platform: { OS: "ios" }, open: vi.fn(), request: vi.fn(), navigate: vi.fn(), setParams: vi.fn(),
 }));
 vi.mock("react-native", () => ({
   Platform: fakes.platform, Linking: { openURL: fakes.open }, StyleSheet: { create: x => x },
-  Keyboard: { dismiss: vi.fn() }, Text: "Text", View: "View", Image: "Image", Pressable: "Pressable", Switch: "Switch",
+  Keyboard: { dismiss: vi.fn() }, Text: "Text", View: "View", Image: "Image", Pressable: "Pressable", Switch: "Switch", ScrollView: "ScrollView",
+  useWindowDimensions: () => ({ width: 400, height: 800, fontScale: 1 }),
+  AccessibilityInfo: { isReduceMotionEnabled: async () => false, addEventListener: () => ({ remove() {} }) },
 }));
+vi.mock("../src/SlidePanel", () => ({ SlidePanel: ({ open, ...panel }) => open ? <panel {...panel}/> : null }));
 vi.mock("expo-web-browser", () => ({ openBrowserAsync: fakes.open,
   getCustomTabsSupportingBrowsersAsync: async () => ({ browserPackages: ["com.android.chrome"], preferredBrowserPackage: "com.android.chrome" }) }));
 vi.mock("expo-secure-store", () => ({ getItemAsync: async () => null }));
 vi.mock("expo-crypto", () => ({}));
 vi.mock("@react-navigation/native", async () => ({
   useFocusEffect: callback => React.useEffect(callback, [callback]),
-  useNavigation: () => ({ navigate: fakes.navigate, setParams: vi.fn() }),
+  useNavigation: () => ({ navigate: fakes.navigate, setParams: fakes.setParams }),
 }));
 vi.mock("../src/api", async importOriginal => ({
   ...(await importOriginal()),
   request: fakes.request,
 }));
+const catalog = vi.hoisted(() => ({ canRequest: undefined }));
+vi.mock("../src/shopDiscovery", async importOriginal => {
+  const real = await importOriginal();
+  return { ...real, canRequestProduct: (...args) => catalog.canRequest ?? real.canRequestProduct(...args) };
+});
 vi.mock("../src/media", () => ({ productImageUrl: () => undefined }));
 vi.mock("../src/session", () => ({ useSession: () => ({ user: null }), ORDER_KEY: "order", PENDING_ORDER_KEY: "pending", PENDING_ORDER_COMMAND_KEY: "command" }));
 vi.mock("../src/cart", () => ({ useCart: () => ({ items: [] }) }));
@@ -149,5 +157,56 @@ describe.each(["ios", "android"])("%s public Travel and Shop screens", platform 
     await press("Email me when available");
     expect(fakes.request).toHaveBeenCalledWith("/shop/restock-notifications", expect.objectContaining({ method: "POST", body: expect.objectContaining({ productId: 9, email: "native@example.test" }) }));
     expect(view.root.findAllByType("Message").some(n => n.props.message.includes("Check your inbox"))).toBe(true);
+  });
+
+  it("filters products in the slide-up panel and keeps the choice visible after it closes", async () => {
+    fakes.platform.OS = platform;
+    const product = (id, name, category) => ({ id, slug: name.toLowerCase(), category, name, description: "", currency: "EUR", price_cents: 100, stock_qty: 5, image_url: "" });
+    fakes.request.mockResolvedValue({ products: [product(1, "Basket", "crafts"), product(2, "Maputi", "food")], source: "db", cached: false });
+    let params = {};
+    const show = async () => act(async () => view.update(<ShopScreen route={{ params }}/>));
+    fakes.setParams.mockImplementation(next => { params = { ...params, ...next }; });
+    const listed = () => view.root.findAllByType("Action").filter(n => n.props.title === "Product details").map(n => n.props.accessibilityLabel);
+    const panel = () => view.root.findAllByType("panel")[0];
+    await render(<ShopScreen route={{ params }}/>);
+    expect(listed()).toEqual(["View details for Basket", "View details for Maputi"]);
+    expect(panel()).toBeUndefined();
+    expect(action("Clear filters")).toBeUndefined();
+
+    await press("Filters");
+    expect(panel().props.title).toBe("Filter products");
+    await act(async () => panel().findAllByType("Pressable").find(n => n.findByType("Text").props.children === "Crafts").props.onPress());
+    await show();
+    expect(listed()).toEqual(["View details for Basket"]);
+    await press("Show 1 product");
+    expect(panel()).toBeUndefined();
+    expect(view.root.findAllByType("Copy").some(n => [n.props.children].flat().join("") === "Showing: Crafts")).toBe(true);
+
+    await press("Clear filters");
+    await show();
+    expect(listed()).toHaveLength(2);
+
+    // The close button, a tap outside and the Android back button all end here.
+    await press("Filters");
+    await act(async () => panel().props.onClose());
+    expect(panel()).toBeUndefined();
+  });
+
+  it("offers the availability filter in the panel only while something can be requested", async () => {
+    fakes.platform.OS = platform;
+    catalog.canRequest = false;
+    const product = { id: 1, slug: "basket", category: "crafts", name: "Basket", description: "", currency: "EUR", price_cents: 100, stock_qty: 5, image_url: "" };
+    fakes.request.mockResolvedValue({ products: [product], source: "db", cached: false });
+    await render(<ShopScreen/>);
+    await press("Filters");
+    expect(view.root.findAllByType("Switch")).toHaveLength(0);
+
+    catalog.canRequest = true;
+    await act(async () => view.update(<ShopScreen/>));
+    const available = view.root.findByType("Switch");
+    expect(available.props).toMatchObject({ accessibilityLabel: "Available to request only", value: false });
+    await act(async () => available.props.onValueChange(true));
+    expect(fakes.setParams).toHaveBeenCalledExactlyOnceWith({ availableOnly: true });
+    catalog.canRequest = undefined;
   });
 });

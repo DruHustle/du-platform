@@ -1,12 +1,19 @@
 import XCTest
 
 final class InstalledVisitorTests: XCTestCase {
+    /// The page scrolls behind the glass tab bar, where a tap would open a tab and not press the control.
+    private func isReachable(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        guard element.isHittable else { return false }
+        let tab = app.buttons["Home, tab, 1 of 5"]
+        return !tab.exists || element.frame.midY < tab.frame.minY
+    }
+
     private func reveal(_ element: XCUIElement, in app: XCUIApplication) {
         let deadline = Date().addingTimeInterval(25)
-        while !element.isHittable && Date() < deadline {
+        while !isReachable(element, in: app) && Date() < deadline {
             app.swipeUp()
         }
-        XCTAssertTrue(element.isHittable, "Expected form control was not reachable")
+        XCTAssertTrue(isReachable(element, in: app), "Expected form control was not reachable")
     }
 
     private func fill(_ field: XCUIElement, with value: String, in app: XCUIApplication) {
