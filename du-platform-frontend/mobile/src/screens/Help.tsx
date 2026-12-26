@@ -22,7 +22,8 @@ function AssistantReply({ content }: { content: string }) {
   if (!links.length) return <Copy>{content}</Copy>;
   function open(part: (typeof parts)[number]) {
     const target = part.destination;
-    if (target?.screen === "Shop") navigation.navigate("Main", { screen: "Shop", params: target.params });
+    if (target?.screen === "Shop" || target?.screen === "Travel")
+      navigation.navigate("Main", { screen: target.screen, params: target.params });
     else if (target) navigation.navigate(target.screen, target.params);
   }
   return <Text style={styles.copy}

@@ -1,10 +1,11 @@
+import { onesaPageLink, type PageLink } from "./links";
 import { shopDestination, type ShopDestination } from "./shopDiscovery";
 
-type ReplyPart = { text: string; destination?: ShopDestination };
+type ReplyPart = { text: string; destination?: ShopDestination | PageLink };
 
 function productDestination(href: string, label: string) {
   if (href.length > 1000) return;
-  if (href === "/shop/products") return shopDestination(href);
+  if (["/shop", "/shop/products", "/shop/order-status"].includes(href)) return shopDestination(href);
   const base = href.split("#", 1)[0];
   const product = shopDestination(base);
   if (product?.screen !== "Product") return;
@@ -12,7 +13,7 @@ function productDestination(href: string, label: string) {
   if (href === `${base}#interest`) return shopDestination(href, label);
 }
 
-// Only turn Onesa's product links into actions. Keep unsupported Markdown literal.
+// Only turn Onesa's links to products and published pages into actions. Keep unsupported Markdown literal.
 export function onesaProductLinks(content: string): ReplyPart[] {
   const parts: ReplyPart[] = [];
   const pattern = /(`+)[\s\S]*?\1|[!\\]?\[([^\[\]\r\n]+)\]\(([^\s()]+)\)/g;
@@ -20,7 +21,7 @@ export function onesaProductLinks(content: string): ReplyPart[] {
   for (const match of content.matchAll(pattern)) {
     const [markup, , label, href] = match;
     if (!markup.startsWith("[") || !label.trim()) continue;
-    const destination = productDestination(href, label);
+    const destination = productDestination(href, label) || onesaPageLink(href);
     if (!destination) continue;
     if (match.index > offset) parts.push({ text: content.slice(offset, match.index) });
     parts.push({ text: label, destination });
