@@ -109,9 +109,10 @@ final class DUNativeSmokeTests: XCTestCase {
         scrollTo(direct, in: app, timeout: answer)
         direct.tap()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 20), "Direct action did not foreground Safari")
+        // A busy Mac has taken more than 20 seconds to open Safari, and nearly 25 more to read its page.
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60), "Direct action did not foreground Safari")
         let url = safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", "kiwi.com", "kiwi.com")).firstMatch
-        XCTAssertTrue(url.waitForExistence(timeout: 25), "Safari did not expose the Kiwi destination")
+        XCTAssertTrue(url.waitForExistence(timeout: 60), "Safari did not expose the Kiwi destination")
     }
 
     func testMissingResetLinkOpensRecoveryForm() {
