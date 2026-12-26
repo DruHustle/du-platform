@@ -479,6 +479,264 @@ describe("Onesa generated replies", () => {
   });
 });
 
+describe("Onesa when its providers are rate limited", () => {
+  const start = Date.now();
+  let clock: ReturnType<typeof vi.spyOn>;
+  let primary: string;
+  let secondary: string;
+  let test = 0;
+
+  const refusal = (status: number, headers = {}) =>
+    Object.assign(new Error(`Request failed with status code ${status}`), {
+      response: { status, headers },
+    });
+  const ask = () => getOnesaRouteDeps().generateOnesaReply(prompt, "en");
+  const busyFor = (seconds: number) => ({
+    response: { status: 429, headers: { "retry-after": seconds } },
+  });
+  const asked = () =>
+    post.mock.calls
+      .map(call => String(call[0]))
+      .filter(url => url.endsWith("/chat/completions"))
+      .map(url => (url.startsWith(primary) ? "primary" : "secondary"));
+
+  // Anything not listed, including the local model, cannot be reached.
+  function providers(answers: Record<string, () => unknown>) {
+    post.mockReset();
+    post.mockImplementation(async url => {
+      const answer = Object.entries(answers).find(([base]) =>
+        String(url).startsWith(base)
+      )?.[1]();
+      if (!answer) throw new Error("connect ECONNREFUSED");
+      if (answer instanceof Error) throw answer;
+      return answer;
+    });
+  }
+
+  beforeEach(() => {
+    vi.resetAllMocks();
+    for (const key of Object.keys(process.env).filter(key =>
+      key.startsWith("ONESA_")
+    )) {
+      vi.stubEnv(key, "");
+    }
+    // Back-off is remembered per address, so every test uses its own.
+    test += 1;
+    primary = `https://primary-${test}.onesa.test/v1`;
+    secondary = `https://secondary-${test}.onesa.test/v1`;
+    vi.stubEnv("ONESA_PROVIDER", "openai_compatible");
+    vi.stubEnv("ONESA_GEMINI_API_KEY", "test-key");
+    vi.stubEnv("ONESA_GEMINI_BASE_URL", primary);
+    vi.stubEnv("ONESA_GEMINI_MODEL", "test-model");
+    vi.stubEnv("ONESA_GROK_AI_BASE_URL", secondary);
+    vi.stubEnv("ONESA_GROK_AI_API_KEY", "secondary-test-key");
+    vi.stubEnv("ONESA_GROK_MODEL", "secondary-model");
+    vi.stubEnv("ONESA_OLLAMA_URL", "http://127.0.0.1:11434");
+    get.mockRejectedValue(new Error("connect ECONNREFUSED"));
+    clock = vi.spyOn(Date, "now").mockReturnValue(start);
+    vi.spyOn(Math, "random").mockReturnValue(0);
+    vi.spyOn(console, "error").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    vi.restoreAllMocks();
+    vi.unstubAllEnvs();
+  });
+
+  it("stays busy, not broken, while the limited provider is skipped and the backup fails", async () => {
+    providers({
+      [primary]: () => refusal(429),
+      [secondary]: () => refusal(404),
+    });
+    await expect(ask()).rejects.toMatchObject(busyFor(10));
+
+    post.mockClear();
+    clock.mockReturnValue(start + 4_000);
+    await expect(ask()).rejects.toMatchObject(busyFor(6));
+    expect(asked()).toEqual(["secondary"]);
+    expect(console.error).toHaveBeenLastCalledWith(
+      "[onesa/chat] provider failed while others are busy",
+      { upstreamStatus: 404 }
+    );
+  });
+
+  it("says it is busy when every provider is still being skipped", async () => {
+    providers({
+      [primary]: () => refusal(429),
+      [secondary]: () => refusal(429),
+    });
+    await expect(ask()).rejects.toMatchObject(busyFor(10));
+
+    post.mockClear();
+    await expect(ask()).rejects.toMatchObject(busyFor(10));
+    expect(asked()).toEqual([]);
+  });
+
+  it("never gives a wait shorter than the time the provider is skipped", async () => {
+    // The back-off is then 10.125 seconds, so the wait has to be rounded up.
+    vi.mocked(Math.random).mockReturnValue(0.5);
+    providers({
+      [primary]: () => refusal(429, { "retry-after": "8" }),
+      [secondary]: () => refusal(404),
+    });
+    await expect(ask()).rejects.toMatchObject(busyFor(11));
+
+    providers({ [primary]: () => cloudReply(complete) });
+    clock.mockReturnValue(start + 11_000);
+    expect((await ask()).reply).toBe(complete);
+    expect(asked()).toEqual(["primary"]);
+  });
+
+  it.each([
+    ["1800", "20"],
+    ["20", "1800"],
+  ])(
+    "gives the shorter wait when the providers ask for %s and %s seconds",
+    async (first, second) => {
+      providers({
+        [primary]: () => refusal(429, { "retry-after": first }),
+        [secondary]: () => refusal(429, { "retry-after": second }),
+      });
+      await expect(ask()).rejects.toMatchObject(busyFor(20));
+    }
+  );
+
+  it.each([
+    ["has an outage", () => refusal(500)],
+    ["times out", () => new Error("timeout of 30000ms exceeded")],
+    ["gives an unusable answer", () => cloudReply("Noted. Noted. Noted.")],
+    ["has its answer cut off", () => cloudReply(repeated, "length")],
+  ])(
+    "does not pass on a long wait when the other provider only %s",
+    async (_, failure) => {
+      providers({
+        [primary]: failure,
+        [secondary]: () => refusal(429, { "retry-after": "1800" }),
+      });
+      await expect(ask()).rejects.toMatchObject(busyFor(10));
+      clock.mockReturnValue(start + 5_000);
+      await expect(ask()).rejects.toMatchObject(busyFor(10));
+
+      providers({ [primary]: () => cloudReply(complete) });
+      expect((await ask()).reply).toBe(complete);
+    }
+  );
+
+  it("gives the full wait when the other provider cannot answer at all", async () => {
+    providers({
+      [primary]: () => refusal(429, { "retry-after": "1800" }),
+      [secondary]: () => refusal(404),
+    });
+    await expect(ask()).rejects.toMatchObject(busyFor(1800));
+  });
+
+  it("gives the full wait when a provider has an outage and then sets a limit", async () => {
+    vi.stubEnv("ONESA_GEMINI_FALLBACK_MODEL", "second-model");
+    const answers = [refusal(500), refusal(429, { "retry-after": "1800" })];
+    providers({
+      [primary]: () => answers.shift(),
+      [secondary]: () => refusal(404),
+    });
+    await expect(ask()).rejects.toMatchObject(busyFor(1800));
+  });
+
+  it("stays busy when a slow provider uses up the time for the request", async () => {
+    vi.stubEnv("ONESA_GEMINI_FALLBACK_MODEL", "second-model");
+    let now = start;
+    providers({
+      [primary]: () => {
+        now += 200_000;
+        clock.mockReturnValue(now);
+        return new Error("timeout of 150000ms exceeded");
+      },
+      [secondary]: () => refusal(429, { "retry-after": "1800" }),
+    });
+    // The time runs out before the backup is asked, so put its limit in place first.
+    vi.stubEnv("ONESA_GEMINI_BASE_URL", secondary);
+    await expect(ask()).rejects.toMatchObject(busyFor(1800));
+
+    vi.stubEnv("ONESA_GEMINI_BASE_URL", primary);
+    post.mockClear();
+    await expect(ask()).rejects.toMatchObject(busyFor(10));
+    expect(asked()).toEqual(["primary"]);
+  });
+
+  it("notices a limit that another visitor's request ran into meanwhile", async () => {
+    vi.stubEnv("ONESA_GEMINI_FALLBACK_MODEL", "second-model");
+    let failFirst = () => {};
+    let calls = 0;
+    providers({
+      [primary]: () => {
+        calls += 1;
+        return calls === 1
+          ? new Promise((_, reject) => {
+              failFirst = () => reject(refusal(404));
+            })
+          : refusal(429);
+      },
+      [secondary]: () => refusal(404),
+    });
+    const waiting = ask();
+    await vi.waitFor(() => expect(calls).toBe(1));
+    await expect(ask()).rejects.toMatchObject(busyFor(10));
+    failFirst();
+    await expect(waiting).rejects.toMatchObject(busyFor(10));
+    expect(calls).toBe(2);
+  });
+
+  it("asks for at least a second when the limit ends during the request", async () => {
+    providers({
+      [primary]: () => refusal(429),
+      [secondary]: () => refusal(404),
+    });
+    await expect(ask()).rejects.toMatchObject(busyFor(10));
+
+    clock.mockReturnValue(start + 9_500);
+    providers({
+      [secondary]: () => {
+        clock.mockReturnValue(start + 11_000);
+        return refusal(404);
+      },
+    });
+    await expect(ask()).rejects.toMatchObject(busyFor(1));
+  });
+
+  it("uses the local model while every provider is rate limited", async () => {
+    providers({
+      [primary]: () => refusal(429),
+      [secondary]: () => refusal(429),
+      "http://127.0.0.1:11434": () => ({
+        data: {
+          message: { content: complete },
+          done: true,
+          done_reason: "stop",
+        },
+      }),
+    });
+    expect((await ask()).reply).toBe(complete);
+    expect((await ask()).reply).toBe(complete);
+    expect(asked()).toEqual(["primary", "secondary"]);
+  });
+
+  it("still answers from the backup while the limited provider is skipped", async () => {
+    providers({
+      [primary]: () => refusal(429),
+      [secondary]: () => cloudReply(complete),
+    });
+    expect((await ask()).reply).toBe(complete);
+    expect((await ask()).reply).toBe(complete);
+    expect(asked()).toEqual(["primary", "secondary", "secondary"]);
+  });
+
+  it("does not call a broken service busy when nothing is rate limited", async () => {
+    providers({
+      [primary]: () => refusal(404),
+      [secondary]: () => refusal(401),
+    });
+    await expect(ask()).rejects.toMatchObject({ response: { status: 401 } });
+  });
+});
+
 describe("Onesa output identity guard", () => {
   it.each([
     "I am Gemini.",

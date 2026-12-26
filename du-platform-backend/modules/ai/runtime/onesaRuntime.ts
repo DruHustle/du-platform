@@ -72,6 +72,7 @@ type OnesaReadiness = {
 let onesaReadinessCache: { checkedAt: number; value: OnesaReadiness } | null =
   null;
 let lastOnesaSuccessAt = 0;
+const DEFAULT_PROVIDER_BACKOFF_MS = 10_000;
 const onesaProviderBackoffUntilByEndpoint = new Map<string, number>();
 
 type ChatMessage = {
@@ -185,6 +186,12 @@ function isRateLimitedUpstreamError(error: any): boolean {
   );
 }
 
+/** The same request would be refused again, unlike an outage or a timeout. */
+function isLastingUpstreamError(error: any): boolean {
+  const status = getUpstreamStatus(error);
+  return status >= 400 && status < 500 && status !== 408;
+}
+
 function isRetryableUpstreamError(error: any): boolean {
   if (isRateLimitedUpstreamError(error)) return true;
   const status = getUpstreamStatus(error);
@@ -206,7 +213,7 @@ async function withRetry<T>(
       if (isRateLimitedUpstreamError(error)) {
         const retryAfterMs = getRetryAfterMs(error);
         const jitterMs = Math.floor(Math.random() * 250);
-        const fallbackBackoffMs = 10000 + jitterMs;
+        const fallbackBackoffMs = DEFAULT_PROVIDER_BACKOFF_MS + jitterMs;
         const delayMs = Math.max(fallbackBackoffMs, retryAfterMs ?? 0);
         if (endpointKey) {
           const existing =
@@ -1212,25 +1219,17 @@ async function generateOnesaReply(
       };
     };
 
-    let lastRateLimitError: any = null;
+    const rateLimitedEndpoints: string[] = [];
+    let anotherProviderMayAnswerSoon = false;
     let lastError: any = null;
-    let longestBackoffMs = 0;
 
     for (const providerTarget of providers) {
-      const providerBackoffMs = getEndpointBackoffRemainingMs(
-        providerTarget.baseUrl
-      );
-      if (providerBackoffMs > 0) {
-        longestBackoffMs = Math.max(longestBackoffMs, providerBackoffMs);
-        continue;
-      }
-
-      let shouldSkipEndpoint = false;
+      let rateLimited = false;
+      let failedBriefly = false;
       for (const targetModel of providerTarget.models) {
-        if (
-          shouldSkipEndpoint ||
-          getEndpointBackoffRemainingMs(providerTarget.baseUrl) > 0
-        ) {
+        // Still backing off from this or another visitor's refused request.
+        if (getEndpointBackoffRemainingMs(providerTarget.baseUrl) > 0) {
+          rateLimited = true;
           break;
         }
         try {
@@ -1264,64 +1263,56 @@ async function generateOnesaReply(
             lastOnesaSuccessAt = Date.now();
             return { reply: finalReply, truncated, finishReason };
           }
+          failedBriefly = true;
         } catch (error: any) {
           if (isRateLimitedUpstreamError(error)) {
-            lastRateLimitError = error;
-            const remaining = getEndpointBackoffRemainingMs(
-              providerTarget.baseUrl
-            );
-            longestBackoffMs = Math.max(
-              longestBackoffMs,
-              remaining,
-              getRetryAfterMs(error) ?? 0
-            );
-            shouldSkipEndpoint = true;
+            rateLimited = true;
             break;
           }
           const status = getUpstreamStatus(error);
           if (status === 401 || status === 403) {
             // Invalid key/permissions for this endpoint; skip to next provider.
             lastError = error;
-            shouldSkipEndpoint = true;
             break;
           }
           lastError = error;
+          if (!isLastingUpstreamError(error)) failedBriefly = true;
           // Try next model on same provider endpoint.
           continue;
         }
       }
+      if (rateLimited) {
+        rateLimitedEndpoints.push(providerTarget.baseUrl);
+      } else if (failedBriefly) {
+        anotherProviderMayAnswerSoon = true;
+      }
     }
 
-    if (lastRateLimitError) {
+    if (rateLimitedEndpoints.length > 0) {
       try {
         return await runOllamaFallback();
       } catch {
         // Keep cloud rate-limit signal when local fallback is unavailable.
       }
-      const retryAfterMs =
-        longestBackoffMs > 0
-          ? longestBackoffMs
-          : getRetryAfterMs(lastRateLimitError);
-      if (retryAfterMs && retryAfterMs > 0) {
-        const existing = Number(
-          lastRateLimitError?.response?.headers?.["retry-after"] ?? 0
-        );
-        if (!existing) {
-          lastRateLimitError.response = {
-            ...(lastRateLimitError.response ?? {}),
-            status: 429,
-            headers: {
-              ...(lastRateLimitError.response?.headers ?? {}),
-              "retry-after": Math.ceil(retryAfterMs / 1000),
-            },
-            data: {
-              ...(lastRateLimitError.response?.data ?? {}),
-              message: "Rate limited",
-            },
-          };
-        }
+      if (lastError) {
+        // The visitor is told Onesa is busy, so record the broken provider here.
+        console.error("[onesa/chat] provider failed while others are busy", {
+          upstreamStatus: getUpstreamStatus(lastError),
+        });
       }
-      throw lastRateLimitError;
+      // Report when the first provider that may answer will be asked again. A
+      // provider's own retry time can be shorter than the back-off applied here.
+      const waits = rateLimitedEndpoints.map(getEndpointBackoffRemainingMs);
+      if (anotherProviderMayAnswerSoon) waits.push(DEFAULT_PROVIDER_BACKOFF_MS);
+      const retryAfterMs = Math.min(...waits);
+      throw Object.assign(new Error("Onesa providers are rate limited."), {
+        response: {
+          status: 429,
+          headers: {
+            "retry-after": Math.max(1, Math.ceil(retryAfterMs / 1000)),
+          },
+        },
+      });
     }
     if (lastError) {
       try {
