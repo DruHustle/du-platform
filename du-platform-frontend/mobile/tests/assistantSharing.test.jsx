@@ -170,6 +170,30 @@ describe.each(["ios", "android"])("Onesa on %s", platform => {
     expect(buttons("Report this reply")).toHaveLength(2);
   });
 
+  it("opens the pages linked in a reply by tap and by accessibility action", async () => {
+    await render(<AssistantScreen />);
+    await press("Allow sharing for this chat");
+    fakes.reply.mockResolvedValueOnce("See the [Care page](/care), [Places to stay](/travel/stays) or [Business guides](/business-guides). Not [this](https://example.org/care).");
+    await enter("Your message", "Where can I read more?");
+    await press("Send message");
+    const reply = screen.root.findAllByType("Text").find(node => node.props.accessibilityActions);
+    const labels = ["Care page", "Places to stay", "Business guides"];
+    const links = reply.findAllByProps({ accessibilityRole: "link" });
+    expect(links.map(link => link.props.children)).toEqual(labels);
+    expect(reply.props.accessibilityActions.map(action => action.label)).toEqual(labels);
+    expect(reply.children.filter(part => typeof part === "string").join("")).toContain("Not [this](https://example.org/care).");
+    const opened = [
+      ["Care", undefined], ["Main", { screen: "Travel", params: { section: "stays" } }],
+      ["External", { path: "/business-guides", title: "Business guides" }],
+    ];
+    for (const link of links) await act(async () => link.props.onPress());
+    expect(fakes.navigate.mock.calls).toEqual(opened);
+    fakes.navigate.mockClear();
+    for (const { name: actionName } of reply.props.accessibilityActions)
+      await act(async () => reply.props.onAccessibilityAction({ nativeEvent: { actionName } }));
+    expect(fakes.navigate.mock.calls).toEqual(opened);
+  });
+
   it("lets the user select, edit and send a reply report without overwriting pending support", async () => {
     const pending = { name: "Guest", email: "guest@example.test", subject: "Earlier help",
       message: "Keep this pending message", language: "en", module: "general", requestId: "earlier-request" };

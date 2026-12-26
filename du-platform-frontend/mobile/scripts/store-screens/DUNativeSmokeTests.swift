@@ -10,6 +10,24 @@ final class DUNativeSmokeTests: XCTestCase {
         XCUIDevice.shared.orientation = .portrait
     }
 
+    /// XCTest waits up to 60 seconds, before and after each key or swipe, for the app to report that its
+    /// animations ended. A new simulator can lose that report as the keyboard opens. Every later step then
+    /// waits in full: one check took 33 minutes, and the job ran out of time. After one such wait, stop
+    /// waiting so long. Each check runs in its own process, so the next one starts with the normal limit.
+    private func step(_ action: () -> Void) {
+        let began = Date()
+        action()
+        guard Date().timeIntervalSince(began) >= 60,
+              let symbol = dlsym(UnsafeMutableRawPointer(bitPattern: -2), "_XCTSetApplicationStateTimeout") else { return }
+        typealias SetLimit = @convention(c) (Double) -> Void
+        unsafeBitCast(symbol, to: SetLimit.self)(5)
+        print("The app did not report that its animations ended. Later steps wait 5 seconds for it, not 60.")
+    }
+
+    private func type(_ value: String, into field: XCUIElement) {
+        for character in value { step { field.typeText(String(character)) } }
+    }
+
     /// The keyboard has its own short scroll view, which can come before the page.
     private func page(in app: XCUIApplication) -> XCUIElement {
         let minimum = app.frame.height / 3
@@ -22,9 +40,9 @@ final class DUNativeSmokeTests: XCTestCase {
         while !element.isHittable && Date() < deadline {
             let surface = page(in: app)
             if element.exists && element.frame.maxY < app.frame.midY {
-                surface.swipeDown(velocity: .slow)
+                step { surface.swipeDown(velocity: .slow) }
             } else {
-                surface.swipeUp(velocity: .slow)
+                step { surface.swipeUp(velocity: .slow) }
             }
             if element.waitForExistence(timeout: 1), element.isHittable { return }
         }
@@ -34,7 +52,7 @@ final class DUNativeSmokeTests: XCTestCase {
     private func finishEntry(_ value: String, in field: XCUIElement, app: XCUIApplication) {
         scrollTo(field, in: app)
         field.tap()
-        for character in value { field.typeText(String(character)) }
+        type(value, into: field)
         XCTAssertEqual(field.value as? String, value)
         let done = app.buttons.matching(NSPredicate(format: "label ==[c] %@", "done")).firstMatch
         if done.waitForExistence(timeout: 2), done.isHittable {
@@ -109,9 +127,10 @@ final class DUNativeSmokeTests: XCTestCase {
         scrollTo(direct, in: app, timeout: answer)
         direct.tap()
         let safari = XCUIApplication(bundleIdentifier: "com.apple.mobilesafari")
-        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 20), "Direct action did not foreground Safari")
+        // A busy Mac has taken more than 20 seconds to open Safari, and nearly 25 more to read its page.
+        XCTAssertTrue(safari.wait(for: .runningForeground, timeout: 60), "Direct action did not foreground Safari")
         let url = safari.descendants(matching: .any).matching(NSPredicate(format: "label CONTAINS[c] %@ OR value CONTAINS[c] %@", "kiwi.com", "kiwi.com")).firstMatch
-        XCTAssertTrue(url.waitForExistence(timeout: 25), "Safari did not expose the Kiwi destination")
+        XCTAssertTrue(url.waitForExistence(timeout: 60), "Safari did not expose the Kiwi destination")
     }
 
     func testMissingResetLinkOpensRecoveryForm() {
@@ -133,10 +152,10 @@ final class DUNativeSmokeTests: XCTestCase {
         let email = app.textFields["Email address"], password = app.secureTextFields["Password"]
         XCTAssertTrue(email.waitForExistence(timeout: 20)); email.tap()
         let address = "qa-\(UUID().uuidString.prefix(8).lowercased())@example.test"
-        for character in address { email.typeText(String(character)) }
+        type(address, into: email)
         XCTAssertEqual(email.value as? String, address, "Complete email must be present before submitting")
         password.tap()
-        for character in "FixtureOnly123!" { password.typeText(String(character)) }
+        type("FixtureOnly123!", into: password)
         let signIn = app.buttons["Sign in"]
         scrollTo(signIn, in: app); signIn.tap()
         let rejection = app.staticTexts.matching(NSPredicate(format: "label CONTAINS[c] %@", "Invalid email or password")).firstMatch
