@@ -8,7 +8,7 @@
     "userInterfaceStyle": "dark",
     "ios": {
       "bundleIdentifier": "com.diasporaunlocked.app",
-      "buildNumber": "2",
+      "buildNumber": "3",
       "supportsTablet": true,
       "associatedDomains": [
         "applinks:www.diasporaunlocked.com"
@@ -16,7 +16,7 @@
     },
     "android": {
       "package": "com.diasporaunlocked.app",
-      "versionCode": 2,
+      "versionCode": 3,
       "adaptiveIcon": {
         "backgroundColor": "#071525",
         "foregroundImage": "./assets/icon.png"
