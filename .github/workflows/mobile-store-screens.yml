@@ -76,7 +76,7 @@ jobs:
       - run: npm ci --no-audit --no-fund
       - name: Build a Release APK for the Intel emulator
         run: |
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" 'platforms;android-36' 'build-tools;36.0.0'
+          bash scripts/install-android-tools.sh
           bash android/gradlew -p android --no-daemon :app:assembleRelease -PreactNativeArchitectures=x86_64
       - name: Sign this installation with a temporary QA key
         run: |

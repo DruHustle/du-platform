@@ -69,5 +69,6 @@ const styles = StyleSheet.create({
   section: { gap: 8 },
   row: { flexDirection: "row", flexWrap: "wrap", gap: 8, alignItems: "center" },
   grow: { flexGrow: 1, flexBasis: 130 },
-  currency: { flexGrow: 1, flexBasis: 65 },
+  // Always two by two. Four in a row would split "USD" on narrow phones.
+  currency: { flexGrow: 1, flexBasis: "40%" },
 });
