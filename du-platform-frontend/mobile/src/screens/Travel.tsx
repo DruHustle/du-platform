@@ -11,6 +11,9 @@ import { currentQuote, flightLegSummary, validAwinReferral } from "../travelHand
 import { travelLink } from "../links";
 import { nativeSavedSearch, partySummary, prepareNativeSearch, type SavedTravel, type TravelParty } from "../nativeTravelSearch";
 import { TravelPartyFields } from "../TravelPartyFields";
+import { ButtonPair } from "../ButtonPair";
+import { SwipeRail } from "../SwipeRail";
+import { Tile } from "../Tile";
 import { Action, Card, Copy, Field, Heading, Loading, Message, Screen } from "../ui";
 
 const day=(n:number)=>new Date(Date.now()+n*86400000).toISOString().slice(0,10);
@@ -273,29 +276,25 @@ function TravelForm({route, session}: {route?: TravelRoute; session: ReturnType<
       }
     }
   }
-  return <Screen><Heading>Travel</Heading><Copy>{category === "flights" ? "Compare flights to Zimbabwe and across Southern Africa. Include checked baggage and the journey from the airport in your budget." : "Find a family stay. Compare the cost for all nights, rooms and children before choosing a property."}</Copy>{link.website && <Card><Copy>This Travel page is available on the website.</Copy><Action title={`Open ${route?.params?.section?.replaceAll("-", " ") || "Travel"} on the website`} secondary onPress={()=>void openSite(link.website!).catch(()=>setError("Could not open the browser."))}/></Card>}<Card><Heading>Find options</Heading><View style={{flexDirection: "row", flexWrap: "wrap", gap: 8}}>
+  return <Screen><Heading>Travel</Heading><Copy>{category === "flights" ? "Compare flights to Zimbabwe and across Southern Africa. Include checked baggage and the journey from the airport in your budget." : "Find a family stay. Compare the cost for all nights, rooms and children before choosing a property."}</Copy>{link.website && <Card><Copy>This Travel page is available on the website.</Copy><Action title={`Open ${route?.params?.section?.replaceAll("-", " ") || "Travel"} on the website`} secondary onPress={()=>void openSite(link.website!).catch(()=>setError("Could not open the browser."))}/></Card>}<Card><Heading>Find options</Heading><ButtonPair>
       {(["flights", "stays"] as const).map(option => {
         const label = option === "flights" ? "Flights" : "Stays";
-        return <View key={option} style={{flexGrow: 1, flexBasis: 100}}>
-          <Action title={category === option ? `✓ ${label}` : label} secondary={category !== option}
-            selected={category === option} disabled={busy} onPress={() => changeCategory(option)}/>
-        </View>;
+        return <Action key={option} title={category === option ? `✓ ${label}` : label} secondary={category !== option}
+          selected={category === option} disabled={busy} onPress={() => changeCategory(option)}/>;
       })}
-    </View>
-    {category === "flights" && <View style={{flexDirection: "row", flexWrap: "wrap", gap: 8}}>
+    </ButtonPair>
+    {category === "flights" && <ButtonPair>
       {(["return", "one-way"] as const).map(type => (
-        <View key={type} style={{flexGrow: 1, flexBasis: 100}}>
-          <Action title={type === "return" ? "Round trip" : "One way"}
-            selected={tripType === type} secondary={tripType !== type} disabled={busy}
-            onPress={() => {
-              if (tripType !== type) {
-                clearResults();
-                setTripType(type);
-              }
-            }}/>
-        </View>
+        <Action key={type} title={type === "return" ? "Round trip" : "One way"}
+          selected={tripType === type} secondary={tripType !== type} disabled={busy}
+          onPress={() => {
+            if (tripType !== type) {
+              clearResults();
+              setTripType(type);
+            }
+          }}/>
       ))}
-    </View>}
+    </ButtonPair>}
     <Copy>{category === "flights" ? "Choose your departure and destination airports." : "Choose the city or area where you want to stay."}</Copy>
     {directory.unavailable && <><Copy>{category === "flights" ? "City lookup is unavailable. You can still enter a three-letter airport code." : "The area list could not load. Try the lookup again."}</Copy>
       <Action secondary title="Retry city lookup" onPress={directory.retry}/></>}
@@ -378,12 +377,15 @@ function TravelForm({route, session}: {route?: TravelRoute; session: ReturnType<
       <Action title="Keep saved item" secondary disabled={busy} onPress={()=>setConfirmDelete(null)}/>
     </> : <Action title={item.kind === "trip" ? "Delete saved trip" : "Delete saved search"}
       secondary disabled={busy} onPress={()=>setConfirmDelete(item.id)}/>}</Card>;})}</>:<Action title="Sign in to save this search" onPress={() => navigation.navigate("Account", { next: `/travel/${category}`, entry: "login" })}/>}</Card>
-  <Card><Heading>Plan the rest of your trip</Heading>
+  <Heading>Plan the rest of your trip</Heading>
+  <SwipeRail label="Plan the rest of your trip">
     {([
-      ["Car hire", "/travel/car-hire", "Check the deposit and ask the rental company about written border permission."],
-      ["Before you travel", "/travel/explore#before-you-travel", "Check visa, passport, children's travel and customs rules before you book."],
-      ["Weather", "/travel/weather", "See the forecast for your destination."],
-      ["My Trips", "/travel/my-trips", "Review your saved choices and add your own budget estimates."],
-    ] as const).map(([title, path, description]) => <View key={path}><Copy>{description}</Copy><Action title={`Open ${title} on the website`} secondary onPress={() => void openSite(path).catch(() => setError("The browser could not open. Try again."))} /></View>)}
-    </Card></Screen>;
+      ["car", "Car hire", "/travel/car-hire", "Check the deposit and ask the rental company about written border permission."],
+      ["visa", "Before you travel", "/travel/explore#before-you-travel", "Check visa, passport, children's travel and customs rules before you book."],
+      ["weather", "Weather", "/travel/weather", "See the forecast for your destination."],
+      ["trips", "My Trips", "/travel/my-trips", "Review your saved choices and add your own budget estimates."],
+    ] as const).map(([icon, title, path, description]) => <Tile key={path} icon={icon} title={title} text={description}
+      action={`Open ${title} on the website`} onPress={() => void openSite(path).catch(() => setError("The browser could not open. Try again."))} />)}
+  </SwipeRail>
+  </Screen>;
 }

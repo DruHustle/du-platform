@@ -17,18 +17,33 @@ final class DUNativeSmokeTests: XCTestCase {
             .first { $0.exists && $0.frame.height > minimum } ?? app
     }
 
+    /// The blur library holds an animation open to set the strength of its blur, and XCTest waits a minute for that
+    /// before every step. These arguments are the library's own switch for test tools: same blur, no animation.
+    private func installedApp() -> XCUIApplication {
+        let app = XCUIApplication(bundleIdentifier: "com.diasporaunlocked.app")
+        app.launchArguments = ["-detoxServer", "none", "-detoxSessionId", "none"]
+        return app
+    }
+
+    /// The page scrolls behind the glass tab bar, where a tap would open a tab and not press the control.
+    private func isReachable(_ element: XCUIElement, in app: XCUIApplication) -> Bool {
+        guard element.isHittable else { return false }
+        let tab = app.buttons["Home, tab, 1 of 5"]
+        return !tab.exists || element.frame.midY < tab.frame.minY
+    }
+
     private func scrollTo(_ element: XCUIElement, in app: XCUIApplication, timeout: TimeInterval = 24) {
         let deadline = Date().addingTimeInterval(timeout)
-        while !element.isHittable && Date() < deadline {
+        while !isReachable(element, in: app) && Date() < deadline {
             let surface = page(in: app)
             if element.exists && element.frame.maxY < app.frame.midY {
                 surface.swipeDown(velocity: .slow)
             } else {
                 surface.swipeUp(velocity: .slow)
             }
-            if element.waitForExistence(timeout: 1), element.isHittable { return }
+            if element.waitForExistence(timeout: 1), isReachable(element, in: app) { return }
         }
-        XCTAssertTrue(element.isHittable, "Expected action did not become reachable: \(element.debugDescription)")
+        XCTAssertTrue(isReachable(element, in: app), "Expected action did not become reachable: \(element.debugDescription)")
     }
 
     private func finishEntry(_ value: String, in field: XCUIElement, app: XCUIApplication) {
@@ -62,7 +77,7 @@ final class DUNativeSmokeTests: XCTestCase {
     }
 
     func testOpenTravelFromHome() {
-        let app = XCUIApplication(bundleIdentifier: "com.diasporaunlocked.app")
+        let app = installedApp()
         app.launch()
         XCTAssertTrue(app.staticTexts["Plan your next trip home"].waitForExistence(timeout: 60))
         attach("Home")
@@ -75,7 +90,7 @@ final class DUNativeSmokeTests: XCTestCase {
     }
 
     func testOpenProductFromHome() {
-        let app = XCUIApplication(bundleIdentifier: "com.diasporaunlocked.app")
+        let app = installedApp()
         app.launch()
         let browse = app.buttons["Browse Zimbabwean products"]
         XCTAssertTrue(app.staticTexts["Plan your next trip home"].waitForExistence(timeout: 60))
@@ -93,7 +108,7 @@ final class DUNativeSmokeTests: XCTestCase {
     }
 
     func testDirectFlightHandoff() {
-        let app = XCUIApplication(bundleIdentifier: "com.diasporaunlocked.app")
+        let app = installedApp()
         openTravel(in: app)
         // Round trips have no single-booking flights on some dates. One-way trips do.
         let oneWay = app.buttons["One way"]
@@ -115,7 +130,7 @@ final class DUNativeSmokeTests: XCTestCase {
     }
 
     func testMissingResetLinkOpensRecoveryForm() {
-        let app = XCUIApplication(bundleIdentifier: "com.diasporaunlocked.app")
+        let app = installedApp()
         app.launch()
         app.open(URL(string: "diasporaunlocked://reset-password?next=%2Ftravel%2Fstays")!)
         let request = app.buttons["Request a new reset link"]
@@ -126,7 +141,7 @@ final class DUNativeSmokeTests: XCTestCase {
     }
 
     func testRejectedSignInCanRetry() {
-        let app = XCUIApplication(bundleIdentifier: "com.diasporaunlocked.app")
+        let app = installedApp()
         app.launch()
         app.open(URL(string: "diasporaunlocked://login")!)
         XCTAssertTrue(app.staticTexts["Welcome back"].waitForExistence(timeout: 30))
@@ -147,7 +162,7 @@ final class DUNativeSmokeTests: XCTestCase {
     }
 
     func testCareLookupForFamilyInZimbabwe() {
-        let app = XCUIApplication(bundleIdentifier: "com.diasporaunlocked.app")
+        let app = installedApp()
         app.launch()
         let care = app.buttons["Find funeral cover providers"]
         XCTAssertTrue(app.staticTexts["Plan your next trip home"].waitForExistence(timeout: 60))
@@ -168,7 +183,7 @@ final class DUNativeSmokeTests: XCTestCase {
     }
 
     func testSearchForFamilyStay() {
-        let app = XCUIApplication(bundleIdentifier: "com.diasporaunlocked.app")
+        let app = installedApp()
         app.launch()
         XCTAssertTrue(app.staticTexts["Plan your next trip home"].waitForExistence(timeout: 60))
         let stays = app.buttons["Find a stay"]
@@ -208,7 +223,7 @@ final class DUNativeSmokeTests: XCTestCase {
     }
 
     func testPlannerExampleAndBusinessGuideBookmark() {
-        let app = XCUIApplication(bundleIdentifier: "com.diasporaunlocked.app")
+        let app = installedApp()
         app.launch()
         app.open(URL(string: "diasporaunlocked://onesa")!)
         let example = app.buttons["Plan three days in Victoria Falls"]

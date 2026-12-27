@@ -13,6 +13,7 @@ import { readContactAttempt, sendContactAttempt, type ContactAttempt } from "../
 import { PENDING_CONTACT_KEY } from "../session";
 import { saveSecurePayload, readSecurePayload, deleteSecurePayload } from "../securePayload";
 import { Action, Card, Copy, Field, Heading, Message, Screen, styles } from "../ui";
+import { colors, fonts } from "../theme";
 
 const errorMessage=(e:unknown)=>e instanceof Error?e.message:"The service is temporarily unavailable.";
 function AssistantReply({ content }: { content: string }) {
@@ -33,7 +34,7 @@ function AssistantReply({ content }: { content: string }) {
     }}>
     {parts.map((part, index) => part.destination
       ? <Text key={index} accessibilityRole="link" onPress={() => open(part)}
-          style={{ textDecorationLine: "underline", fontWeight: "600" }}>{part.text}</Text>
+          style={{ textDecorationLine: "underline", fontFamily: fonts.strong, color: colors.goldText }}>{part.text}</Text>
       : part.text)}
   </Text>;
 }
@@ -94,7 +95,7 @@ export function AssistantScreen() {
         <Action title="Review chat sharing" secondary onPress={() => setSharing("review")} />
       </>}
     </Card>
-    {messages.map((message, index) => <Card key={index}>
+    {messages.map((message, index) => <Card key={index} bubble={message.role === "user" ? "sent" : "received"}>
       <Copy>{message.role === "user" ? "You" : "Onesa"}</Copy>
       {message.role === "assistant" ? <>
         <AssistantReply content={message.content} />
@@ -180,9 +181,7 @@ export function ContactScreen({ route }: { route: { params?: { reportReply?: str
     }
   }
   const editable = restored && !pending && !busy;
-  return <>
-    {Platform.OS === "ios" && editingMessage && <Action title="Done editing" onPress={Keyboard.dismiss} />}
-    <Screen>
+  return <Screen pinned={Platform.OS === "ios" && editingMessage && <Action title="Done editing" onPress={Keyboard.dismiss} />}>
     <Heading>Contact and help</Heading>
     <Copy>Send a question to the Diaspora Unlocked team. A reference will appear here when we receive it. Use the same message to retry if your connection drops. Leave out passwords and payment details.</Copy>
     {typeof selectedReply === "string" && selectedReply.length > 0 && selectedReply !== includedReply && <Card>
@@ -213,8 +212,7 @@ export function ContactScreen({ route }: { route: { params?: { reportReply?: str
     </Card>
     <Action title="Email info@diasporaunlocked.com" secondary onPress={() =>
       void Linking.openURL("mailto:info@diasporaunlocked.com").catch(() => setError("Could not open your email app."))} />
-    </Screen>
-  </>;
+  </Screen>;
 }
 export function SearchScreen() {
   const navigation = useNavigation<any>();

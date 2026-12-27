@@ -69,8 +69,9 @@ def find(label, scroll=False, timeout=40, prefix=False, field=False, actionable=
 
 def press(label, scroll=False, timeout=40, **options):
     """Tap a control once it stops moving. A choice above it can shift the page after its position is read."""
-    until = time.monotonic() + 15
     node = find(label, scroll=scroll, timeout=timeout, **options)
+    # Counted from here. Scrolling down a long page to the control can take more than 15 seconds on its own.
+    until = time.monotonic() + 15
     while time.monotonic() < until:
         time.sleep(0.5)
         latest = find(label, scroll=scroll, **options)

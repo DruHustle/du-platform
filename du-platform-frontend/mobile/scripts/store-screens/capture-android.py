@@ -88,6 +88,8 @@ def main():
     adb('shell', 'wm', 'dismiss-keyguard')
     adb('install', '-r', sys.argv[2], timeout=120); adb('shell', 'am', 'start', '-n', PACKAGE + '/.MainActivity')
     wait_for_label('Plan your next trip home')
+    # Android may still be redrawing its own bottom bar after the change of screen size above.
+    time.sleep(3)
     capture(output / 'Home.png')
     for attempt in range(4):
         current = tree()

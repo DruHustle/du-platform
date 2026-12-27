@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useRef, useState } from "react";
-import { Image, Pressable, Switch, Text, View } from "react-native";
+import { Image, Pressable, StyleSheet, Switch, Text, View } from "react-native";
 import { useFocusEffect, useNavigation } from "@react-navigation/native";
 import * as SecureStore from "expo-secure-store";
 import * as Crypto from "expo-crypto";
@@ -11,7 +11,9 @@ import { useCart } from "../cart";
 import { canEditRejectedRequest, readPendingOrder, readQuoteAcceptance, wasRejected, reconcileQuoteAcceptance, type QuoteAcceptanceAttempt, type OrderPayload, type Order } from "../checkout";
 import { saveSecurePayload, readSecurePayload, deleteSecurePayload } from "../securePayload";
 import { ORDER_KEY, PENDING_ORDER_KEY, PENDING_ORDER_COMMAND_KEY, useSession } from "../session";
-import { Action, Card, Copy, Field, Heading, Loading, Message, Screen, colors } from "../ui";
+import { SlidePanel } from "../SlidePanel";
+import { colors, fonts } from "../theme";
+import { Action, Card, Copy, Field, Heading, Loading, Message, Screen } from "../ui";
 
 const err = (value: unknown) => value instanceof Error ? value.message : "The shop is temporarily unavailable.";
 const money = (amount: number, currency: string) => `${currency} ${(amount / 100).toFixed(2)}`;
@@ -29,8 +31,11 @@ export function ShopScreen({ route }: { route?: { params?: Partial<ShopFilters> 
   const products = data ? filterShopProducts(data, filters) : [];
   const coverage = data && !loading && !error && deliveryCoverage(data);
   const ordering = data && !loading && !error && data.products.some(product => canRequestProduct(data, product));
+  const chosen = [filters.category !== "all" && shopCategories[filters.category], filters.availableOnly && "Available to request only"]
+    .filter(Boolean).join(" · ");
   const filtered = Boolean(filters.q.trim() || filters.availableOnly || filters.category !== "all");
   const [hasOrderRecord, setHasOrderRecord] = useState(false);
+  const [choosing, setChoosing] = useState(false);
   useFocusEffect(useCallback(() => {
     let active = true;
     void Promise.all([SecureStore.getItemAsync(ORDER_KEY), SecureStore.getItemAsync(PENDING_ORDER_KEY)])
@@ -47,45 +52,57 @@ export function ShopScreen({ route }: { route?: { params?: Partial<ShopFilters> 
     <Card>
       <Field label="Search products" placeholder="Product name or description" value={filters.q}
         onChangeText={q => navigation.setParams({ q })} autoCapitalize="none" returnKeyType="search" />
-      <Copy>Category</Copy>
-      <View style={{ flexDirection: "row", flexWrap: "wrap", gap: 8 }}>
+      <Action title="Filters" icon="filters" secondary expanded={choosing} onPress={() => setChoosing(true)} />
+      {filtered && <>
+        {!!chosen && <Copy>Showing: {chosen}</Copy>}
+        <Action title="Clear filters" secondary onPress={() => navigation.setParams(defaultShopFilters)} />
+      </>}
+    </Card>
+    <SlidePanel open={choosing} title="Filter products" closeLabel="Close filters" onClose={() => setChoosing(false)}>
+      <Text accessibilityRole="header" style={styles.group}>Category</Text>
+      <View style={styles.pills}>
         {(Object.keys(shopCategories) as ShopFilters["category"][]).map(category => {
           const selected = filters.category === category;
           return <Pressable key={category} accessibilityRole="button" accessibilityState={{ selected }}
-            onPress={() => navigation.setParams({ category })}
-            style={{ minHeight: 48, justifyContent: "center", paddingHorizontal: 14, borderRadius: 24,
-              borderWidth: 1, borderColor: colors.ink, backgroundColor: selected ? colors.navy : "white" }}>
-            <Text style={{ fontSize: 16, fontWeight: "600", color: selected ? "white" : colors.ink }}>{shopCategories[category]}</Text>
+            onPress={() => navigation.setParams({ category })} style={[styles.pill, selected && styles.pillSelected]}>
+            <Text style={[styles.pillText, selected && styles.pillTextSelected]}>{shopCategories[category]}</Text>
           </Pressable>;
         })}
       </View>
-      {(ordering || filters.availableOnly) && <View style={{ flexDirection: "row", minHeight: 48, alignItems: "center", justifyContent: "space-between", gap: 12 }}>
-        <Text style={{ flex: 1, fontSize: 16, color: colors.ink }}>Available to request only</Text>
+      {(ordering || filters.availableOnly) && <View style={styles.switchRow}>
+        <Text style={styles.switchText}>Available to request only</Text>
         <Switch hitSlop={8} accessibilityLabel="Available to request only" value={filters.availableOnly}
+          trackColor={{ false: colors.control, true: colors.gold }} thumbColor={colors.title} ios_backgroundColor={colors.control}
           onValueChange={availableOnly => navigation.setParams({ availableOnly })} />
       </View>}
-      {filtered && <Action title="Clear filters" secondary onPress={() => navigation.setParams(defaultShopFilters)} />}
-    </Card>
+      <Action title={data ? `Show ${products.length} ${products.length === 1 ? "product" : "products"}` : "Close filters"} onPress={() => setChoosing(false)} />
+    </SlidePanel>
     {loading && !data && <Loading label="Loading products…" />}
     {!!error && <Card><Message error message={data ? `Showing previously loaded products. ${error}` : error} /><Action title="Try again" secondary onPress={() => void load()} /></Card>}
     {data?.source === "memory" && <Message message="Sample catalogue. Live stock levels are unavailable." />}
     {data?.cached && <Message message="Showing cached catalogue data. Availability may have changed." />}
-    {data && products.length > 0 && <Text accessibilityLiveRegion="polite" style={{ fontSize: 16, fontWeight: "600", color: colors.ink }}>
+    {data && products.length > 0 && <Text accessibilityLiveRegion="polite" style={styles.count}>
       {products.length} {products.length === 1 ? "product" : "products"}
     </Text>}
     {data && !products.length && <Message message={filtered ? "No products match. Change or clear your filters to see more." : "There are no products in the catalogue yet."} />}
     {products.map(product => {
       const image = imageUrl(product.image_url, product.image_api_url);
       return <Card key={product.id}>
-        {image && <Image source={{ uri: image }} style={{ width: "100%", height: 180, borderRadius: 10, backgroundColor: colors.pale }} resizeMode="cover" />}
-        <Text accessibilityRole="header" style={{ fontSize: 19, fontWeight: "700", color: colors.ink }}>{product.name}</Text>
+        {image && <ProductPicture uri={image} height={190} />}
+        <Text accessibilityRole="header" style={styles.name}>{product.name}</Text>
         <Copy>{product.description}</Copy>
-        <Copy>Indicative price: {money(product.price_cents, product.currency)}</Copy>
+        <Text style={styles.price}>Indicative price: {money(product.price_cents, product.currency)}</Text>
         <Action title="Product details" accessibilityLabel={`View details for ${product.name}`} onPress={() => navigation.navigate("Product", { slug: product.slug })} />
       </Card>;
     })}
   </Screen>;
 }
+
+/** Product photos have white backgrounds, so they sit whole in a light box as on the website. */
+function ProductPicture({ uri, height }: { uri: string; height: number }) {
+  return <View style={[styles.picture, { height }]}><Image source={{ uri }} resizeMode="contain" style={styles.photo} /></View>;
+}
+
 export function ProductScreen({ route }: { route: { params: { slug: string } } }) {
   const navigation = useNavigation<any>();
   const cart = useCart();
@@ -104,9 +121,9 @@ export function ProductScreen({ route }: { route: { params: { slug: string } } }
     </Card>}
     {product && <>
       <Card>
-        {image && <Image source={{ uri: image }} style={{ height: 220, width: "100%", borderRadius: 10 }} resizeMode="cover" />}
+        {image && <ProductPicture uri={image} height={230} />}
+        <Text style={styles.price}>Indicative price: {money(product.price_cents, product.currency)}</Text>
         <Copy>{product.description}</Copy>
-        <Copy>Indicative price: {money(product.price_cents, product.currency)}</Copy>
         {!!coverage && <Copy>{coverage}</Copy>}
         {orderable ? <>
           <Copy>Available to request through assisted ordering.</Copy>
@@ -424,3 +441,20 @@ function OrderStatus({ order }: { order: Order }) {
     </>}
   </Card>;
 }
+
+const styles = StyleSheet.create({
+  group: { fontFamily: fonts.strong, fontSize: 16, lineHeight: 22, color: colors.title },
+  pills: { flexDirection: "row", flexWrap: "wrap", gap: 10 },
+  pill: { minHeight: 48, justifyContent: "center", paddingHorizontal: 16, borderRadius: 24, borderWidth: 1,
+    borderColor: colors.control, backgroundColor: colors.raised },
+  pillSelected: { borderColor: colors.gold, backgroundColor: colors.gold },
+  pillText: { fontFamily: fonts.strong, fontSize: 16, lineHeight: 22, color: colors.title },
+  pillTextSelected: { color: colors.onGold },
+  switchRow: { flexDirection: "row", minHeight: 48, alignItems: "center", justifyContent: "space-between", gap: 12 },
+  switchText: { flex: 1, fontFamily: fonts.body, fontSize: 16, lineHeight: 22, color: colors.title },
+  count: { fontFamily: fonts.strong, fontSize: 16, lineHeight: 22, color: colors.title },
+  picture: { marginHorizontal: -14, marginTop: -14, padding: 14, borderRadius: 20, overflow: "hidden", backgroundColor: colors.picture },
+  photo: { width: "100%", height: "100%" },
+  name: { fontFamily: fonts.title, fontSize: 19, lineHeight: 26, letterSpacing: -0.3, color: colors.title },
+  price: { fontFamily: fonts.strong, fontSize: 16, lineHeight: 23, color: colors.goldText },
+});

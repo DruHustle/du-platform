@@ -32,6 +32,7 @@ if (process.argv[2] === "serve") {
   const api = createModularServer({ backend: { db, serverStartedAt: Date.now() } });
   createServer((req, res) => {
     if (req.url === "/__qa/ready") return res.end("ready");
+    console.log(new Date().toISOString(), req.method, req.url);
     api(req, res);
   }).listen(18765, "127.0.0.1");
 } else if (process.argv[2] === "verify") {

@@ -11,6 +11,7 @@ const fakes = vi.hoisted(() => ({
 vi.mock("react-native", () => ({
   Platform: fakes.platform, StyleSheet: { create: value => value }, Linking: {},
   View: "View", Text: "Text", TextInput: "TextInput", Pressable: "Pressable",
+  AccessibilityInfo: { isReduceTransparencyEnabled: async () => false, addEventListener: () => ({ remove() {} }) },
   ActivityIndicator: "ActivityIndicator", ScrollView: "ScrollView", Keyboard: { dismiss: fakes.dismiss, metrics: () => undefined, addListener: () => ({ remove() {} }) },
 }));
 vi.mock("react-native-safe-area-context", () => ({ SafeAreaView: "SafeAreaView", useSafeAreaInsets: () => ({ bottom: 0 }) }));

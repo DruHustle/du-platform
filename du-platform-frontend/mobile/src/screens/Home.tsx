@@ -1,112 +1,160 @@
 import React from "react";
-import { ImageBackground, Text, View, StyleSheet } from "react-native";
+import { Image, ImageBackground, StyleSheet, Text, View } from "react-native";
 import { useNavigation } from "@react-navigation/native";
-import { Action, Card, Copy, Heading, Screen, colors } from "../ui";
+import { ButtonPair } from "../ButtonPair";
+import { Shade } from "../Shade";
+import { SwipeRail } from "../SwipeRail";
+import { colors, fonts } from "../theme";
+import { Tile } from "../Tile";
+import { Action, Heading, Screen } from "../ui";
+
 export function HomeScreen() {
   const navigation = useNavigation<any>();
   return (
-    <Screen>
-      <ImageBackground
-        source={require("../../assets/victoria-falls.webp")}
-        imageStyle={{ borderRadius: 14 }}
-        style={styles.hero}
-      >
-        <View style={styles.overlay}>
-          <Text style={styles.eyebrow}>DIASPORA UNLOCKED</Text>
-          <Text accessibilityRole="header" style={styles.title}>
+    <Screen
+      hero={(topBar) => (
+        <ImageBackground
+          source={require("../../assets/victoria-falls.webp")}
+          resizeMode="cover"
+          fadeDuration={0}
+          style={[styles.hero, { paddingTop: topBar + 40 }]}
+        >
+          <Shade stops={[[0, 0.3], [0.5, 0.6], [1, 0.88]]} />
+          <View style={styles.logoTile}>
+            <Image
+              source={require("../../assets/pictures/logo.webp")}
+              fadeDuration={0}
+              accessible={false}
+              style={styles.logo}
+            />
+          </View>
+          <Text accessibilityRole="header" maxFontSizeMultiplier={1.6} style={styles.title}>
             Plan your next trip home
           </Text>
-        </View>
-      </ImageBackground>
-      <Copy>
-        Look for flights to Zimbabwe and across Southern Africa, or find a place
-        to stay near family.
-      </Copy>
-      <Action
-        title="Search flights"
-        onPress={() => navigation.navigate("Travel", { section: "flights" })}
+          <Text style={styles.subtitle}>
+            Look for flights to Zimbabwe and across Southern Africa, or find a
+            place to stay near family.
+          </Text>
+          <View style={styles.actions}>
+            <ButtonPair icons>
+              <Action
+                title="Search flights"
+                icon="plane"
+                onPress={() => navigation.navigate("Travel", { section: "flights" })}
+              />
+              <Action
+                title="Find a stay"
+                icon="stay"
+                secondary
+                onPress={() => navigation.navigate("Travel", { section: "stays" })}
+              />
+            </ButtonPair>
+          </View>
+        </ImageBackground>
+      )}
+    >
+      <Heading>What else can we help you do?</Heading>
+      <Tile
+        image={require("../../assets/pictures/shop.webp")}
+        icon="shop"
+        title="Shop"
+        text="Browse Zimbabwean food and crafts. Open a product to check availability and email alert options."
+        action="Browse Zimbabwean products"
+        onPress={() => navigation.navigate("Shop")}
       />
-      <Action
-        title="Find a stay"
-        secondary
-        onPress={() => navigation.navigate("Travel", { section: "stays" })}
+      <Tile
+        image={require("../../assets/pictures/care.webp")}
+        icon="care"
+        title="Care"
+        text="Find providers to ask about funeral costs in Zimbabwe or bringing a loved one home from abroad."
+        action="Find funeral cover providers"
+        onPress={() => navigation.navigate("Care")}
       />
-      <Card>
-        <Heading>Shop</Heading>
-        <Copy>
-          Browse Zimbabwean food and crafts. Open a product to check
-          availability and email alert options.
-        </Copy>
-        <Action
-          title="Browse Zimbabwean products"
-          onPress={() => navigation.navigate("Shop")}
-        />
-      </Card>
-      <Card>
-        <Heading>Care</Heading>
-        <Copy>
-          Find providers to ask about funeral costs in Zimbabwe or bringing a
-          loved one home from abroad.
-        </Copy>
-        <Action
-          title="Find funeral cover providers"
-          onPress={() => navigation.navigate("Care")}
-        />
-      </Card>
-      <Card>
-        <Heading>Onesa</Heading>
-        <Copy>
-          Draft an itinerary or ask a question about a Zimbabwean product.
-        </Copy>
-        <Action
-          title="Open Onesa"
-          onPress={() => navigation.navigate("Assistant")}
-        />
-      </Card>
-      <Card>
-        <Heading>Business guides</Heading>
-        <Copy>
-          Research a project in Zimbabwe, check the costs and look up
-          businesses.
-        </Copy>
-        <Action
-          title="Read business guides"
-          secondary
-          onPress={() =>
-            navigation.navigate("External", {
-              path: "/business-guides",
-              title: "Business guides",
-            })
-          }
-        />
-      </Card>
+      <View style={styles.more}>
+        <Heading>More to explore</Heading>
+        <SwipeRail label="More to explore">
+          <Tile
+            image={require("../../assets/pictures/onesa.webp")}
+            icon="onesa"
+            title="Onesa"
+            text="Draft an itinerary or ask a question about a Zimbabwean product."
+            action="Open Onesa"
+            onPress={() => navigation.navigate("Assistant")}
+          />
+          <Tile
+            image={require("../../assets/pictures/business-guides.webp")}
+            icon="guides"
+            title="Business guides"
+            text="Research a project in Zimbabwe, check the costs and look up businesses."
+            action="Read business guides"
+            onPress={() =>
+              navigation.navigate("External", {
+                path: "/business-guides",
+                title: "Business guides",
+              })
+            }
+          />
+        </SwipeRail>
+      </View>
       <Action
         title="Search Diaspora Unlocked"
+        icon="search"
         secondary
         onPress={() => navigation.navigate("Search")}
       />
       <Action
         title="Contact us"
+        icon="mail"
         secondary
         onPress={() => navigation.navigate("Contact")}
       />
     </Screen>
   );
 }
+
 const styles = StyleSheet.create({
   hero: {
-    minHeight: 190,
-    justifyContent: "flex-end",
+    minHeight: 480,
+    alignItems: "center",
+    justifyContent: "center",
+    gap: 16,
+    paddingHorizontal: 20,
+    paddingBottom: 40,
     overflow: "hidden",
-    borderRadius: 14,
-    backgroundColor: colors.navy,
+    borderBottomLeftRadius: 28,
+    borderBottomRightRadius: 28,
+    borderBottomWidth: 1,
+    borderColor: colors.edge,
+    backgroundColor: colors.page,
   },
-  overlay: { backgroundColor: "rgba(7,21,37,0.74)", padding: 18, gap: 8 },
-  eyebrow: {
-    color: colors.gold,
-    fontWeight: "700",
-    fontSize: 12,
-    letterSpacing: 1,
+  logoTile: {
+    width: 64,
+    height: 64,
+    borderRadius: 16,
+    alignItems: "center",
+    justifyContent: "center",
+    borderWidth: 1,
+    borderColor: "rgba(255,255,255,0.28)",
+    backgroundColor: "rgba(2,6,24,0.4)",
   },
-  title: { color: "white", fontSize: 24, lineHeight: 31, fontWeight: "700" },
+  logo: { width: 52, height: 52 },
+  title: {
+    fontFamily: fonts.title,
+    fontSize: 34,
+    lineHeight: 42,
+    letterSpacing: -0.7,
+    color: "white",
+    textAlign: "center",
+    maxWidth: 520,
+  },
+  subtitle: {
+    fontFamily: fonts.body,
+    fontSize: 16,
+    lineHeight: 25,
+    color: "white",
+    textAlign: "center",
+    maxWidth: 520,
+  },
+  actions: { width: "100%", maxWidth: 440, paddingTop: 8 },
+  more: { gap: 16, paddingTop: 12 },
 });
