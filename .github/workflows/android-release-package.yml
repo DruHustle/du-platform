@@ -24,6 +24,8 @@ on:
       - "du-platform-frontend/mobile/scripts/sign-play-bundle.py"
       - "du-platform-frontend/mobile/scripts/test-play-bundle.py"
       - "du-platform-frontend/mobile/scripts/test-store-signing.py"
+      - "du-platform-frontend/mobile/scripts/upload-play-test.py"
+      - "du-platform-frontend/mobile/scripts/test-play-upload.py"
       - "du-platform-frontend/mobile/scripts/check-ios-profile.py"
       - "du-platform-frontend/mobile/scripts/require-values.sh"
 
@@ -62,6 +64,8 @@ jobs:
         run: python3 scripts/test-release-apk.py
       - name: Exercise the store signing checks with made-up values
         run: python3 scripts/test-store-signing.py
+      - name: Exercise the Google Play upload against a stand-in for Google
+        run: python3 scripts/test-play-upload.py
       - name: Install the pinned Google bundletool for Play qualification
         run: |
           tool="$RUNNER_TEMP/bundletool.jar"

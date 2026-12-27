@@ -9,10 +9,18 @@ on:
         description: Where the signed build goes
         type: choice
         options:
-          - android-first-bundle (download, then upload it in Play Console)
           - android-internal-testing
           - ios-testflight
+          - android-first-bundle (download, then upload it in Play Console)
         required: true
+      release_notes:
+        description: Android only. What changed, as testers will read it (up to 500 characters)
+        type: string
+        required: false
+      play_console_checked:
+        description: Android only. I looked at Publishing overview in Play Console and no other change is waiting to be sent
+        type: boolean
+        default: false
 
 permissions:
   contents: read
@@ -37,6 +45,8 @@ jobs:
     runs-on: ubuntu-24.04
     environment: mobile-store
     timeout-minutes: 60
+    outputs:
+      sha256: ${{ steps.sign.outputs.sha256 }}
     defaults:
       run:
         shell: bash
@@ -52,12 +62,21 @@ jobs:
           ANDROID_PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_PLAY_UPLOAD_KEY_PASSWORD }}
           ANDROID_PLAY_UPLOAD_ALIAS: ${{ vars.ANDROID_PLAY_UPLOAD_ALIAS }}
           ANDROID_PLAY_UPLOAD_CERT_SHA256: ${{ vars.ANDROID_PLAY_UPLOAD_CERT_SHA256 }}
-          GOOGLE_PLAY_SERVICE_ACCOUNT_JSON: ${{ secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON }}
+          GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER: ${{ vars.GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL }}
           DESTINATION: ${{ inputs.destination }}
+          PLAY_CONSOLE_CHECKED: ${{ inputs.play_console_checked }}
         run: |
           names=(ANDROID_PLAY_UPLOAD_KEYSTORE_BASE64 ANDROID_PLAY_UPLOAD_STORE_PASSWORD ANDROID_PLAY_UPLOAD_KEY_PASSWORD
                  ANDROID_PLAY_UPLOAD_ALIAS ANDROID_PLAY_UPLOAD_CERT_SHA256)
-          [[ "$DESTINATION" != android-internal-testing ]] || names+=(GOOGLE_PLAY_SERVICE_ACCOUNT_JSON)
+          if [[ "$DESTINATION" == android-internal-testing ]]; then
+            # Google can send other waiting changes for review along with this release.
+            if [[ "$PLAY_CONSOLE_CHECKED" != true ]]; then
+              echo "Look at Publishing overview in Play Console, then start again with the box ticked." >&2
+              exit 1
+            fi
+            names+=(GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL)
+          fi
           bash scripts/require-values.sh "${names[@]}"
       - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
         with:
@@ -80,20 +99,14 @@ jobs:
           echo "BUNDLETOOL_JAR=$tool" >> "$GITHUB_ENV"
       - name: Build the bundle
         run: bash android/gradlew -p android --no-daemon :app:bundleRelease
-      - name: Install the store upload tool
-        if: inputs.destination == 'android-internal-testing'
-        run: |
-          gem install --user-install --no-document fastlane -v 2.243.0
-          echo "$(ruby -e 'print Gem.user_dir')/bin" >> "$GITHUB_PATH"
-      - name: Sign the bundle and send it to internal testing when selected
+      - name: Sign the bundle
+        id: sign
         env:
           KEYSTORE_BASE64: ${{ secrets.ANDROID_PLAY_UPLOAD_KEYSTORE_BASE64 }}
           PLAY_UPLOAD_STORE_PASSWORD: ${{ secrets.ANDROID_PLAY_UPLOAD_STORE_PASSWORD }}
           PLAY_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_PLAY_UPLOAD_KEY_PASSWORD }}
           PLAY_UPLOAD_ALIAS: ${{ vars.ANDROID_PLAY_UPLOAD_ALIAS }}
           PLAY_UPLOAD_CERT_SHA256: ${{ vars.ANDROID_PLAY_UPLOAD_CERT_SHA256 }}
-          SERVICE_ACCOUNT: ${{ inputs.destination == 'android-internal-testing' && secrets.GOOGLE_PLAY_SERVICE_ACCOUNT_JSON || '' }}
-          PLAY_TEST_TRACK: internal
         run: |
           umask 077
           private=$(mktemp -d "$RUNNER_TEMP/signing.XXXXXX")
@@ -104,19 +117,59 @@ jobs:
           python3 scripts/sign-play-bundle.py sign android/app/build/outputs/bundle/release/app-release.aab \
             "$signed" --version-code "$RELEASE_VERSION_CODE"
           sha256sum "$signed" >> "$GITHUB_STEP_SUMMARY"
-          if [[ -n "$SERVICE_ACCOUNT" ]]; then
-            export PLAY_SERVICE_ACCOUNT_JSON="$private/publisher.json"
-            printf '%s' "$SERVICE_ACCOUNT" > "$PLAY_SERVICE_ACCOUNT_JSON"
-            bash scripts/upload-play-test.sh "$signed"
-          fi
+          echo "sha256=$(sha256sum "$signed" | cut -d' ' -f1)" >> "$GITHUB_OUTPUT"
       - name: Keep the signed bundle
-        if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
           name: signed-play-bundle-${{ github.sha }}
           path: ${{ runner.temp }}/diaspora-unlocked-*.aab
-          if-no-files-found: ignore
+          if-no-files-found: error
           retention-days: 7
+
+  android-testing:
+    name: Send the signed bundle to internal testing
+    needs: android
+    if: inputs.destination == 'android-internal-testing'
+    runs-on: ubuntu-24.04
+    environment: mobile-store
+    timeout-minutes: 15
+    # Google recognises this job by its GitHub identity, so there is no key to store.
+    # It installs no packages, so no other code runs with that access.
+    permissions:
+      contents: read
+      id-token: write
+    defaults:
+      run:
+        shell: bash
+        working-directory: du-platform-frontend/mobile
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4.3.0
+        with:
+          name: signed-play-bundle-${{ github.sha }}
+          path: ${{ runner.temp }}/signed
+      - name: Get ten minutes of access to Google Play
+        id: google
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ vars.GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER }}
+          service_account: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL }}
+          token_format: access_token
+          access_token_scopes: https://www.googleapis.com/auth/androidpublisher
+          access_token_lifetime: 600s
+          create_credentials_file: false
+          export_environment_variables: false
+      - name: Release it to the internal testers
+        env:
+          GOOGLE_PLAY_ACCESS_TOKEN: ${{ steps.google.outputs.access_token }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
+          SIGNED_SHA256: ${{ needs.android.outputs.sha256 }}
+        run: |
+          code=$(jq -r .expo.android.versionCode app.json)
+          python3 scripts/upload-play-test.py "$RUNNER_TEMP/signed/diaspora-unlocked-$code.aab" --sha256 "$SIGNED_SHA256" \
+            --version-code "$code" --version-name "$(jq -r .expo.version app.json)" | tee -a "$GITHUB_STEP_SUMMARY"
 
   ios:
     name: Sign the iPhone app and send it to TestFlight
