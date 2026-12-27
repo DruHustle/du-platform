@@ -33,7 +33,7 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 def reason(error):
     try:
         message = json.loads(error.read(65536))['error']['message']
-    except (ValueError, KeyError, TypeError, OSError):
+    except Exception:
         return 'no reason given'
     return ' '.join(str(message).split())[:300]
 
@@ -56,7 +56,7 @@ def google(token):
                 raise Refused(f'Google refused the {method} request (HTTP {error.code}): {reason(error)}') from None
             raise ValueError(f'Google failed on the {method} request (HTTP {error.code}). '
                              'Check this build in Play Console before trying again.') from None
-        except (OSError, ValueError):
+        except Exception:
             raise ValueError(f'Google did not answer the {method} request. '
                              'Check this build in Play Console before trying again.') from None
 
@@ -120,7 +120,8 @@ def main():
     bundle = args.bundle.read_bytes()
     expect(hashlib.sha256(bundle).hexdigest() == args.sha256.lower(), 'This is not the bundle that was signed.')
     digest = release(google(token), bundle, args.version_code, args.version_name, os.environ.get('RELEASE_NOTES', '').strip())
-    print(f'Internal testers can now get {PACKAGE} {args.version_name}, build {args.version_code} (SHA-256 {digest}).')
+    print(f'Google accepted {PACKAGE} {args.version_name}, build {args.version_code}, for the internal testers. '
+          f'It usually reaches their phones within minutes. SHA-256 {digest}')
 
 
 if __name__ == '__main__':

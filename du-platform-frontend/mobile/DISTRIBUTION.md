@@ -2,7 +2,7 @@
 
 ## First release
 
-Neither store has a record for this app yet. Version 1.0.1 (build 2) is the first upload. The app is published from the Onesa developer accounts. Set up these items once, then use “Upload from GitHub” below or the manual platform sections.
+Both stores already have this app. To send a new version, go to [Upload from GitHub](#upload-from-github) and choose `android-internal-testing` or `ios-testflight`. The app is published from the Onesa developer accounts. The items below were needed once, to set the app up.
 
 1. **Developer accounts.** Both Onesa accounts should be registered as an organization. Google’s [Play Console requirements](https://support.google.com/googleplay/android-developer/answer/10788890) ask for an organization account for financial services, and the Care pages cover funeral cash plans. A new personal Google account also needs [a closed test with at least 12 testers for 14 days](https://support.google.com/googleplay/android-developer/answer/14151465) before public release. Organization accounts with [Apple](https://developer.apple.com/help/account/membership/program-enrollment/) and [Google](https://support.google.com/googleplay/android-developer/answer/13628312) need the legal entity’s D-U-N-S number, which can take up to 30 days to arrive.
 2. **Android upload key.** Create it on an owner-controlled computer, outside the repository, and keep a protected backup. Play creates the separate app-signing key when Play App Signing is accepted.
@@ -31,7 +31,7 @@ In this repository open **Settings → Environments**, create `mobile-store`, li
 | `ANDROID_PLAY_UPLOAD_ALIAS` | Variable | Key alias, such as `du-upload` |
 | `ANDROID_PLAY_UPLOAD_CERT_SHA256` | Variable | SHA-256 fingerprint of the upload certificate |
 | `GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL` | Variable | The Google service account that may release this app to testing |
-| `GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER` | Variable | The Google sign-in rule for this workflow: `projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>` |
+| `GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER` | Variable | The Google sign-in rule made for this app, so Onesa’s value will not work: `projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>` |
 
 | iPhone | Kind | Value |
 | --- | --- | --- |
@@ -49,7 +49,7 @@ On a Mac, `base64 -i <file> | pbcopy` copies a file in the right form.
 - **First upload of a new Android app.** Google accepts the first bundle only through Play Console. Choose `android-first-bundle`, download the signed bundle from the run within seven days and upload it to Internal testing.
 - **iPhone.** Create the app in App Store Connect first, then choose `ios-testflight`.
 
-A run stops before building when a value is missing and lists the missing names. Raise the build number in every version file before uploading again. If only the last step of an Android run failed, read its message, then use **Re-run failed jobs** to send the same signed bundle again.
+A run stops before building when a value is missing and lists the missing names. Raise the build number in every version file before uploading again. If only the last step of an Android run failed, read its message, look at Publishing overview again, then use **Re-run failed jobs** to send the same signed bundle again.
 
 ### How GitHub signs in to Google Play
 

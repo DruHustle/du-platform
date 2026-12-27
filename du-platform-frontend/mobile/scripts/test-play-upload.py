@@ -128,7 +128,7 @@ class Requests(unittest.TestCase):
                 test.seen.append((self.path, dict(self.headers), self.rfile.read(int(self.headers['Content-Length']))))
                 code, headers, body = test.answer
                 self.send_response(code)
-                for name, value in {**headers, 'Content-Length': len(body)}.items():
+                for name, value in {'Content-Length': len(body), **headers}.items():
                     self.send_header(name, str(value))
                 self.end_headers()
                 self.wfile.write(body)
@@ -170,6 +170,11 @@ class Requests(unittest.TestCase):
         with self.assertRaisesRegex(ValueError, 'Check this build in Play Console') as caught:
             self.post()
         self.assertNotIsInstance(caught.exception, module.Refused)
+
+    def test_explains_an_answer_that_breaks_off(self):
+        self.answer = 200, {'Content-Length': 400}, b'{"id"'
+        with self.assertRaisesRegex(ValueError, 'Check this build in Play Console'):
+            self.post()
 
     def test_does_not_send_the_token_to_another_address(self):
         self.answer = 302, {'Location': self.url + '/elsewhere'}, b''

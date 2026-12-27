@@ -66,6 +66,7 @@ jobs:
           GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL: ${{ vars.GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL }}
           DESTINATION: ${{ inputs.destination }}
           PLAY_CONSOLE_CHECKED: ${{ inputs.play_console_checked }}
+          RELEASE_NOTES: ${{ inputs.release_notes }}
         run: |
           names=(ANDROID_PLAY_UPLOAD_KEYSTORE_BASE64 ANDROID_PLAY_UPLOAD_STORE_PASSWORD ANDROID_PLAY_UPLOAD_KEY_PASSWORD
                  ANDROID_PLAY_UPLOAD_ALIAS ANDROID_PLAY_UPLOAD_CERT_SHA256)
@@ -75,6 +76,7 @@ jobs:
               echo "Look at Publishing overview in Play Console, then start again with the box ticked." >&2
               exit 1
             fi
+            python3 -c 'import os, sys; sys.exit("Shorten the release notes to 500 characters." if len(os.environ["RELEASE_NOTES"].strip()) > 500 else 0)'
             names+=(GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL)
           fi
           bash scripts/require-values.sh "${names[@]}"
