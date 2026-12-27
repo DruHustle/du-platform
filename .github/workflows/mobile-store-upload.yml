@@ -18,7 +18,7 @@ on:
         type: string
         required: false
       play_console_checked:
-        description: Android only. I looked at Publishing overview in Play Console and no other change is waiting to be sent
+        description: Android only. I looked at Publishing overview in Play Console and nothing else there is ready to send for review
         type: boolean
         default: false
 
@@ -71,7 +71,7 @@ jobs:
           names=(ANDROID_PLAY_UPLOAD_KEYSTORE_BASE64 ANDROID_PLAY_UPLOAD_STORE_PASSWORD ANDROID_PLAY_UPLOAD_KEY_PASSWORD
                  ANDROID_PLAY_UPLOAD_ALIAS ANDROID_PLAY_UPLOAD_CERT_SHA256)
           if [[ "$DESTINATION" == android-internal-testing ]]; then
-            # Google can send other waiting changes for review along with this release.
+            # Google can send other changes that are ready for review along with this release.
             if [[ "$PLAY_CONSOLE_CHECKED" != true ]]; then
               echo "Look at Publishing overview in Play Console, then start again with the box ticked." >&2
               exit 1

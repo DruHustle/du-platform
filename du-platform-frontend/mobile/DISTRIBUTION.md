@@ -45,7 +45,7 @@ In this repository open **Settings → Environments**, create `mobile-store`, li
 
 On a Mac, `base64 -i <file> | pbcopy` copies a file in the right form.
 
-- **Android.** Look at **Publishing overview** in Play Console first: Google can send other changes that are waiting there for review along with the release. Then choose `android-internal-testing`, write the release notes and tick the box. The run signs the bundle and releases it to the internal testers.
+- **Android.** Look at **Publishing overview** in Play Console first: Google can send other changes that are ready there for review along with the release. If **Send app for review** is greyed out, the changes listed there are locked and stay where they are. Then choose `android-internal-testing`, write the release notes and tick the box. The run signs the bundle and releases it to the internal testers.
 - **First upload of a new Android app.** Google accepts the first bundle only through Play Console. Choose `android-first-bundle`, download the signed bundle from the run within seven days and upload it to Internal testing.
 - **iPhone.** Create the app in App Store Connect first, then choose `ios-testflight`.
 
