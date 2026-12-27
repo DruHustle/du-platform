@@ -232,6 +232,23 @@ describe("Onesa public chat route", () => {
       spy.mockRestore();
     }
   });
+  it("lets the assistant answer when a message names both a product and an emergency", async () => {
+    const spy = vi.spyOn(catalogue, "catalogueReply");
+    try {
+      const reply = "Call your local emergency number now.";
+      generateOnesaReply.mockResolvedValue({ reply, truncated: false });
+      const content = "My son ate dovi peanut butter and cannot breathe";
+      const res = await chat({
+        language: "en",
+        messages: [{ role: "user", content }],
+      });
+      expect(spy).not.toHaveBeenCalled();
+      expect(generateOnesaReply.mock.calls[0][0].at(-1).content).toBe(content);
+      expect(res.json).toHaveBeenCalledWith({ reply, truncated: false });
+    } finally {
+      spy.mockRestore();
+    }
+  });
 });
 
 describe("localized fallback trip plans", () => {

@@ -67,7 +67,43 @@ const followUp =
   /\b(it|its|that|those|this one|them|sie|das|diese|zvacho|icho|yakhona|lokho)\b|^\s*(?:what about|and|und|ko|futhi)\b/i;
 const explicitProduct =
   /\b(shop|stock|products?|catalogue|catalog|mazoe|kapenta|cerevita|chevrons|sables|maheu|cascade|dovi|colcom|basket|groceries|katalog|produkte|bestand|zvigadzirwa|chitoro|imikhiqizo|isitolo)\b/i;
+// Someone may be in danger. Only the assistant has the rules for that, so naming a
+// product ("ate dovi and cannot breathe") must not lead to a product list.
+const danger = new RegExp(
+  [
+    // English
+    "(?:n['’]?t|not|unable|barely|hardly|trouble|difficulty|problems?|struggl\\w+|stopped|shortness of)\\W+(?:\\w+\\W+){0,2}breath",
+    "\\bchok(?:e|ed|es|ing)\\b(?! hazard)|unconscious|unresponsive|passed out|collapsed|\\bfaint(?:ed|ing)",
+    "poison|overdos|\\bbleeding|chest (?:pain|hurts|is tight)|pain in (?:my|his|her|their|the) chest|heart attack|\\bstroke\\b|seizure|convuls",
+    "(?:took|taken|swallowed)\\W+(?:\\w+\\W+){0,4}(?:tablets?|pills?|medicines?|medication|bleach|batter(?:y|ies))\\b",
+    "suicid|self[- ]?harm|(?:kill|hurt|harm|cut)(?:t?ing)? (?:my|him|her|them)sel(?:f|ves)|(?:end|tak)(?:e|ing)? (?:my|his|her|their) (?:own )?life",
+    "(?:want|wants|going|ready) to die\\b|(?:n['’]?t|not|no longer) want to (?:live|be alive)",
+    "anaphyla|(?:throat|tongue|face|lips) (?:is |are )?swell|swollen (?:throat|tongue|face|lips)|(?:having|had|has|have) an? (?:\\w+ )?allergic reaction",
+    "\\bdrown|electrocut|stabbed|been shot|attacked|on fire\\b|snake ?bit|bitten by|(?:medical|an|this is) emergency|emergency (?:number|services|room)",
+    // German
+    "atemnot|keine luft|(?:nicht|kaum|schwer) (?:\\S+ ){0,2}(?:atmen|atmet)|erstick|bewusstlos|ohnmächtig|zusammengebrochen",
+    "vergift|überdosis|verschluckt|\\bblutet|brustschmerz|schmerzen in der brust|herzinfarkt|schlaganfall|krampfanfall|allergische[rn]? schock",
+    "suizid|selbstmord|selbst verletz|umbringen|nicht mehr leben|leben nehmen|sterben (?:will|möchte)|(?:will|möchte) (?:\\S+ )?sterben",
+    "notarzt|notruf|notfall|krankenwagen|rettungs(?:wagen|dienst)|schlangenbiss|ertrink",
+    // Shona
+    "kufema|chepfu|zviuraya|oda kufa|buda ropa|dzipwa|fenda\\b|amburenzi|rumwa nenyoka",
+    // Ndebele
+    "phefumul|zibulal|funa ukufa|ubuthi\\b|opha igazi|qulek|ubuhlungu esifubeni|lunywe yinyoka",
+    // The word for ambulance in all four languages
+    "ambul[ae]n",
+  ].join("|"),
+  "i"
+);
+const shopping =
+  /\b(shop|stock|products?|catalogue|catalog|buy|order|prices?|katalog|produkte?|bestand|kaufen|preise?|zvigadzirwa|chitoro|kutenga|mutengo|imikhiqizo|isitolo|ukuthenga|intengo)\b/i;
+function mayBeInDanger(prompt: string, history: History) {
+  if (danger.test(prompt)) return true;
+  // "He ate dovi" can still belong to the emergency in the message before it.
+  const before = history.filter(message => message.role === "user").at(-1);
+  return !!before && danger.test(before.content) && !shopping.test(prompt);
+}
 export function asksAboutCatalogue(prompt: string, history: History = []) {
+  if (mayBeInDanger(prompt, history)) return false;
   if (
     /stock market|stock exchange|stocks and shares/i.test(prompt) &&
     !/shop|products|catalogue/i.test(prompt)

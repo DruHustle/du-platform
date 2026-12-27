@@ -286,3 +286,45 @@ it("routes product follow-ups to controlled retrieval without stealing stock-mar
   expect(asksAboutCatalogue("How is the stock market?")).toBe(false);
   expect(asksAboutCatalogue("What size is Lake Kariba?")).toBe(false);
 });
+it.each([
+  "My son ate dovi peanut butter and cannot breathe",
+  "Mazoe went down the wrong way, my baby isn’t breathing",
+  "I took all my tablets and I am scared. Is an ambulance available?",
+  "She is choking on kapenta",
+  "I don't want to live any more. What is the price of a coffin?",
+  "He is having a severe allergic reaction to the peanuts",
+  "Is there a shop open? My husband has chest pain",
+  "Mein Sohn hat Dovi gegessen und kann nicht mehr atmen",
+  "Ich will nicht mehr leben, welche Produkte gibt es?",
+  "Mwana adya dovi uye haagoni kufema",
+  "Ndinoda kuzviuraya. Chitoro chiripo?",
+  "Umntwana udle i-dovi kodwa kaphefumuli",
+  "Ngifuna ukuzibulala. Isitolo sikhona?",
+])("leaves a message about danger to the assistant: %s", prompt => {
+  expect(asksAboutCatalogue(prompt)).toBe(false);
+});
+it("keeps following an emergency until the person asks about the shop", () => {
+  const history = [
+    { role: "user", content: "My son cannot breathe!" },
+    { role: "assistant", content: "Call the local emergency number now." },
+  ];
+  expect(asksAboutCatalogue("He ate dovi", history)).toBe(false);
+  expect(asksAboutCatalogue("Is dovi in stock?", history)).toBe(true);
+  expect(
+    asksAboutCatalogue("Do you sell dovi?", [
+      ...history,
+      { role: "user", content: "He is fine now, thank you" },
+    ])
+  ).toBe(true);
+});
+it.each([
+  "Does dovi peanut butter cause allergic reactions?",
+  "Which allergens are in Mazoe?",
+  "Is this basket a choking hazard for toddlers?",
+  "Can you deliver Cerevita to Berlin before the end of my life insurance term?",
+  "Welche Produkte sind sofort verfügbar?",
+  "Mazoe iripo here muchitoro?",
+  "Kukhona yini i-maheu esitolo?",
+])("still answers a product question from the catalogue: %s", prompt => {
+  expect(asksAboutCatalogue(prompt)).toBe(true);
+});
