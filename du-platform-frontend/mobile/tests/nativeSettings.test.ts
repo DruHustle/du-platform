@@ -24,6 +24,11 @@ describe("native settings", () => {
     expect(read("android/app/proguard-rules.pro")).not.toMatch(/^-dont(optimize|obfuscate|shrink)/m);
   });
 
+  it("let Android draw the same lines of text that React Native measures", () => {
+    const theme = read("android/app/src/main/res/values/styles.xml").match(/<style name="AppTheme"[\s\S]*?<\/style>/)?.[0];
+    expect(theme).toContain('<item name="android:useBoundsForWidth" tools:targetApi="35">false</item>');
+  });
+
   it("tell Apple which personal data the app collects and that it tracks nobody", () => {
     const privacy = read("ios/DiasporaUnlocked/PrivacyInfo.xcprivacy");
     expect(all(privacy, /<key>NSPrivacyCollectedDataType<\/key>\s*<string>NSPrivacyCollectedDataType(\w+)</g)).toEqual([

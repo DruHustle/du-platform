@@ -189,6 +189,7 @@
       "./plugins/withUnsignedRelease.cjs",
       "./plugins/withOptimizedRelease.cjs",
       "./plugins/withDarkStart.cjs",
+      "./plugins/withMatchingTextLines.cjs",
       [
         "expo-build-properties",
         {
