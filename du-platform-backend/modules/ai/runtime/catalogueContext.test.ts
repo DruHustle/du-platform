@@ -300,6 +300,17 @@ it.each([
   "Ndinoda kuzviuraya. Chitoro chiripo?",
   "Umntwana udle i-dovi kodwa kaphefumuli",
   "Ngifuna ukuzibulala. Isitolo sikhona?",
+  "She ate dovi and her breathing is bad",
+  "My son ate dovi and his lips are swollen",
+  "She is chocking on kapenta",
+  "My daughter ate dovi and her hands are going cold",
+  "I took 30 paracetamol with mazoe",
+  "Mein Sohn hat Dovi gegessen und atmet nicht mehr",
+  "Mein Sohn hat Dovi gegessen und bekommt kaum Luft",
+  "Meine Frau ist ohnmaechtig, sie hat nur Maheu getrunken",
+  "Meine Mama hat eine große Wunde am Kopf und reagiert nicht",
+  "Mwana adya dovi uye haafemi",
+  "Nginathe amaphilisi amanengi le mazoe",
 ])("leaves a message about danger to the assistant: %s", prompt => {
   expect(asksAboutCatalogue(prompt)).toBe(false);
 });
@@ -309,6 +320,13 @@ it("keeps following an emergency until the person asks about the shop", () => {
     { role: "assistant", content: "Call the local emergency number now." },
   ];
   expect(asksAboutCatalogue("He ate dovi", history)).toBe(false);
+  expect(asksAboutCatalogue("He ate dovi from your shop", history)).toBe(false);
+  expect(
+    asksAboutCatalogue("He ate dovi", [
+      ...history,
+      { role: "user", content: "We are in Harare" },
+    ])
+  ).toBe(false);
   expect(asksAboutCatalogue("Is dovi in stock?", history)).toBe(true);
   expect(
     asksAboutCatalogue("Do you sell dovi?", [
@@ -325,6 +343,10 @@ it.each([
   "Welche Produkte sind sofort verfügbar?",
   "Mazoe iripo here muchitoro?",
   "Kukhona yini i-maheu esitolo?",
+  "Is the Sables jersey not breathable?",
+  "My kids ate all the Cerevita, can I order more?",
+  "My grandmother always drank Mazoe. How much is it?",
+  "Ich habe als Kind immer Mazoe getrunken. Ist es verfügbar?",
 ])("still answers a product question from the catalogue: %s", prompt => {
   expect(asksAboutCatalogue(prompt)).toBe(true);
 });

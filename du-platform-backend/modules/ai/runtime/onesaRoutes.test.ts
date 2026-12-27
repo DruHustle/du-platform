@@ -249,6 +249,43 @@ describe("Onesa public chat route", () => {
       spy.mockRestore();
     }
   });
+  it("tells the assistant that it has no product data for a message about danger", async () => {
+    const note = {
+      role: "system",
+      content: expect.stringContaining("No product data was checked"),
+    };
+    const ask = (content: string) =>
+      chat({ language: "en", messages: [{ role: "user", content }] });
+    await ask(
+      "I had an allergic reaction to peanuts last year. Does Mama Dovi contain peanuts?"
+    );
+    expect(generateOnesaReply.mock.calls[0][0]).toContainEqual(note);
+    await ask("How is Harare in May?");
+    expect(generateOnesaReply.mock.calls[1][0]).not.toContainEqual(note);
+  });
+  it.each(["busy", "unanswered"])(
+    "still says to call for help in an emergency when the assistant is %s",
+    async state => {
+      if (state === "busy")
+        generateOnesaReply.mockRejectedValue(new Error("busy"));
+      else
+        generateOnesaReply.mockResolvedValue({
+          reply: "Please try again.",
+          truncated: false,
+          unanswered: true,
+        });
+      const messages = [{ role: "user", content: "My son cannot breathe" }];
+      const res = await chat({ language: "en", messages });
+      expect(res.status).not.toHaveBeenCalled();
+      expect(res.json.mock.calls[0][0].reply).toMatch(
+        /call the local emergency number/
+      );
+      const app = await chat({ messages });
+      expect(app.json.mock.calls[0][0].reply).toMatch(
+        /emergency number[\s\S]*Notruf/
+      );
+    }
+  );
 });
 
 describe("localized fallback trip plans", () => {

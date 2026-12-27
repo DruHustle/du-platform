@@ -1,6 +1,7 @@
 import { PUBLIC_SITE_ACTIONS } from "../../../domain/publicSiteInfo";
 import {
   asksAboutCatalogue,
+  mayBeInDanger,
   catalogueReply,
   isCatalogueMiss,
 } from "./catalogueContext";
@@ -143,6 +144,7 @@ function inferSeasonFromDate(startDate: string): "dry" | "green" | "shoulder" {
 type OnesaReplyResult = {
   reply: string;
   truncated: boolean;
+  unanswered?: boolean;
 };
 
 export type OnesaRouteDeps = {
@@ -167,6 +169,15 @@ export type OnesaRouteDeps = {
 const MAX_CHAT_MESSAGE_CHARS = 4000;
 const CATALOGUE_MISS_NOTE =
   "The published Diaspora Unlocked catalogue was checked and no matching product could be confirmed. If the user is asking about a product, say so and link to [the shop](/shop/products); never state that Diaspora Unlocked stocks an item, or its price, ingredients or availability. If the question is not about a shop product, answer it normally and do not mention the catalogue.";
+const UNCHECKED_PRODUCT_NOTE =
+  "No product data was checked for this conversation. Never state a shop product's ingredients, allergens, price or availability, and never say that a product is safe for someone. If the user asks, say that the label and the shop must confirm it.";
+// Sent when someone may be in danger and no assistant can answer.
+const EMERGENCY_REPLIES = {
+  en: "I cannot answer right now. If someone is in danger, call the local emergency number or go to the nearest hospital now.",
+  de: "Ich kann gerade nicht antworten. Wenn jemand in Gefahr ist, rufen Sie jetzt den örtlichen Notruf an oder fahren Sie ins nächste Krankenhaus.",
+  sn: "Handikwanisi kupindura izvozvi. Kana pane munhu ari munjodzi, fonera nhamba yerubatsiro rwechimbichimbi yemunzvimbo yako kana kuenda kuchipatara chiri pedyo izvozvi.",
+  nd: "Angikwazi ukuphendula khathesi. Nxa kulomuntu osengozini, fonela inombolo yezimo eziphuthumayo yendawo yakho kumbe uye esibhedlela esiseduze khathesi.",
+};
 
 type RouteRegistrationOptions = {
   prefix?: string;
@@ -430,6 +441,7 @@ export function registerOnesaAIRoutes(
 
   app.post(chatPath, async (req: express.Request, res: express.Response) => {
     let catalogueMiss: string | null = null;
+    let inDanger = false;
     const sendCatalogueReply = (reply: string) =>
       res.json({ reply, truncated: false, source: "published_catalogue" });
     try {
@@ -458,6 +470,7 @@ export function registerOnesaAIRoutes(
           .json({ message: "The conversation must end with a user message." });
       }
 
+      inDanger = mayBeInDanger(messages.at(-1)!.content, messages.slice(0, -1));
       if (asksAboutCatalogue(messages.at(-1)!.content, messages.slice(0, -1))) {
         const language = deps.normalizeOnesaLanguage(requestedLanguage);
         const reply = await catalogueReply(
@@ -483,6 +496,9 @@ export function registerOnesaAIRoutes(
           ...(catalogueMiss
             ? [{ role: "system" as const, content: CATALOGUE_MISS_NOTE }]
             : []),
+          ...(inDanger
+            ? [{ role: "system" as const, content: UNCHECKED_PRODUCT_NOTE }]
+            : []),
           ...messages,
         ],
         requestedLanguage
@@ -492,7 +508,8 @@ export function registerOnesaAIRoutes(
           .status(502)
           .json({ message: "Onesa model returned an empty response." });
       }
-      if (result.truncated) throw new IncompleteOnesaReplyError();
+      if (result.truncated || (inDanger && result.unanswered))
+        throw new IncompleteOnesaReplyError();
       const guardLanguage = deps.normalizeOnesaLanguage(
         requestedLanguage ?? ""
       );
@@ -508,6 +525,15 @@ export function registerOnesaAIRoutes(
     } catch (error: any) {
       // The catalogue answer is still useful when no assistant is available.
       if (catalogueMiss) return sendCatalogueReply(catalogueMiss);
+      // An error message must not be the only answer to an emergency. The phone app
+      // sends no language, so it gets the sentence in all four.
+      if (inDanger)
+        return res.json({
+          reply: req.body?.language
+            ? EMERGENCY_REPLIES[deps.normalizeOnesaLanguage(req.body.language)]
+            : Object.values(EMERGENCY_REPLIES).join("\n\n"),
+          truncated: false,
+        });
       if (error instanceof IncompleteOnesaReplyError) {
         return res
           .status(503)

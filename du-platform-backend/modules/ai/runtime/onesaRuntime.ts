@@ -98,6 +98,8 @@ type ChatMessage = {
 type OnesaReplyResult = {
   reply: string;
   truncated: boolean;
+  /** No provider gave a usable answer, so the reply only asks to try again. */
+  unanswered?: boolean;
   finishReason?: string;
 };
 
@@ -1180,7 +1182,7 @@ async function generateOnesaReply(
     }
 
     if (lowQualityReply) {
-      return { reply: safeFallbackReply, truncated: false };
+      return { reply: safeFallbackReply, truncated: false, unanswered: true };
     }
     if (lastError) throw lastError;
     throw new Error(
@@ -1353,7 +1355,7 @@ async function generateOnesaReply(
     try {
       return await runOllamaFallback();
     } catch {
-      return { reply: safeFallbackReply, truncated: false };
+      return { reply: safeFallbackReply, truncated: false, unanswered: true };
     }
   }
   return await runOllamaFallback();
