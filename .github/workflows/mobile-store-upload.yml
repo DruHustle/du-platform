@@ -101,6 +101,8 @@ jobs:
           echo "BUNDLETOOL_JAR=$tool" >> "$GITHUB_ENV"
       - name: Build the bundle
         run: bash android/gradlew -p android --no-daemon :app:bundleRelease
+      - name: Check the native libraries, R8 mapping and permissions in the bundle
+        run: python3 scripts/check-play-bundle.py android/app/build/outputs/bundle/release/app-release.aab
       - name: Sign the bundle
         id: sign
         env:
