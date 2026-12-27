@@ -1685,6 +1685,26 @@
     "error_incomplete": "Onesa couldn't finish this answer. Please try again or ask for a shorter answer.",
     "checking_text": "Checking…"
   },
+  "ai_sharing": {
+    "chat": {
+      "title": "Sharing this chat",
+      "text": "When you send a message, we share it and the recent messages in this chat with Google Gemini, so that Onesa can reply. If Gemini is not available, we share them with Groq or Cerebras instead.\nNothing is sent until you allow it.",
+      "hint": "Allow sharing first. Then you can send your message."
+    },
+    "planner": {
+      "title": "Sharing your trip details",
+      "text": "When you generate a trip plan, we share your trip details with Google Gemini, so that Onesa can write the plan. These are your cities, airports, dates, budget, number of travellers and interests. If Gemini is not available, we share them with Groq or Cerebras instead.\nNothing is sent until you allow it.",
+      "hint": "Allow sharing first. Then you can generate your trip plan."
+    },
+    "voice": {
+      "title": "Sharing your voice",
+      "text": "When you talk to Onesa, we send the recording to Groq, which turns it into text.\nGoogle Gemini gets that text and the name of the place you chose, so that Onesa can reply. If Gemini is not available, Groq or Cerebras gets them instead.\nElevenLabs or Google Gemini turns the reply into speech.\nIf this does not work, your browser’s own speech service may listen to you or read the reply aloud.\nIf you use your location to find a place, we share the name of that place, but not your exact position.\nUntil you allow it, your microphone stays off, and we do not share what you say or where you are.",
+      "hint": "Allow sharing first. Then Onesa can tell you more about this place."
+    },
+    "on": "Sharing with the AI companies is on.",
+    "allow": "Allow sharing",
+    "stop": "Stop sharing"
+  },
   "logout": "Logout",
   "legal": {
     "terms": {
@@ -2064,7 +2084,7 @@
     "complaints": "For complaints, cancellation or privacy requests, email info@diasporaunlocked.com with your reference. Do not email payment-card details.",
     "privacy_flows": "Order requests store contact and address details, product/price snapshots, quotes, status history and email delivery records in the MySQL database hosted by Aiven. The API runs on Render and the frontend on Vercel. Resend processes transactional and confirmed newsletter emails. Order communications do not subscribe you to newsletters.",
     "privacy_ai": "Onesa sends the conversation and selected trip preferences to configured AI providers: Google Gemini, with Groq and Cerebras fallback targets. Do not submit sensitive or payment information. AR camera processing is local; camera frames are not uploaded by the AR feature. Provider contracts, retention and international-transfer arrangements require operator review before commercial launch.",
-    "privacy_controls": "Essential storage supports preferences, the basket and private tab-scoped receipts. Optional Vercel telemetry and anonymous funnel events run only with analytics consent. Revoke consent through Cookie settings. Names, email addresses, delivery details, access grants and chat contents are excluded from funnel events.",
+    "privacy_controls": "Essential storage supports preferences, the basket, private tab-scoped receipts and your tab-scoped choice about sharing with AI companies. Optional Vercel telemetry and anonymous funnel events run only with analytics consent. Revoke consent through Cookie settings. Names, email addresses, delivery details, access grants and chat contents are excluded from funnel events.",
     "privacy_retention": "Draft retention schedule: the operator must specify order/account retention, legal retention requirements, processor agreements and deletion procedures. Newsletter records include confirmation and opt-out status and delivery records; unsubscribe links stop future campaigns. Contact the operator for access, correction or deletion requests.",
     "research_status": "Research status: source review pending",
     "research_next": "Use primary sources and contact the promoter independently. Confirm identity, permissions, scope and current terms. Profiles are information, not investment offers or endorsements.",

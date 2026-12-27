@@ -34,6 +34,7 @@ try {
 
   const textarea = page.locator('section.fixed textarea').first();
   await textarea.fill('Give me one Zimbabwe travel tip in one sentence.');
+  await page.getByRole('button', { name: 'Allow sharing', exact: true }).click();
   await page.getByRole('button', { name: /send/i }).last().click();
   await page.waitForTimeout(3000);
 
@@ -68,6 +69,7 @@ try {
   await startDate.fill('2026-07-10');
   await endDate.fill('2026-07-18');
 
+  await page.getByRole('button', { name: 'Allow sharing', exact: true }).click();
   await page.getByRole('button', { name: /generate trip plan/i }).click();
   const successIndicator = page.getByText(/estimated total/i).first();
   const errorIndicator = page.getByText(/unable to generate your trip plan right now/i).first();
@@ -115,6 +117,7 @@ try {
   const arConversation = page.getByRole('button', { name: /conversation:\s*off/i }).first();
   await arConversation.waitFor({ timeout: 15000 });
   await arConversation.click();
+  await page.getByRole('button', { name: 'Allow sharing', exact: true }).click();
   await page.getByRole('button', { name: /conversation:\s*on/i }).first().waitFor({ timeout: 10000 });
   pass('ar_conversation_toggle_on');
 } catch (err) {

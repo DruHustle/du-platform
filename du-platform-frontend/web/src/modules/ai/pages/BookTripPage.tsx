@@ -7,6 +7,12 @@ import Layout from "@/components/Layout";
 import { Button } from "@/components/ui/button";
 import { Badge } from "@/components/ui/badge";
 import { requestOnesaTripPlan } from "@/modules/ai/lib/aiApi";
+import AiSharingNotice from "@/modules/ai/components/AiSharingNotice";
+import {
+  aiSharingSignal,
+  isAiSharingAllowed,
+  useAiSharing,
+} from "@/modules/ai/lib/aiSharing";
 import { useTranslation } from "react-i18next";
 import {
   Calendar,
@@ -298,6 +304,14 @@ export default function BookTripPage() {
     i18n.language,
     i18n.resolvedLanguage,
   ]);
+  const sharingNoticeRef = useRef<HTMLDivElement | null>(null);
+  const { allowed: sharingAllowed } = useAiSharing("planner");
+  useEffect(() => {
+    if (sharingAllowed) return;
+    planRequest.current?.abort();
+    planRequest.current = null;
+    setLoading(false);
+  }, [sharingAllowed]);
   const adultCount = Number(adultPassengers) || 0;
   const infantCount = Number(infantPassengers) || 0;
   const selectedDeparture =
@@ -376,8 +390,13 @@ export default function BookTripPage() {
 
   const handleSubmit = async (event: FormEvent) => {
     event.preventDefault();
+    if (!isAiSharingAllowed("planner")) {
+      sharingNoticeRef.current?.focus();
+      return;
+    }
     if (planRequest.current && !planRequest.current.signal.aborted) return;
     const request = new AbortController();
+    const signal = aiSharingSignal("planner", request.signal);
     planRequest.current = request;
     setLoading(true);
     setError("");
@@ -421,9 +440,9 @@ export default function BookTripPage() {
           interests,
           language: i18n.resolvedLanguage ?? i18n.language ?? "en",
         },
-        { timeout: 240000, signal: request.signal }
+        { timeout: 240000, signal }
       );
-      if (request.signal.aborted) return;
+      if (signal.aborted) return;
       const plan = validateTripPlan(data?.plan, {
         language: i18n.resolvedLanguage ?? "en",
         departureAirport: `${selectedDeparture.airport} (${selectedDeparture.iata})`,
@@ -447,11 +466,11 @@ export default function BookTripPage() {
       setResult(plan);
       setSource(data?.source === "ai" ? "ai" : "fallback");
     } catch {
-      if (request.signal.aborted) return;
+      if (signal.aborted) return;
       setResult(null);
       setError(t("pilot.trip_unavailable", { defaultValue: "The trip planner is unavailable. Your details are still here; please try again." }));
     } finally {
-      if (!request.signal.aborted) setLoading(false);
+      if (!signal.aborted) setLoading(false);
       if (planRequest.current === request) planRequest.current = null;
     }
   };
@@ -865,10 +884,27 @@ export default function BookTripPage() {
                 </p>
               ) : null}
 
-              <div className="md:col-span-2 flex justify-end">
+              <AiSharingNotice
+                kind="planner"
+                ref={sharingNoticeRef}
+                className="md:col-span-2"
+              />
+
+              <div className="md:col-span-2 flex flex-wrap items-center justify-end gap-3">
+                {sharingAllowed ? null : (
+                  <p
+                    id="planner-sharing-hint"
+                    className="flex-1 basis-56 text-sm text-white/70"
+                  >
+                    {t("ai_sharing.planner.hint")}
+                  </p>
+                )}
                 <Button
                   type="submit"
-                  disabled={loading}
+                  aria-describedby={
+                    sharingAllowed ? undefined : "planner-sharing-hint"
+                  }
+                  disabled={!sharingAllowed || loading}
                   className="bg-zim-gold text-zim-black hover:bg-white font-black uppercase tracking-widest text-[10px] rounded-full px-6"
                 >
                   <Sparkles className="h-4 w-4 mr-2" />

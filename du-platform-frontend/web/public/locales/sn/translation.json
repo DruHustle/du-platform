@@ -1685,6 +1685,26 @@
     "error_incomplete": "Onesa haana kukwanisa kupedzisa mhinduro iyi. Edza zvakare kana kukumbira mhinduro pfupi.",
     "checking_text": "Zviri kuongororwa…"
   },
+  "ai_sharing": {
+    "chat": {
+      "title": "Kutumirwa kwehurukuro iyi",
+      "text": "Kana ukatumira meseji, tinoitumira kuGoogle Gemini pamwe chete nemameseji achangopfuura muhurukuro iyi, kuti Onesa akwanise kupindura. Kana Gemini isingashande, tinoatumira kuGroq kana Cerebras.\nHapana chinotumirwa usati wabvumira.",
+      "hint": "Tanga wabvumira kutumirwa kwemashoko. Wobva watumira meseji yako."
+    },
+    "planner": {
+      "title": "Kutumirwa kwemashoko erwendo rwako",
+      "text": "Kana ukagadzira hurongwa hwerwendo, tinotumira mashoko erwendo rwako kuGoogle Gemini, kuti Onesa akwanise kunyora hurongwa. Mashoko aya maguta, nhandare, mazuva, bhajeti, huwandu hwevafambi nezvaunofarira. Kana Gemini isingashande, tinoatumira kuGroq kana Cerebras.\nHapana chinotumirwa usati wabvumira.",
+      "hint": "Tanga wabvumira kutumirwa kwemashoko. Wobva wagadzira hurongwa hwerwendo."
+    },
+    "voice": {
+      "title": "Kutumirwa kwezwi rako",
+      "text": "Kana ukataura naOnesa, tinotumira izwi rako rakarekodhwa kuGroq, inorishandura kuita chinyorwa.\nGoogle Gemini inopiwa chinyorwa ichi nezita renzvimbo yawasarudza, kuti Onesa akwanise kupindura. Kana Gemini isingashande, tinozvitumira kuGroq kana Cerebras.\nElevenLabs kana Google Gemini inoshandura mhinduro kuita izwi.\nKana izvi zvikasashanda, basa rezwi rebrowser yako rinogona kukuteerera kana kuverenga mhinduro.\nKana ukashandisa pauri kuti utsvage nzvimbo, tinotumira zita renzvimbo iyoyo, asi kwete pauri chaipo.\nUsati wabvumira, maikorofoni yako inoramba yakadzimwa. Hatitumiri zvaunotaura kana pauri.",
+      "hint": "Tanga wabvumira kutumirwa kwemashoko. Onesa anobva akuudza zvakawanda nezvenzvimbo iyi."
+    },
+    "on": "Kutumirwa kwemashoko kumakambani eAI kwabatidzwa.",
+    "allow": "Bvumira kutumira",
+    "stop": "Misa kutumira"
+  },
   "logout": "Budai",
   "legal": {
     "terms": {
@@ -2064,7 +2084,7 @@
     "complaints": "Zvichemo, kukanzura kana kuvanzika: info@diasporaunlocked.com nenhamba yechikumbiro. Usatumira mashoko ekadhi rekubhadhara.",
     "privacy_flows": "Zvikumbiro zvinochengeta zita, email, kero, zvigadzirwa nemitengo panguva yechikumbiro, mitengo yekupedzisira, nhoroondo nekutumirwa kweemail muMySQL iri paAiven. API iri paRender uye peji riri paVercel. Resend inotumira email dzeodha netsamba dzakasimbiswa. Kukumbira odha hakukunyoresi kutsamba dzenhau.",
     "privacy_ai": "Onesa inotumira hurukuro nezvaunoda murwendo kuGoogle Gemini; Groq neCerebras dzinogona kushandiswa kana zvichidiwa. Usaisa mashoko akavanzika kana ekubhadhara. Mifananidzo yekamera yeAR inogadziriswa pamudziyo; haitumirwi neAR. Muridzi anofanira kuongorora zvibvumirano, kuchengetwa nekuendeswa kwemashoko kune dzimwe nyika kutengesa kusati kwatanga.",
-    "privacy_controls": "Kuchengetwa kunodiwa kunobatsira sarudzo, bhasikiti nereceipt yakavanzika mutab. Ongororo yeVercel nezviitiko zvisina mazita zvinoda mvumo. Bvisa mvumo muCookie settings. Mazita, email, kero, token nehurukuro hazviendeswi muzviitiko zvekuongorora.",
+    "privacy_controls": "Kuchengetwa kunodiwa kunobatsira sarudzo, bhasikiti, receipt yakavanzika nesarudzo yako yekutumira mashoko kumakambani eAI mutab. Ongororo yeVercel nezviitiko zvisina mazita zvinoda mvumo. Bvisa mvumo muCookie settings. Mazita, email, kero, token nehurukuro hazviendeswi muzviitiko zvekuongorora.",
     "privacy_retention": "Gwaro rekutanga: muridzi anofanira kusarudza nguva yekuchengeta maodha nemaakaundi, zvinodiwa nemutemo, zvibvumirano nevanochengeta data nekudzima. Tsamba dzinochengeta kusimbisa, kubuda nenhoroondo yekutumira. Link yekubuda inomisa dzimwe tsamba. Bata muridzi kuti uone, ugadzirise kana kudzima mashoko.",
     "research_status": "Mamiriro etsvakurudzo: kuongorora manyuko kwakamirira",
     "research_next": "Shandisa manyuko ekutanga uye bata muridzi weprojekiti wakazvimirira. Simbisa munhu, mvumo, basa nezvibvumirano zvazvino. Mashoko aya haasi chikumbiro chekudyara kana kutsigirwa.",

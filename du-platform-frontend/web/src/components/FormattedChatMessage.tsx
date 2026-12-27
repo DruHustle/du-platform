@@ -8,113 +8,144 @@ interface FormattedChatMessageProps {
   className?: string;
 }
 
-function renderInlineBold(text: string, keyPrefix: string): ReactNode[] {
+type Block =
+  | { type: "heading"; text: string }
+  | { type: "paragraph" | "bullets"; lines: string[] }
+  | { type: "numbers"; lines: string[]; numbers: number[] };
+
+// A site link, then bold (**, *** or __), then single-star emphasis.
+const inlinePattern =
+  /\[([^\]\n]+)\]\((\/[^\s)]+)\)|(\*\*\*?|__)(?!\s|\*|__)(\S|\S.*?\S)\3(?!\*)|\*((?:\*\*[^*]+\*\*|[^*])+)\*/g;
+const letterOrDigit = new RegExp("[\\p{L}\\p{N}]", "u");
+
+// Stars and underscores inside a word or a sum, such as 5*3*2, are ordinary text.
+function isOrdinaryText(text: string, match: RegExpExecArray): boolean {
+  const before = letterOrDigit.test(text[match.index - 1] ?? "");
+  const after = letterOrDigit.test(text[match.index + match[0].length] ?? "");
+  if (match[3]?.startsWith("**")) return before && after;
+  return before || after || (match[5] ?? "").trim() !== (match[5] ?? "");
+}
+
+function renderInline(text: string): ReactNode[] {
   const nodes: ReactNode[] = [];
-  const pattern = /\*\*(.+?)\*\*|\[([^\]\n]+)\]\((\/[^\s)]+)\)/g;
+  const pattern = new RegExp(inlinePattern);
   let lastIndex = 0;
-  let boldIndex = 0;
   let match: RegExpExecArray | null;
 
   while ((match = pattern.exec(text)) !== null) {
-    if (match.index > lastIndex) {
-      nodes.push(text.slice(lastIndex, match.index));
+    const isLink = match[1] !== undefined;
+    if (!isLink && isOrdinaryText(text, match)) {
+      pattern.lastIndex = match.index + (match[3]?.length ?? 1);
+      continue;
     }
-    if (match[2] && allowedOnesaHref(match[3]))
+    nodes.push(text.slice(lastIndex, match.index));
+    const href = isLink ? allowedOnesaHref(match[2]) : null;
+    if (href)
       nodes.push(
         <Link
-          key={`${keyPrefix}-link-${boldIndex++}`}
-          href={allowedOnesaHref(match[3])!}
+          href={href}
           className="underline text-zim-gold underline-offset-4"
         >
-          {match[2]}
+          {renderInline(match[1])}
         </Link>
       );
-    else if (match[2]) nodes.push(match[0]);
-    else
+    else if (isLink) nodes.push(match[0]);
+    else if (match[3])
       nodes.push(
-        <strong
-          key={`${keyPrefix}-bold-${boldIndex++}`}
-          className="font-semibold"
-        >
-          {match[1]}
-        </strong>
+        <strong className="font-semibold">{renderInline(match[4])}</strong>
       );
-    lastIndex = match.index + match[0].length;
+    else nodes.push(...renderInline(match[5]));
+    lastIndex = pattern.lastIndex;
   }
 
-  if (lastIndex < text.length) {
-    nodes.push(text.slice(lastIndex));
-  }
+  nodes.push(text.slice(lastIndex));
+  return nodes.map((node, index) => <Fragment key={index}>{node}</Fragment>);
+}
 
-  return nodes.length > 0 ? nodes : [text];
+function parseBlocks(content: string): Block[] {
+  const blocks: Block[] = [];
+  let afterGap = true;
+
+  for (const rawLine of content.split(/\r?\n/)) {
+    const line = rawLine.trim();
+    // Blank lines and divider lines only separate paragraphs.
+    if (!line || /^-{3,}$/.test(line)) {
+      afterGap = true;
+      continue;
+    }
+    const last = blocks.at(-1);
+    const heading = line.match(/^#{1,6}\s+(.+?)(?:\s+#+)?$/);
+    const bullet = line.match(/^(?:[-*+]\s+|•\s*)(.+)$/);
+    const numbered = line.match(/^(\d{1,3})[.)]\s+(.+)$/);
+    if (heading) blocks.push({ type: "heading", text: heading[1] });
+    else if (bullet) {
+      if (last?.type === "bullets") last.lines.push(bullet[1]);
+      else blocks.push({ type: "bullets", lines: [bullet[1]] });
+    } else if (numbered) {
+      const number = Number(numbered[1]);
+      if (last?.type === "numbers") {
+        last.lines.push(numbered[2]);
+        last.numbers.push(number);
+      } else
+        blocks.push({
+          type: "numbers",
+          lines: [numbered[2]],
+          numbers: [number],
+        });
+    } else if (last?.type === "paragraph" && !afterGap) last.lines.push(line);
+    else blocks.push({ type: "paragraph", lines: [line] });
+    afterGap = false;
+  }
+  return blocks;
 }
 
 export default function FormattedChatMessage({
   content,
   className,
 }: FormattedChatMessageProps) {
-  const normalized = content.replace(/\r\n/g, "\n").trim();
-  if (!normalized) return null;
-
-  const blocks = normalized
-    .split(/\n{2,}/)
-    .filter(block => block.trim().length > 0);
+  const blocks = parseBlocks(content);
+  if (blocks.length === 0) return null;
 
   return (
     <div className={cn("space-y-3 break-words", className)}>
       {blocks.map((block, blockIndex) => {
-        const lines = block
-          .split("\n")
-          .map(line => line.trim())
-          .filter(Boolean);
-        const isOrderedList =
-          lines.length > 0 && lines.every(line => /^\d+[.)]\s+/.test(line));
-        const isUnorderedList =
-          lines.length > 0 && lines.every(line => /^[-*]\s+/.test(line));
-
-        if (isOrderedList) {
+        if (block.type === "heading") {
           return (
-            <ol
-              key={`ordered-${blockIndex}`}
-              className="list-decimal pl-5 space-y-1"
-            >
-              {lines.map((line, lineIndex) => (
-                <li key={`ordered-${blockIndex}-${lineIndex}`}>
-                  {renderInlineBold(
-                    line.replace(/^\d+[.)]\s+/, ""),
-                    `ordered-${blockIndex}-${lineIndex}`
-                  )}
+            <p key={blockIndex} className="font-semibold leading-relaxed">
+              {renderInline(block.text)}
+            </p>
+          );
+        }
+
+        if (block.type === "numbers") {
+          return (
+            <ol key={blockIndex} className="list-decimal pl-5 space-y-1">
+              {block.lines.map((line, lineIndex) => (
+                // Keep the written number when other lines interrupt the list.
+                <li key={lineIndex} value={block.numbers[lineIndex]}>
+                  {renderInline(line)}
                 </li>
               ))}
             </ol>
           );
         }
 
-        if (isUnorderedList) {
+        if (block.type === "bullets") {
           return (
-            <ul
-              key={`unordered-${blockIndex}`}
-              className="list-disc pl-5 space-y-1"
-            >
-              {lines.map((line, lineIndex) => (
-                <li key={`unordered-${blockIndex}-${lineIndex}`}>
-                  {renderInlineBold(
-                    line.replace(/^[-*]\s+/, ""),
-                    `unordered-${blockIndex}-${lineIndex}`
-                  )}
-                </li>
+            <ul key={blockIndex} className="list-disc pl-5 space-y-1">
+              {block.lines.map((line, lineIndex) => (
+                <li key={lineIndex}>{renderInline(line)}</li>
               ))}
             </ul>
           );
         }
 
-        const paragraphLines = block.split("\n");
         return (
-          <p key={`paragraph-${blockIndex}`} className="leading-relaxed">
-            {paragraphLines.map((line, lineIndex) => (
-              <Fragment key={`paragraph-${blockIndex}-${lineIndex}`}>
-                {renderInlineBold(line, `paragraph-${blockIndex}-${lineIndex}`)}
-                {lineIndex < paragraphLines.length - 1 ? <br /> : null}
+          <p key={blockIndex} className="leading-relaxed">
+            {block.lines.map((line, lineIndex) => (
+              <Fragment key={lineIndex}>
+                {lineIndex > 0 ? <br /> : null}
+                {renderInline(line)}
               </Fragment>
             ))}
           </p>

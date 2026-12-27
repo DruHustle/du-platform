@@ -9,6 +9,12 @@ import {
   OnesaChatMessage,
   sendOnesaChatMessage,
 } from "@/modules/ai/lib/aiApi";
+import AiSharingNotice from "@/modules/ai/components/AiSharingNotice";
+import {
+  aiSharingSignal,
+  isAiSharingAllowed,
+  useAiSharing,
+} from "@/modules/ai/lib/aiSharing";
 import { ArrowLeft, Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearch } from "wouter";
@@ -46,8 +52,9 @@ export default function ChatPage() {
       openConversation ?? [{ role: "assistant", content: welcomeMessage }]
   );
   useEffect(() => {
-    if (messages.some(message => message.role === "user"))
-      openConversation = messages;
+    openConversation = messages.some(message => message.role === "user")
+      ? messages
+      : null;
   }, [messages]);
   const example = new URLSearchParams(useSearch()).get("example");
   const exampleKey = example && ["farming", "stock", "jobs", "skills"].includes(example) ? example : null;
@@ -65,6 +72,8 @@ export default function ChatPage() {
   const [isOnline, setIsOnline] = useState<boolean | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const requestInFlightRef = useRef(false);
+  const sharingNoticeRef = useRef<HTMLDivElement | null>(null);
+  const { allowed: sharingAllowed } = useAiSharing("chat");
   const healthCheckVersionRef = useRef(0);
   const hasChatStarted = messages.some(message => message.role === "user");
 
@@ -117,11 +126,13 @@ export default function ChatPage() {
   }, [checkHealth]);
 
   useEffect(() => {
+    // Let a new visitor read the sharing notice from the top of the page.
+    if (!hasChatStarted && !isAiSharingAllowed("chat")) return;
     const frameId = window.requestAnimationFrame(() => {
       scrollMessagesToBottom(messages.length <= 1 ? "auto" : "smooth");
     });
     return () => window.cancelAnimationFrame(frameId);
-  }, [messages, loading, scrollMessagesToBottom]);
+  }, [messages, loading, hasChatStarted, scrollMessagesToBottom]);
 
   const sendMessage = async () => {
     const trimmed = input.trim();
@@ -131,6 +142,11 @@ export default function ChatPage() {
       (retryAfterSecondsRemaining ?? 0) > 0
     )
       return;
+    if (!isAiSharingAllowed("chat")) {
+      sharingNoticeRef.current?.focus();
+      return;
+    }
+    const sharing = aiSharingSignal("chat");
     requestInFlightRef.current = true;
 
     const nextMessages: OnesaChatMessage[] = [
@@ -147,6 +163,7 @@ export default function ChatPage() {
       const { data } = await sendOnesaChatMessage({
         messages: nextMessages,
         language: i18n.resolvedLanguage ?? i18n.language ?? "en",
+        sharing: "chat",
       });
       const reply = String(data?.reply ?? "").trim();
       if (!reply) throw new Error("Empty model response.");
@@ -158,6 +175,10 @@ export default function ChatPage() {
       setIsOnline(true);
       setStatus("");
     } catch (err: any) {
+      setMessages(nextMessages.slice(0, -1));
+      setInput(current => current || trimmed);
+      // The visitor stopped sharing. That is not an error.
+      if (sharing.aborted) return;
       const status = Number(err?.response?.status ?? 0);
       const retryAfterMs = Number(err?.response?.data?.retryAfterMs ?? 0);
       const retryAfterSeconds =
@@ -189,8 +210,6 @@ export default function ChatPage() {
         incompleteMessage ??
         genericContactError;
       setError(message);
-      setMessages(nextMessages.slice(0, -1));
-      setInput(current => current || trimmed);
       if (!isRateLimited) {
         void checkHealth();
       }
@@ -283,15 +302,15 @@ export default function ChatPage() {
                 </p>
               ) : null}
 
-              <div
-                role="log"
-                aria-label={t("onesa.title")}
-                aria-live="polite"
-                aria-relevant="additions"
-                aria-busy={loading}
-                className="flex-1 overflow-y-auto px-4 py-4 min-h-0"
-              >
-                <div className="space-y-4">
+              <div className="flex-1 overflow-y-auto px-4 py-4 min-h-0">
+                <div
+                  role="log"
+                  aria-label={t("onesa.title")}
+                  aria-live="polite"
+                  aria-relevant="additions"
+                  aria-busy={loading}
+                  className="space-y-4"
+                >
                   {messages.map((message, index) => (
                     <div
                       key={`${message.role}-${index}`}
@@ -322,8 +341,13 @@ export default function ChatPage() {
                       </div>
                     </div>
                   ))}
-                  <div ref={messagesEndRef} />
                 </div>
+                <AiSharingNotice
+                  kind="chat"
+                  ref={sharingNoticeRef}
+                  className="mt-4"
+                />
+                <div ref={messagesEndRef} />
               </div>
 
               <form
@@ -334,6 +358,9 @@ export default function ChatPage() {
                   aria-label={t("onesa.message_label", {
                     defaultValue: "Message to Onesa",
                   })}
+                  aria-describedby={
+                    sharingAllowed ? undefined : "chat-sharing-hint"
+                  }
                   value={input}
                   onChange={e => setInput(e.target.value)}
                   onKeyDown={handleInputKeyDown}
@@ -349,10 +376,22 @@ export default function ChatPage() {
                       : ""}
                   </p>
                 ) : null}
-                <div className="flex justify-end">
+                <div className="flex items-center justify-end gap-3">
+                  {sharingAllowed ? null : (
+                    <p
+                      id="chat-sharing-hint"
+                      className="flex-1 text-xs leading-relaxed text-white/70"
+                    >
+                      {t("ai_sharing.chat.hint")}
+                    </p>
+                  )}
                   <Button
                     type="submit"
+                    aria-describedby={
+                      sharingAllowed ? undefined : "chat-sharing-hint"
+                    }
                     disabled={
+                      !sharingAllowed ||
                       loading ||
                       !input.trim() ||
                       (retryAfterSecondsRemaining ?? 0) > 0

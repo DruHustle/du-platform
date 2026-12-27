@@ -1,5 +1,6 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { api } from "@/lib/api";
+import { allowAiSharing, withdrawAiSharing } from "./aiSharing";
 import {
   checkOnesaHealth,
   invalidateOfflineOnesaHealth,
@@ -14,11 +15,15 @@ const get = vi.mocked(api.get);
 const input = {
   messages: [{ role: "user" as const, content: "Hello" }],
   language: "en",
+  sharing: "chat" as const,
 };
 
 beforeEach(() => {
   vi.resetAllMocks();
   clearOnesaHealthCache();
+  allowAiSharing("chat");
+  allowAiSharing("planner");
+  withdrawAiSharing("voice");
 });
 
 describe("Onesa chat requests", () => {
@@ -32,6 +37,7 @@ describe("Onesa chat requests", () => {
         ...input.messages,
       ],
       language: "en",
+      sharing: "guide-text",
     });
     expect(post).toHaveBeenCalledWith(
       "/ai/chat",
@@ -54,7 +60,7 @@ describe("Onesa chat requests", () => {
       content: String(index),
     }));
     post.mockResolvedValueOnce({ data: { reply: "Next answer" } });
-    await sendOnesaChatMessage({ messages, language: "en" });
+    await sendOnesaChatMessage({ ...input, messages });
     expect(post.mock.calls[0][1]).toMatchObject({ messages: messages.slice(-20) });
     expect(messages).toHaveLength(29);
   });
@@ -72,9 +78,36 @@ describe("Onesa chat requests", () => {
       ...input,
       signal: controller.signal,
     });
-    expect(post.mock.calls[0][2]?.signal).toBe(controller.signal);
+    const signal = post.mock.calls[0][2]?.signal;
+    expect(signal?.aborted).toBe(false);
     controller.abort();
+    expect(signal?.aborted).toBe(true);
     finish({ data: { reply: "Stale guidance" } });
+    await expect(pending).rejects.toMatchObject({ name: "AbortError" });
+  });
+
+  it("sends nothing without permission, whatever else is allowed", async () => {
+    for (const sharing of ["chat", "voice"] as const) {
+      withdrawAiSharing(sharing);
+      await expect(sendOnesaChatMessage({ ...input, sharing })).rejects.toThrow(
+        "has not allowed sharing"
+      );
+    }
+    expect(post).not.toHaveBeenCalled();
+  });
+
+  it("cancels the request and hides a late reply when sharing is withdrawn", async () => {
+    let finish!: (response: unknown) => void;
+    post.mockImplementationOnce(
+      () =>
+        new Promise(resolve => {
+          finish = resolve;
+        })
+    );
+    const pending = sendOnesaChatMessage(input);
+    withdrawAiSharing("chat");
+    expect(post.mock.calls[0][2]?.signal?.aborted).toBe(true);
+    finish({ data: { reply: "Late answer" } });
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });
   });
 
@@ -172,8 +205,23 @@ describe("trip request cancellation", () => {
     expect(post).toHaveBeenCalledWith(
       "/ai/trip-plan",
       { days: 3 },
-      { signal: request.signal, timeout: 240000 }
+      { signal: expect.any(AbortSignal), timeout: 240000 }
     );
+    const signal = post.mock.calls[0][2]?.signal;
+    expect(signal?.aborted).toBe(false);
+    request.abort();
+    expect(signal?.aborted).toBe(true);
+  });
+
+  it("needs the planner's own permission and stops when it is withdrawn", async () => {
+    post.mockResolvedValueOnce({ data: { plan: {} } });
+    await requestOnesaTripPlan({ days: 3 });
+    withdrawAiSharing("planner");
+    expect(post.mock.calls[0][2]?.signal?.aborted).toBe(true);
+    await expect(requestOnesaTripPlan({ days: 3 })).rejects.toThrow(
+      "has not allowed sharing"
+    );
+    expect(post).toHaveBeenCalledTimes(1);
   });
 });
 

@@ -132,6 +132,50 @@ try {
       );
       assert(await send.isDisabled(), "Empty messages must not be sent");
 
+      const allowSharing = scope.getByRole("button", {
+        name: "Allow sharing",
+        exact: true,
+      });
+      const stopSharing = scope.getByRole("button", {
+        name: "Stop sharing",
+        exact: true,
+      });
+      const tryToSend = async () => {
+        await input.press("Enter");
+        await input.evaluate(element =>
+          element.form.dispatchEvent(
+            new Event("submit", { bubbles: true, cancelable: true })
+          )
+        );
+        await send.click({ force: true });
+        await page.waitForTimeout(100);
+      };
+      const draft = "A draft from before I allowed sharing";
+      await input.fill(draft);
+      assert(
+        await send.isDisabled(),
+        "Send must stay off until sharing is allowed"
+      );
+      await input.press("Enter");
+      assert(
+        await scope
+          .getByRole("group", { name: "Sharing this chat" })
+          .evaluate(element => element === document.activeElement),
+        "Trying to send must lead to the sharing notice"
+      );
+      await tryToSend();
+      assert.equal(requests.length, 0, "Nothing may be sent before permission");
+      assert.equal(await input.inputValue(), draft, "The draft must survive");
+      await allowSharing.click();
+      await stopSharing.waitFor();
+      assert.equal(
+        requests.length,
+        0,
+        "Allowing sharing must not send a draft"
+      );
+      assert.equal(await input.inputValue(), draft, "The draft must survive");
+      assert(!(await send.isDisabled()), "Permission must enable Send");
+
       let release;
       const pending = new Promise(done => {
         release = done;
@@ -283,9 +327,66 @@ try {
         beforeComposition,
         "IME confirmation must not submit a message"
       );
+
+      let answerLate;
+      const late = new Promise(done => {
+        answerLate = done;
+      });
+      respond = async route =>
+        route.fulfill({ json: await late }).catch(() => {});
+      const withdrawn = "I change my mind about this message";
+      const beforeWithdrawal = requests.length + 1;
+      await input.fill(withdrawn);
+      await send.click();
+      await scope.getByRole("button", { name: /Thinking/ }).waitFor();
+      for (let i = 0; requests.length < beforeWithdrawal && i < 100; i++)
+        await page.waitForTimeout(20);
+      assert.equal(
+        requests.length,
+        beforeWithdrawal,
+        "The message must be sent"
+      );
+      await stopSharing.click();
+      await allowSharing.waitFor();
+      answerLate({ reply: "A reply that came too late.", truncated: false });
+      await send.waitFor();
+      await tryToSend();
+      assert.equal(
+        requests.length,
+        beforeWithdrawal,
+        "Nothing may be sent after sharing is withdrawn"
+      );
+      assert.equal(
+        await input.inputValue(),
+        withdrawn,
+        "Withdrawing must put the message back into the draft"
+      );
+      assert.equal(await conversation.getByText(withdrawn).count(), 0);
+      assert.equal(await scope.getByText("came too late").count(), 0);
+      assert.equal(await scope.getByRole("alert").count(), 0);
+
+      respond = async route =>
+        route.fulfill({ json: { reply: "Sharing works again." } });
+      await allowSharing.click();
+      await send.click();
+      await scope.getByText("Sharing works again.").waitFor();
+      assert(
+        !JSON.stringify(requests.at(-1)).includes("too late"),
+        "A late reply must not return with the next message"
+      );
+      // The page and the popup share one choice, which lasts for the browser tab.
+      await page.goto(`${base}${surface === "page" ? "/" : "/onesa-ai-chat"}`);
+      if (surface === "page")
+        await page
+          .locator('[data-onesa-bubble-trigger="true"]')
+          .first()
+          .click();
+      await page
+        .getByRole("button", { name: "Stop sharing", exact: true })
+        .waitFor();
       await context.close();
       console.log(
-        `PASS ${engine} ${width}px ${surface}: checking, offline recovery, welcome, single submit, blocks incomplete answers, failed input, retry cooldown, clean history, IME`
+        `PASS ${engine} ${width}px ${surface}: checking, offline recovery, welcome, sharing permission, single submit, blocks incomplete answers, failed input, retry cooldown, clean history, IME, withdrawal`
       );
     }
   }

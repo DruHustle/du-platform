@@ -30,6 +30,12 @@ import {
   sendOnesaChatMessage,
   type OnesaChatMessage,
 } from "@/modules/ai/lib/aiApi";
+import AiSharingNotice from "@/modules/ai/components/AiSharingNotice";
+import {
+  aiSharingSignal,
+  isAiSharingAllowed,
+  useAiSharing,
+} from "@/modules/ai/lib/aiSharing";
 
 const MOBILE_BUBBLE_STORAGE_KEY = "onesa-mobile-bubble-position-v3";
 const DESKTOP_BUBBLE_STORAGE_KEY = "onesa-desktop-bubble-position-v2";
@@ -114,6 +120,8 @@ export default function OnesaFloatingAssistant() {
   const bubblePositionRef = useRef<{ x: number; y: number } | null>(null);
   const onesaMessagesEndRef = useRef<HTMLDivElement | null>(null);
   const requestInFlightRef = useRef(false);
+  const sharingNoticeRef = useRef<HTMLDivElement | null>(null);
+  const { allowed: sharingAllowed } = useAiSharing("chat");
   const healthCheckVersionRef = useRef(0);
   const suppressBubbleClickRef = useRef(false);
   const dragStateRef = useRef<DragState | null>(null);
@@ -376,9 +384,12 @@ export default function OnesaFloatingAssistant() {
   useEffect(() => {
     if (!isOnesaChatOpen) return;
     const frameId = window.requestAnimationFrame(() => {
-      onesaMessagesEndRef.current?.scrollIntoView({
+      // On a small screen, show the sharing notice from its first line.
+      const allowed = isAiSharingAllowed("chat");
+      const target = allowed ? onesaMessagesEndRef : sharingNoticeRef;
+      target.current?.scrollIntoView({
         behavior: "smooth",
-        block: "end",
+        block: allowed ? "end" : "start",
       });
     });
     return () => window.cancelAnimationFrame(frameId);
@@ -392,6 +403,11 @@ export default function OnesaFloatingAssistant() {
       (onesaRetryAfterSecondsRemaining ?? 0) > 0
     )
       return;
+    if (!isAiSharingAllowed("chat")) {
+      sharingNoticeRef.current?.focus();
+      return;
+    }
+    const sharing = aiSharingSignal("chat");
     requestInFlightRef.current = true;
 
     const nextMessages: OnesaChatMessage[] = [
@@ -408,6 +424,7 @@ export default function OnesaFloatingAssistant() {
       const { data } = await sendOnesaChatMessage({
         messages: nextMessages,
         language: i18n.resolvedLanguage ?? i18n.language ?? "en",
+        sharing: "chat",
       });
       const reply = String(data?.reply ?? "").trim();
       if (!reply) throw new Error("Empty model response.");
@@ -419,6 +436,10 @@ export default function OnesaFloatingAssistant() {
       setOnesaIsOnline(true);
       setOnesaStatus("");
     } catch (err: any) {
+      setOnesaMessages(nextMessages.slice(0, -1));
+      setOnesaInput(current => current || trimmed);
+      // The visitor stopped sharing. That is not an error.
+      if (sharing.aborted) return;
       const statusCode = Number(err?.response?.status ?? 0);
       const retryAfterMs = Number(err?.response?.data?.retryAfterMs ?? 0);
       const retryAfterSeconds =
@@ -459,8 +480,6 @@ export default function OnesaFloatingAssistant() {
         isRateLimited ? retryAfterSeconds : null
       );
       setOnesaError(message);
-      setOnesaMessages(nextMessages.slice(0, -1));
-      setOnesaInput(current => current || trimmed);
       if (!isRateLimited) {
         void checkOnesaPopupHealth();
       }
@@ -887,15 +906,15 @@ export default function OnesaFloatingAssistant() {
                       </p>
                     ) : null}
 
-                    <div
-                      role="log"
-                      aria-label={t("onesa.title")}
-                      aria-live="polite"
-                      aria-relevant="additions"
-                      aria-busy={onesaLoading}
-                      className="flex-1 overflow-y-auto px-4 py-4"
-                    >
-                      <div className="space-y-4">
+                    <div className="flex-1 overflow-y-auto px-4 py-4">
+                      <div
+                        role="log"
+                        aria-label={t("onesa.title")}
+                        aria-live="polite"
+                        aria-relevant="additions"
+                        aria-busy={onesaLoading}
+                        className="space-y-4"
+                      >
                         {onesaMessages.map((message, index) => (
                           <div
                             key={`${message.role}-${index}`}
@@ -926,8 +945,13 @@ export default function OnesaFloatingAssistant() {
                             </div>
                           </div>
                         ))}
-                        <div ref={onesaMessagesEndRef} />
                       </div>
+                      <AiSharingNotice
+                        kind="chat"
+                        ref={sharingNoticeRef}
+                        className="mt-4"
+                      />
+                      <div ref={onesaMessagesEndRef} />
                     </div>
 
                     <form
@@ -938,6 +962,9 @@ export default function OnesaFloatingAssistant() {
                         aria-label={t("onesa.message_label", {
                           defaultValue: "Message to Onesa",
                         })}
+                        aria-describedby={
+                          sharingAllowed ? undefined : "onesa-sharing-hint"
+                        }
                         value={onesaInput}
                         onChange={event => setOnesaInput(event.target.value)}
                         onKeyDown={handleOnesaPopupInputKeyDown}
@@ -959,10 +986,22 @@ export default function OnesaFloatingAssistant() {
                             : ""}
                         </p>
                       ) : null}
-                      <div className="flex justify-end">
+                      <div className="flex items-center justify-end gap-3">
+                        {sharingAllowed ? null : (
+                          <p
+                            id="onesa-sharing-hint"
+                            className="flex-1 text-xs leading-relaxed text-white/70"
+                          >
+                            {t("ai_sharing.chat.hint")}
+                          </p>
+                        )}
                         <Button
                           type="submit"
+                          aria-describedby={
+                            sharingAllowed ? undefined : "onesa-sharing-hint"
+                          }
                           disabled={
+                            !sharingAllowed ||
                             onesaLoading ||
                             !onesaInput.trim() ||
                             (onesaRetryAfterSecondsRemaining ?? 0) > 0
