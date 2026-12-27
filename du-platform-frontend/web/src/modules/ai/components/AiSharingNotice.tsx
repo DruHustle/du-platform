@@ -1,6 +1,5 @@
 import { useId, type MouseEvent, type Ref } from "react";
 import { useTranslation } from "react-i18next";
-import { Link } from "wouter";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import { useAiSharing, type AiSharingKind } from "@/modules/ai/lib/aiSharing";
@@ -97,12 +96,15 @@ export default function AiSharingNotice({
             >
               {t("ai_sharing.allow")}
             </Button>
-            <Link
+            {/* A new tab keeps the message, trip details or guide on this page. */}
+            <a
               href="/privacy-policy"
+              target="_blank"
+              rel="noreferrer"
               className="inline-flex min-h-11 items-center text-zim-gold underline underline-offset-4"
             >
               {t("privacy_policy")}
-            </Link>
+            </a>
           </div>
         </>
       )}

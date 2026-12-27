@@ -25,7 +25,11 @@ export function useVoiceSharing(stop: () => void) {
     wasAllowed.current = allowed;
   }, [allowed]);
 
-  const showNotice = useCallback(() => setNoticeShown(true), []);
+  /** Shows the notice for something else, so an earlier press no longer waits for it. */
+  const showNotice = useCallback(() => {
+    waitingAction.current = null;
+    setNoticeShown(true);
+  }, []);
 
   /** Shows the notice and moves to it. The action can go ahead once sharing is allowed. */
   const ask = useCallback((action: WaitingAction) => {

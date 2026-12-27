@@ -844,7 +844,13 @@ export default function OnesaFloatingAssistant() {
                       : "bottom-24 right-5 h-[min(72vh,640px)] w-[min(440px,calc(100vw-2rem))] rounded-[1.8rem] md:right-10"
                   }`}
                 >
-                  <div className="flex h-full flex-col">
+                  <div
+                    className={`flex h-full flex-col ${
+                      sharingAllowed
+                        ? ""
+                        : "[@media(max-height:500px)]:overflow-y-auto"
+                    }`}
+                  >
                     <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
                       <div className="min-w-0">
                         <p className="text-[10px] font-black uppercase tracking-[0.22em] text-zim-gold">
@@ -906,7 +912,13 @@ export default function OnesaFloatingAssistant() {
                       </p>
                     ) : null}
 
-                    <div className="flex-1 overflow-y-auto px-4 py-4">
+                    <div
+                      className={`flex-1 overflow-y-auto px-4 py-4 ${
+                        sharingAllowed
+                          ? ""
+                          : "[@media(max-height:500px)]:flex-none"
+                      }`}
+                    >
                       <div
                         role="log"
                         aria-label={t("onesa.title")}

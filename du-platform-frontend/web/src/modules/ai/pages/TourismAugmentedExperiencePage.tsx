@@ -1582,7 +1582,10 @@ export default function TourismAugmentedExperiencePage() {
                         const action = voiceSharing.takeWaitingAction();
                         if (action === "conversation")
                           void handleConversationToggle();
-                        else if (action === "narration")
+                        else if (
+                          action === "narration" &&
+                          !voiceNarrationEnabled
+                        )
                           handleVoiceNarrationToggle();
                       }}
                     />

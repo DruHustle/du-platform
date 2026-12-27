@@ -1693,7 +1693,7 @@
     },
     "planner": {
       "title": "Kutumirwa kwemashoko erwendo rwako",
-      "text": "Kana ukagadzira hurongwa hwerwendo, tinotumira mashoko erwendo rwako kuGoogle Gemini, kuti Onesa akwanise kunyora hurongwa. Mashoko aya maguta, nhandare, mazuva, bhajeti, huwandu hwevafambi nezvaunofarira. Kana Gemini isingashande, tinoatumira kuGroq kana Cerebras.\nHapana chinotumirwa usati wabvumira.",
+      "text": "Kana ukagadzira hurongwa hwerwendo, tinotumira mashoko erwendo rwako kuGoogle Gemini, kuti Onesa akwanise kunyora hurongwa. Mashoko aya rudzi rwerwendo, maguta, nhandare, mazuva, bhajeti, chiyero chekunyaradza, huwandu hwevafambi nezvaunofarira. Kana Gemini isingashande, tinoatumira kuGroq kana Cerebras.\nHapana chinotumirwa usati wabvumira.",
       "hint": "Tanga wabvumira kutumirwa kwemashoko. Wobva wagadzira hurongwa hwerwendo."
     },
     "voice": {

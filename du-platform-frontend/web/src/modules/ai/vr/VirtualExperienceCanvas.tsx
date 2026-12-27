@@ -57,7 +57,7 @@ type VirtualExperienceCanvasProps = {
   onPointOfInterestClick: (poiLabel: string, poiPosition: Point3D) => void;
   onPointOfInterestInfoClick: (poiId: string, poiLabel: string) => void;
   onToggleNarration: () => void;
-  onToggleConversation: () => void;
+  onToggleConversation?: () => void;
   onLandmarkClick: (position: Point3D) => void;
   onPointerMissed: () => void;
   onPreviewReady?: (ready: boolean) => void;
@@ -770,7 +770,7 @@ function VRScene({
   narrationActive: boolean;
   conversationActive: boolean;
   onToggleNarration: () => void;
-  onToggleConversation: () => void;
+  onToggleConversation?: () => void;
   onLandmarkClick: (position: Point3D) => void;
 }) {
   const { scene } = useThree();
@@ -938,10 +938,13 @@ function VRScene({
           registerVrInteraction();
           onToggleNarration();
         }}
-        onToggleConversation={() => {
-          registerVrInteraction();
-          onToggleConversation();
-        }}
+        onToggleConversation={
+          onToggleConversation &&
+          (() => {
+            registerVrInteraction();
+            onToggleConversation();
+          })
+        }
       />
     </group>
   );

@@ -390,6 +390,57 @@ try {
       );
     }
   }
+  // A phone held sideways leaves little room, but Allow must stay easy to reach.
+  for (const [width, height] of [
+    [667, 375],
+    [844, 390],
+  ]) {
+    const context = await browser.newContext({ viewport: { width, height } });
+    const page = await context.newPage();
+    page.setDefaultTimeout(10_000);
+    page.on("pageerror", error => errors.push(error.message));
+    await context.route("**/*", route => {
+      const url = new URL(route.request().url());
+      if (url.pathname === "/api/ai/chat")
+        return route.fulfill({ json: { reply: "I am Onesa." } });
+      if (url.pathname.startsWith("/api/"))
+        return route.fulfill({
+          json: { ready: true, ok: true, user: null, results: [] },
+        });
+      return url.origin === base ? route.continue() : route.abort();
+    });
+    await page.goto(`${base}/?lng=en`);
+    const cookieButton = page.getByRole("button", { name: /accept cookies/i });
+    if (await cookieButton.isVisible()) await cookieButton.click();
+    await page.locator('[data-onesa-bubble-trigger="true"]').first().click();
+    const popup = page.locator('[data-onesa-chat-modal="true"]');
+    const input = popup.getByRole("textbox", { name: "Message to Onesa" });
+    await input.fill("Tell me about Onesa");
+    await input.press("Enter");
+    const allow = popup.getByRole("button", {
+      name: "Allow sharing",
+      exact: true,
+    });
+    await page.waitForFunction(
+      element => {
+        const box = element.getBoundingClientRect();
+        return [box.top + 2, box.top + box.height / 2, box.bottom - 2].every(
+          y =>
+            element.contains(
+              document.elementFromPoint(box.left + box.width / 2, y)
+            )
+        );
+      },
+      await allow.elementHandle()
+    );
+    await allow.click();
+    await popup.getByRole("button", { name: "Send", exact: true }).click();
+    await popup.getByText("I am Onesa.", { exact: true }).waitFor();
+    await context.close();
+    console.log(
+      `PASS ${engine} ${width}x${height} popup: the whole Allow button can be reached`
+    );
+  }
   assert.deepEqual(
     errors,
     [],

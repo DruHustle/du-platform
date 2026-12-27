@@ -654,6 +654,59 @@ try {
   );
   await context.close();
 
+  // Allowing sharing for a located place must not carry out an older press.
+  for (const press of ["conversation", "narration"]) {
+    context = await newContext(
+      768,
+      `window.__microphone=0;navigator.mediaDevices.getUserMedia=async()=>{window.__microphone++;throw new DOMException('Denied by test','NotAllowedError')};`
+    );
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: -20.15, longitude: 28.58 });
+    await page.route("**/api/speech", route =>
+      route.fulfill({ contentType: "audio/wav", body: audio })
+    );
+    await page.route("**/api/ai/chat", route =>
+      route.fulfill({
+        json: { success: true, data: { reply: "Guidance for this place." } },
+      })
+    );
+    await goto("/travel/augmented-experience");
+    const toggle = state =>
+      page.getByRole("button", {
+        name: new RegExp(`^${press}: ${state}$`, "i"),
+      });
+    const locate = async () => {
+      await page.getByRole("button", { name: /use my location/i }).click();
+      await page.waitForFunction(
+        () => document.querySelector("#aug-place")?.value === "bulawayo"
+      );
+    };
+    if (press === "conversation") {
+      await toggle("off").click();
+      await page.getByRole("group", { name: "Sharing your voice" }).waitFor();
+      await locate();
+      await allowSharing();
+      await expectText("Guidance for this place.");
+      assert.equal(await page.evaluate(() => window.__microphone), 0);
+      await toggle("off").waitFor();
+    } else {
+      await locate();
+      await toggle("off").click();
+      await page.getByRole("group", { name: "Sharing your voice" }).waitFor();
+      await page.locator("#aug-place").selectOption({ index: 1 });
+      await toggle("off").click();
+      await toggle("on").waitFor();
+      await allowSharing();
+      await page
+        .getByRole("button", { name: "Stop sharing", exact: true })
+        .waitFor();
+      await page.waitForTimeout(300);
+      await toggle("on").waitFor();
+    }
+    await context.close();
+  }
+  pass("allowing sharing for a place does not carry out an older AR press");
+
   for (const mode of ["ar", "vr"]) {
     context = await newContext(
       768,

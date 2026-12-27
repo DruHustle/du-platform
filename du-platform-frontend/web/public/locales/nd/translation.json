@@ -1693,7 +1693,7 @@
     },
     "planner": {
       "title": "Ukuthunyelwa kwemininingwane yohambo lwakho",
-      "text": "Nxa usakha uhlelo lohambo, sithumela imininingwane yohambo lwakho kuGoogle Gemini, ukuze uOnesa abhale uhlelo. Imininingwane le ngamadolobha, izikhumulo zezindiza, izinsuku, ibhajethi, inani labahambi lokuthandayo. Nxa iGemini ingasebenzi, siyithumela kuGroq kumbe kuCerebras.\nAkulalutho oluthunyelwayo ungakavumi.",
+      "text": "Nxa usakha uhlelo lohambo, sithumela imininingwane yohambo lwakho kuGoogle Gemini, ukuze uOnesa abhale uhlelo. Imininingwane le ngamadolobha, izikhumulo zezindiza, izinsuku, uhlobo lohambo, ibhajethi, izinga lenethezeka, inani labahambi lokuthandayo. Nxa iGemini ingasebenzi, siyithumela kuGroq kumbe kuCerebras.\nAkulalutho oluthunyelwayo ungakavumi.",
       "hint": "Vumela ukuthunyelwa kolwazi kuqala. Emva kwalokho ungakha uhlelo lohambo."
     },
     "voice": {

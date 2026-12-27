@@ -2106,9 +2106,12 @@ export default function TourismVirtualExperiencePage() {
                     onPointOfInterestClick={handlePointOfInterestClick}
                     onPointOfInterestInfoClick={handlePointOfInterestInfoClick}
                     onToggleNarration={handleNarrationToggle}
-                    onToggleConversation={() => {
-                      void handleConversationToggle();
-                    }}
+                    onToggleConversation={
+                      // The sharing notice cannot be seen in a headset.
+                      voiceSharing.allowed
+                        ? () => void handleConversationToggle()
+                        : undefined
+                    }
                     onLandmarkClick={position => {
                       void handleLandmarkClick(position);
                     }}

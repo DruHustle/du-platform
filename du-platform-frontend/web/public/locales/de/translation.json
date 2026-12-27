@@ -1693,7 +1693,7 @@
     },
     "planner": {
       "title": "Weitergabe Ihrer Reiseangaben",
-      "text": "Wenn Sie einen Reiseplan erstellen, geben wir Ihre Reiseangaben an Google Gemini weiter, damit Onesa den Plan schreiben kann. Das sind Ihre Städte, Flughäfen, Termine, Ihr Budget, die Zahl der Reisenden und Ihre Interessen. Ist Gemini nicht verfügbar, gehen sie stattdessen an Groq oder Cerebras.\nOhne Ihre Erlaubnis wird nichts gesendet.",
+      "text": "Wenn Sie einen Reiseplan erstellen, geben wir Ihre Reiseangaben an Google Gemini weiter, damit Onesa den Plan schreiben kann. Das sind Ihr Reisetyp, Ihre Städte, Flughäfen und Termine, Ihr Budget, Ihr Komfortniveau, die Zahl der Reisenden und Ihre Interessen. Ist Gemini nicht verfügbar, gehen sie stattdessen an Groq oder Cerebras.\nOhne Ihre Erlaubnis wird nichts gesendet.",
       "hint": "Erlauben Sie zuerst die Weitergabe. Danach können Sie Ihren Reiseplan erstellen."
     },
     "voice": {
