@@ -17,6 +17,8 @@ const destinations: Destination[] = [
     params: { path: "/business-guides", title: "Business guides" } },
   { icon: "basket", title: "Basket", text: "Your saved products and requests", screen: "Cart" },
   { icon: "mail", title: "Contact and help", text: "Send the team a question", screen: "Contact" },
+  { icon: "privacy", title: "Privacy Policy", text: "How we handle your personal data", screen: "External",
+    params: { path: "/privacy-policy", title: "Privacy Policy" } },
 ];
 
 export function MenuButton() {

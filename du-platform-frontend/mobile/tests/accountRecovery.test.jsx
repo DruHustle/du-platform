@@ -81,6 +81,34 @@ describe.each(["ios", "android"])("account recovery on %s", platform => {
     expect(fakes.navigation.navigate).toHaveBeenCalledWith("Travel", { section: "stays" });
   });
 
+  it("offers the Terms of Service and the Privacy Policy once, signed out and signed in", async () => {
+    const count = name => view.root.findAllByType("Text").filter(n => n.props.children === name).length;
+    async function readBoth() {
+      for (const [path, title] of [["/terms-of-service", "Terms of Service"], ["/privacy-policy", "Privacy Policy"]]) {
+        expect(count(`Read the ${title}`)).toBe(1);
+        await press(`Read the ${title}`);
+        expect(fakes.navigation.navigate).toHaveBeenLastCalledWith("External", { path, title });
+      }
+    }
+    await show(<AccountScreen/>);
+    await readBoth();
+    await press("Create an account");
+    await readBoth();
+    await press("Back to sign in");
+    await press("Forgot password?");
+    await readBoth();
+    await act(async () => view.unmount());
+    view = undefined;
+    fakes.session.user = { id: 12, fullName: "Test Member", email: "member@example.test" };
+    try {
+      await show(<AccountScreen/>);
+      expect(button("Sign out")).toBeDefined();
+      await readBoth();
+    } finally {
+      fakes.session.user = null;
+    }
+  });
+
   it("replaces a consumed link and resets the form when a fresh link opens in the same screen", async () => {
     const next = "/travel/flights";
     await show(<ResetPasswordScreen route={{ params: { token: "expired", next } }}/>);

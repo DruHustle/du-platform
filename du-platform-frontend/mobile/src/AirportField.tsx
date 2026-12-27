@@ -126,6 +126,7 @@ const styles = StyleSheet.create({
     color: colors.title,
     fontFamily: fonts.strong,
     fontSize: 16,
+    flexGrow: 1,
     flexShrink: 1,
   },
   caption: { color: colors.text, fontFamily: fonts.body, fontSize: 15, lineHeight: 21 },

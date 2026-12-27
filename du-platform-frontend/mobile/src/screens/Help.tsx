@@ -1,11 +1,11 @@
-import React, { useEffect, useRef, useState } from "react";
-import { Keyboard, Linking, Platform, Text } from "react-native";
+import React, { useEffect, useMemo, useRef, useState } from "react";
+import { Keyboard, Linking, Platform, StyleSheet, Text, View } from "react-native";
 import { openSite } from "../openSite";
 import { deviceLanguage } from "../deviceLanguage";
 import { useNavigation } from "@react-navigation/native";
 import * as Crypto from "expo-crypto";
 import { ApiError, request, requestOnesaReply, type ChatMessage } from "../api";
-import { onesaProductLinks } from "../onesaProductLinks";
+import { replyBlocks, type ReplyBlock, type ReplyPiece } from "../replyBlocks";
 import { shopDestination, isSitePath } from "../shopDiscovery";
 import { businessGuideLink } from "../links";
 import { readSearchResponse, type SearchResponse } from "../searchResults";
@@ -18,26 +18,56 @@ import { colors, fonts } from "../theme";
 const errorMessage=(e:unknown)=>e instanceof Error?e.message:"The service is temporarily unavailable.";
 function AssistantReply({ content }: { content: string }) {
   const navigation = useNavigation<any>();
-  const parts = onesaProductLinks(content);
-  const links = parts.filter(part => part.destination);
-  if (!links.length) return <Copy>{content}</Copy>;
-  function open(part: (typeof parts)[number]) {
+  const blocks = useMemo(() => replyBlocks(content), [content]);
+  function open(part: ReplyPiece) {
     const target = part.destination;
     if (target?.screen === "Shop") navigation.navigate("Main", { screen: "Shop", params: target.params });
     else if (target) navigation.navigate(target.screen, target.params);
   }
-  return <Text style={styles.copy}
-    accessibilityActions={links.map((part, index) => ({ name: String(index), label: part.text }))}
+  return <View>
+    {blocks.map((block, index) => <View key={index} style={[isListLine(block) && replyStyles.line,
+      isListLine(block) && { paddingLeft: Math.min(block.depth, 3) * 20 },
+      index > 0 && { marginTop: isListLine(block) && isListLine(blocks[index - 1]) ? 4 : 12 }]}>
+      {isListLine(block) && <Text style={[styles.copy, replyStyles.mark]} accessible={false} accessibilityElementsHidden
+        importantForAccessibility="no">{block.type === "number" ? block.mark : "•"}</Text>}
+      <ReplyText block={block} open={open} />
+    </View>)}
+  </View>;
+}
+
+const isListLine = (block: ReplyBlock) => block.type === "bullet" || block.type === "number";
+
+/** The words of one block. Screen readers offer the links in them as actions. */
+function ReplyText({ block, open }: { block: ReplyBlock; open: (part: ReplyPiece) => void }) {
+  const { pieces } = block;
+  const links = pieces.filter(part => part.destination);
+  const heading = block.type === "heading";
+  return <Text accessibilityRole={heading ? "header" : undefined} maxFontSizeMultiplier={heading ? 2 : undefined}
+    // Screen readers skip the number in front of the line, so it is part of what they read here.
+    accessibilityLabel={block.type === "number" ? `${block.mark} ${pieces.map(part => part.text).join("")}` : undefined}
+    accessibilityActions={links.length ? links.map((part, index) => ({ name: String(index), label: part.text })) : undefined}
     onAccessibilityAction={({ nativeEvent }) => {
       const link = links.find((_, index) => String(index) === nativeEvent.actionName);
       if (link) open(link);
-    }}>
-    {parts.map((part, index) => part.destination
+    }}
+    style={[heading ? styles.cardHeading : styles.copy, heading && block.level > 2 && replyStyles.smallHeading,
+      isListLine(block) && replyStyles.words]}>
+    {pieces.map((part, index) => part.destination
       ? <Text key={index} accessibilityRole="link" onPress={() => open(part)}
-          style={{ textDecorationLine: "underline", fontFamily: fonts.strong, color: colors.goldText }}>{part.text}</Text>
+          style={[replyStyles.link, !heading && replyStyles.bold]}>{part.text}</Text>
+      : part.bold && !heading ? <Text key={index} style={replyStyles.bold}>{part.text}</Text>
       : part.text)}
   </Text>;
 }
+
+const replyStyles = StyleSheet.create({
+  line: { flexDirection: "row", gap: 6 },
+  mark: { minWidth: 18 },
+  words: { flex: 1 },
+  bold: { fontFamily: fonts.strong },
+  link: { textDecorationLine: "underline", color: colors.goldText },
+  smallHeading: { fontSize: 17, lineHeight: 24 },
+});
 
 export function AssistantScreen() {
   const navigation = useNavigation<any>();
@@ -94,6 +124,7 @@ export function AssistantScreen() {
         <Copy>Sharing is off. Your draft stays here.</Copy>
         <Action title="Review chat sharing" secondary onPress={() => setSharing("review")} />
       </>}
+      <Action title="Read the Privacy Policy" secondary onPress={() => navigation.navigate("External", { path: "/privacy-policy", title: "Privacy Policy" })} />
     </Card>
     {messages.map((message, index) => <Card key={index} bubble={message.role === "user" ? "sent" : "received"}>
       <Copy>{message.role === "user" ? "You" : "Onesa"}</Copy>
@@ -285,14 +316,22 @@ export function SearchScreen() {
     </Card>)}
   </Screen>;
 }
+/** Public pages that say what they are about, with a button that names them. */
+const publicPages: Record<string, { action: string; explanation: string }> = {
+  "/privacy-policy": { action: "Open the Privacy Policy",
+    explanation: "Read how Diaspora Unlocked handles your personal data. The page opens in your browser. You do not need to sign in." },
+  "/terms-of-service": { action: "Open the Terms of Service",
+    explanation: "Read the rules for using Diaspora Unlocked. The page opens in your browser. You do not need to sign in." },
+};
 export function ExternalScreen({route}: {route: {params: {path: string; title: string}}}) {
   const [error, setError] = useState("");
   const { path, title } = route.params;
   const guide = businessGuideLink(path);
   const displayTitle = guide?.title || title;
   const planner = path.startsWith("/travel/planner");
-  const action = planner ? "Open trip planner" : guide ? "Open " + guide.title.toLowerCase() : "Open website";
-  let explanation = "This section opens on the Diaspora Unlocked website. You may need to sign in there.";
+  const page = publicPages[path];
+  const action = page?.action || (planner ? "Open trip planner" : guide ? "Open " + guide.title.toLowerCase() : "Open website");
+  let explanation = page?.explanation || "This section opens on the Diaspora Unlocked website. You may need to sign in there.";
   if (planner) explanation = "Continue in your browser to choose dates, estimate costs and generate your itinerary.";
   else if (guide?.title === "Farming and food production guide")
     explanation = "Continue to the farming guide on Diaspora Unlocked to research costs, suppliers and markets for your project in Zimbabwe.";
