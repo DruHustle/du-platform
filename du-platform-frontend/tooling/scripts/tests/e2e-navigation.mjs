@@ -161,6 +161,13 @@ try {
         innerHeight / 2
     );
     await page.evaluate(() => scrollTo({ top: 0, behavior: "instant" }));
+    // The reload fetches the waterfall script again, only after its photograph.
+    await page.waitForFunction(
+      () =>
+        document
+          .querySelector("[data-waterfall-state]")
+          ?.getAttribute("data-waterfall-state") === "playing"
+    );
     record({
       width,
       scenario:
