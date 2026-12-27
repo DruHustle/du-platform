@@ -2,7 +2,7 @@
 
 ## First release
 
-Neither store has a record for this app yet. Version 1.0.1 (build 2) is the first upload. The app is published from the Onesa developer accounts. Set up these items once, then use “Upload from GitHub” below or the manual platform sections.
+Both stores already have this app. To send a new version, go to [Upload from GitHub](#upload-from-github) and choose `android-internal-testing` or `ios-testflight`. The app is published from the Onesa developer accounts. The items below were needed once, to set the app up.
 
 1. **Developer accounts.** Both Onesa accounts should be registered as an organization. Google’s [Play Console requirements](https://support.google.com/googleplay/android-developer/answer/10788890) ask for an organization account for financial services, and the Care pages cover funeral cash plans. A new personal Google account also needs [a closed test with at least 12 testers for 14 days](https://support.google.com/googleplay/android-developer/answer/14151465) before public release. Organization accounts with [Apple](https://developer.apple.com/help/account/membership/program-enrollment/) and [Google](https://support.google.com/googleplay/android-developer/answer/13628312) need the legal entity’s D-U-N-S number, which can take up to 30 days to arrive.
 2. **Android upload key.** Create it on an owner-controlled computer, outside the repository, and keep a protected backup. Play creates the separate app-signing key when Play App Signing is accepted.
@@ -30,7 +30,8 @@ In this repository open **Settings → Environments**, create `mobile-store`, li
 | `ANDROID_PLAY_UPLOAD_KEY_PASSWORD` | Secret | Key password. A PKCS12 keystore uses the keystore password. |
 | `ANDROID_PLAY_UPLOAD_ALIAS` | Variable | Key alias, such as `du-upload` |
 | `ANDROID_PLAY_UPLOAD_CERT_SHA256` | Variable | SHA-256 fingerprint of the upload certificate |
-| `GOOGLE_PLAY_SERVICE_ACCOUNT_JSON` | Secret | Publisher service account with access to this app. Not needed for the first upload. |
+| `GOOGLE_PLAY_SERVICE_ACCOUNT_EMAIL` | Variable | The Google service account that may release this app to testing |
+| `GOOGLE_PLAY_WORKLOAD_IDENTITY_PROVIDER` | Variable | The Google sign-in rule made for this app, so Onesa’s value will not work: `projects/<number>/locations/global/workloadIdentityPools/<pool>/providers/<provider>` |
 
 | iPhone | Kind | Value |
 | --- | --- | --- |
@@ -44,10 +45,21 @@ In this repository open **Settings → Environments**, create `mobile-store`, li
 
 On a Mac, `base64 -i <file> | pbcopy` copies a file in the right form.
 
-- **First Android upload.** Google accepts the first bundle only through Play Console. Choose `android-first-bundle`, download the signed bundle from the run within seven days and upload it to Internal testing. Choose `android-internal-testing` for later versions.
+- **Android.** Look at **Publishing overview** in Play Console first: Google can send other changes that are ready there for review along with the release. If **Send app for review** is greyed out, the changes listed there are locked and stay where they are. Then choose `android-internal-testing`, write the release notes and tick the box. The run signs the bundle and releases it to the internal testers.
+- **First upload of a new Android app.** Google accepts the first bundle only through Play Console. Choose `android-first-bundle`, download the signed bundle from the run within seven days and upload it to Internal testing.
 - **iPhone.** Create the app in App Store Connect first, then choose `ios-testflight`.
 
-A run stops before building when a value is missing and lists the missing names. Raise the build number in every version file before uploading again.
+A run stops before building when a value is missing and lists the missing names. Raise the build number in every version file before uploading again. If only the last step of an Android run failed, read its message, look at Publishing overview again, then use **Re-run failed jobs** to send the same signed bundle again.
+
+### How GitHub signs in to Google Play
+
+No Google key is stored anywhere. GitHub vouches for the running job and Google gives it ten minutes of access. The setup has three parts:
+
+1. **Google Cloud**, project `onesa-mobile-releases`: a workload identity pool and provider for GitHub (`https://token.actions.githubusercontent.com`) that maps `google.subject` to `assertion.repository_id`. Its condition accepts only this repository and owner by number, the `main` branch, the `mobile-store` environment, a run started by hand and this workflow file.
+2. **The service account** has no keys and no project roles. Only this repository's identity in that pool has the **Workload Identity User** role on it.
+3. **Play Console → Users and permissions**: the service account can view this app and **release apps to testing tracks**. It has no production access.
+
+Renaming the workflow file, the environment or the repository breaks this sign-in until the condition in Google Cloud matches again.
 
 ## Android
 
@@ -131,9 +143,9 @@ After deployment, fetch `https://www.diasporaunlocked.com/.well-known/apple-app-
 
 ### Upload the signed build for store testing
 
-The same signed files can be uploaded from an authorised release workstation using Fastlane. Keep credential files outside the repository. Read the version and track from the existing listing before choosing the file.
+The iPhone file can also be uploaded from an authorised release workstation using Fastlane. Keep credential files outside the repository. Read the version and track from the existing listing before choosing the file.
 
 - **TestFlight.** Export the App Store distribution IPA from the archive in Organizer. On macOS, set `ASC_API_KEY_JSON` to the local Fastlane App Store Connect API key JSON, and set `IOS_APP_ID_PREFIX`, `IOS_RELEASE_VERSION` and `IOS_RELEASE_BUILD` to the approved values. Run `scripts/upload-testflight.sh path/to/DiasporaUnlocked.ipa`. The helper verifies the signed app and its distribution profile and uploads to that bundle ID. Select the processed build in TestFlight and add it to the test group.
-- **Google Play testing.** Set `PLAY_SERVICE_ACCOUNT_JSON` to the registered publisher service account JSON and `PLAY_TEST_TRACK` to the existing active testing track. With the same signing-verification environment used above, run `scripts/upload-play-test.sh path/to/play-upload.aab`. It validates the signed AAB and sends the release to that track without changing listing text or screenshots. After an interrupted upload, first check the build or version code in the store before retrying.
+- **Google Play testing.** Use the GitHub run above, which needs no key. Without GitHub, upload the signed bundle in Play Console. After an interrupted upload, first check the build or version code in the store before retrying.
 
 Record both the console’s processing status and the installation through its testing service. Once the installed sign-in and Travel checks pass, use App Review or Play Publishing overview to submit the verified release with the listing’s existing settings.
