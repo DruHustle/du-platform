@@ -145,6 +145,7 @@ const styles = StyleSheet.create({
     letterSpacing: -0.7,
     color: "white",
     textAlign: "center",
+    width: "100%",
     maxWidth: 520,
   },
   subtitle: {
@@ -153,6 +154,7 @@ const styles = StyleSheet.create({
     lineHeight: 25,
     color: "white",
     textAlign: "center",
+    width: "100%",
     maxWidth: 520,
   },
   actions: { width: "100%", maxWidth: 440, paddingTop: 8 },

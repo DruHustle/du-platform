@@ -122,6 +122,7 @@ describe("menu", () => {
     ["Search", ["Search", undefined]], ["Care", ["Care", undefined]], ["Basket", ["Cart", undefined]],
     ["Contact and help", ["Contact", undefined]],
     ["Business guides", ["External", { path: "/business-guides", title: "Business guides" }]],
+    ["Privacy Policy", ["External", { path: "/privacy-policy", title: "Privacy Policy" }]],
   ])("opens %s after the panel has closed", async (name, destination) => {
     await render(<MenuButton/>);
     expect(button(name)).toBeUndefined();

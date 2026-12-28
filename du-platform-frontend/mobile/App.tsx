@@ -8,6 +8,7 @@ import { SafeAreaInsetsContext, SafeAreaProvider, useSafeAreaInsets } from "reac
 import { useFonts } from "expo-font";
 import * as SplashScreen from "expo-splash-screen";
 import { StatusBar } from "expo-status-bar";
+import { connectionCheck } from "./src/connectionCheck";
 import { firstLink, followLinks, linksReady } from "./src/firstLink";
 import { SessionProvider } from "./src/session";
 import { CartProvider } from "./src/cart";
@@ -26,6 +27,8 @@ import { fonts } from "./src/theme";
 
 // Keep the launch screen up until the fonts are ready, so that text does not change shape on the first page.
 void SplashScreen.preventAutoHideAsync().catch(() => {});
+// Before the first listener, so that no check goes to the library's own address.
+NetInfo.configure(connectionCheck);
 
 type RootStackParams = { Care: undefined; Main: undefined; Product: {slug: string}; Cart: undefined; Search: undefined; Contact: {reportReply: string} | undefined; Reset: {token?: string} | undefined; External: {path: string; title: string} };
 const Tabs=createBottomTabNavigator();const Stack=createNativeStackNavigator<RootStackParams>();

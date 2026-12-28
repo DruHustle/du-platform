@@ -195,6 +195,7 @@ try {
   const conversationBtn = page.getByRole('button', { name: /conversation:\s*off/i }).first();
   await conversationBtn.waitFor({ timeout: 20000 });
   await conversationBtn.click();
+  await page.getByRole('button', { name: 'Allow sharing', exact: true }).click();
 
   const conversationOn = page.getByRole('button', { name: /conversation:\s*on/i }).first();
   await conversationOn.waitFor({ timeout: 20000 });

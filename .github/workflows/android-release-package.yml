@@ -19,8 +19,10 @@ on:
       - "du-platform-frontend/mobile/package.json"
       - "du-platform-frontend/mobile/package-lock.json"
       - "du-platform-frontend/mobile/plugins/withUnsignedRelease.cjs"
+      - "du-platform-frontend/mobile/plugins/withOptimizedRelease.cjs"
       - "du-platform-frontend/mobile/scripts/sign-release-apk.sh"
       - "du-platform-frontend/mobile/scripts/test-release-apk.py"
+      - "du-platform-frontend/mobile/scripts/check-play-bundle.py"
       - "du-platform-frontend/mobile/scripts/sign-play-bundle.py"
       - "du-platform-frontend/mobile/scripts/test-play-bundle.py"
       - "du-platform-frontend/mobile/scripts/test-store-signing.py"
@@ -72,30 +74,14 @@ jobs:
           curl --fail --location --retry 3 --silent --show-error https://github.com/google/bundletool/releases/download/1.18.3/bundletool-all-1.18.3.jar -o "$tool"
           echo "a099cfa1543f55593bc2ed16a70a7c67fe54b1747bb7301f37fdfd6d91028e29  $tool" | sha256sum --check
           echo "BUNDLETOOL_JAR=$tool" >> "$GITHUB_ENV"
-      - name: Exercise Play bundle signing and rejection with temporary credentials
+      - name: Exercise Play bundle checks, signing and rejection with temporary credentials
         run: python3 scripts/test-play-bundle.py
       - name: Compile the arm64 qualification APK
         run: bash android/gradlew -p android --no-daemon :app:assembleRelease -PreactNativeArchitectures=arm64-v8a
       - name: Compile the full unsigned Play bundle
         run: bash android/gradlew -p android --no-daemon :app:bundleRelease
-      - name: Check that the bundle contains every configured native ABI
-        run: |
-          python3 - <<'PYTHON'
-          import re
-          from pathlib import Path
-          from zipfile import ZipFile
-
-          settings = Path('android/gradle.properties').read_text().splitlines()
-          abis, = [line.split('=', 1)[1] for line in settings if line.startswith('reactNativeArchitectures=')]
-          bundle = Path('android/app/build/outputs/bundle/release/app-release.aab')
-          with ZipFile(bundle) as archive:
-              actual = {name.split('/')[2] for name in archive.namelist()
-                        if re.fullmatch(r'base/lib/[^/]+/libreactnative[.]so', name)}
-          expected = {abi.strip() for abi in abis.split(',')}
-          if actual != expected:
-              raise SystemExit(f'Missing or unexpected React Native libraries: expected {expected}, found {actual}')
-          print('Verified Play bundle ABIs:', ', '.join(sorted(actual)))
-          PYTHON
+      - name: Check the native libraries, R8 mapping and permissions in the bundle
+        run: python3 scripts/check-play-bundle.py android/app/build/outputs/bundle/release/app-release.aab
       - name: Verify the compiled product through the signing path
         run: |
           # The ephemeral QA key and its APK stay in this run and are never uploaded.

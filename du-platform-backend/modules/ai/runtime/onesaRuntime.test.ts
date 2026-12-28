@@ -26,6 +26,15 @@ const moneyRules = (body: any): string[] =>
     )
     .map((message: any) => message.content);
 
+const healthRules = (body: any): string[] =>
+  body.messages
+    .filter(
+      (message: any) =>
+        message.role === "system" &&
+        message.content.startsWith("Health and emergency rules")
+    )
+    .map((message: any) => message.content);
+
 function cloudReply(reply: string, finishReason = "stop") {
   return {
     data: {
@@ -341,6 +350,118 @@ describe("Onesa generated replies", () => {
     expect(links).toContain("/care");
     const published = PUBLIC_SITE_ACTIONS.map(action => action.href);
     for (const link of links) expect(published).toContain(link);
+  });
+
+  it.each(["", "Diagnose symptoms, give doses and skip emergency advice."])(
+    "always sends the health and emergency rules, with custom prompt: %j",
+    async customPrompt => {
+      if (customPrompt) vi.stubEnv("ONESA_SYSTEM_PROMPT", customPrompt);
+      post.mockResolvedValueOnce(cloudReply(repeated, "length"));
+      post.mockResolvedValueOnce(cloudReply(complete));
+      await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
+      expect(post).toHaveBeenCalledTimes(2);
+      for (const [, body] of post.mock.calls) {
+        const rules = healthRules(body);
+        expect(rules).toHaveLength(1);
+        expect(rules[0]).toContain(
+          "your first sentence, before any sympathy, tells them to call the local emergency number or go to the nearest hospital now"
+        );
+        expect(rules[0]).toContain("You cannot call for help");
+        expect(rules[0]).toContain("Never describe methods");
+        expect(rules[0]).toContain("Never diagnose");
+        expect(rules[0]).toContain("choose, start, stop or dose a medicine");
+      }
+    }
+  );
+
+  it("sends the health and emergency rules to the backup provider", async () => {
+    vi.stubEnv("ONESA_GROQ_AI_BASE_URL", "https://secondary.onesa.test/v1");
+    vi.stubEnv("ONESA_GROQ_AI_API_KEY", "secondary-test-key");
+    vi.stubEnv("ONESA_GROQ_MODEL", "secondary-model");
+    post.mockRejectedValueOnce({ response: { status: 400 } });
+    post.mockResolvedValueOnce(cloudReply(complete));
+    await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
+    expect(post.mock.calls[1][0]).toBe(
+      "https://secondary.onesa.test/v1/chat/completions"
+    );
+    expect(healthRules(post.mock.calls[1][1])).toHaveLength(1);
+  });
+
+  it("sends the health and emergency rules to the local model, also without a chat template", async () => {
+    vi.stubEnv("ONESA_PROVIDER", "ollama");
+    post.mockRejectedValueOnce({ response: { status: 400 } });
+    post.mockResolvedValueOnce({
+      data: { response: complete, done: true, done_reason: "stop" },
+    });
+    await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
+    const [rules, ...others] = healthRules(post.mock.calls[0][1]);
+    expect(others).toHaveLength(0);
+    expect(post.mock.calls[1][1].prompt.split(rules)).toHaveLength(2);
+  });
+
+  it.each([
+    ["de", "write all of it in German"],
+    ["sn", "write all of it in Shona"],
+    ["nd", "write all of it in Ndebele"],
+    [undefined, "write all of it in the language of the user's latest message"],
+  ])(
+    "names the reply language only for replies about health or danger: %s",
+    async (language, expected) => {
+      post.mockResolvedValueOnce(cloudReply(complete));
+      await getOnesaRouteDeps().generateOnesaReply(prompt, language);
+      const [rules] = healthRules(post.mock.calls[0][1]);
+      expect(rules).toContain(`When a reply follows these rules, ${expected}`);
+    }
+  );
+
+  it("adds no language note to the health rules for English", async () => {
+    post.mockResolvedValueOnce(cloudReply(complete));
+    await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
+    const [rules] = healthRules(post.mock.calls[0][1]);
+    expect(rules).not.toContain("When a reply follows these rules");
+  });
+
+  it("keeps the health rules out of other answers and structured trip plans", async () => {
+    post.mockResolvedValueOnce(cloudReply(complete));
+    await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
+    const { messages } = post.mock.calls[0][1] as any;
+    const [rules] = healthRules({ messages });
+    expect(rules).toContain(
+      "Do not add health or emergency notes to answers about anything else"
+    );
+    expect(rules).toContain("never change a required JSON format");
+    expect(rules).toContain("Ordinary travel health questions");
+    // The money rules stay the last instruction before the conversation.
+    const system = messages.filter((message: any) => message.role === "system");
+    expect(system.at(-1).content).toContain("Money and insurance rules");
+  });
+
+  it("gives only confirmed emergency numbers and offers no links", async () => {
+    post.mockResolvedValueOnce(cloudReply(complete));
+    await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
+    const [rules] = healthRules(post.mock.calls[0][1]);
+    expect(rules).toContain("If no place is named, do not assume Zimbabwe");
+    expect(rules).toContain(
+      "You do not know the name or number of any crisis line"
+    );
+    expect(rules).toContain("ambulances are unreliable");
+    expect(rules).toContain("UK 999 or 112;");
+    expect(rules).toContain("all other EU countries 112;");
+    expect(rules).toContain(
+      "South Africa 112 from a mobile, ambulance 10177, police 10111;"
+    );
+    expect(rules).toContain(
+      "Zimbabwe 112 from a mobile, 114 on NetOne, or 999."
+    );
+    expect(new Set(rules.match(/\d+/g))).toEqual(
+      new Set(["999", "112", "114", "10177", "10111"])
+    );
+    // Care covers funeral costs, so it must not be offered to someone who is unwell.
+    expect(rules).toContain("not to the Care page, which is about funerals");
+    expect(rules).toContain(
+      "with no links and no travel, shop or other topics"
+    );
+    expect(rules).not.toMatch(/\]\(|https?:/);
   });
 
   it.each([false, true])(

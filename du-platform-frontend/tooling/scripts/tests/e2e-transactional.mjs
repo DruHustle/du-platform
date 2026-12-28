@@ -134,6 +134,7 @@ try {
           await page.locator("#hero").getByRole("link", { name: "Plan three days in Victoria Falls" }).click();
           await page.waitForURL("**/travel/planner?example=victoria-falls-3-days");
           const response = page.waitForResponse(r => r.url().endsWith("/api/ai/trip-plan") && r.request().method() === "POST");
+          await page.getByRole("button", { name: translations.ai_sharing.allow, exact: true }).click();
           await page.locator('main form button[type="submit"]').click();
           const draft = await response;
           assert.equal(draft.status(), 200);

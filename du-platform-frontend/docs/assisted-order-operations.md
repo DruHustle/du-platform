@@ -480,6 +480,15 @@ not inbox delivery. Raw reset tokens/private links/payloads are never listed;
 opaque provider reconciliation keys are available without disclosing reset hashes.
 Retry/closure/reconciliation actions record the acting administrator.
 
+**Account deletion requests:** each new request from the website or phone app queues
+one `deletion_operator` notice to the alert addresses, in the same transaction as the
+request. It gives the reference, the time and the Admin address, never the person's
+name, email or account number. Handle it in Admin → Service inbox → Account deletion
+requests: the account is not deleted until an administrator completes it there. Asking
+again while a request is pending sends no second notice. A notice that is still queued
+stays queued after the account is erased. Requests made before this notice existed are
+not announced, so check that list once after the release.
+
 The provider retains idempotency keys for 24 hours; this worker conservatively stops
 replay at 23 hours after its durable first-attempt timestamp. It uses the same final
 payload and key on every retry and permits at most five automatic attempts. Routing

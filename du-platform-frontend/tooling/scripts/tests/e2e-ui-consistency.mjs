@@ -401,6 +401,57 @@ try {
       `${width}px planner touch areas, passenger bounds and selected interests`
     );
 
+    // Nothing from the form may leave the page until the visitor allows it.
+    const planRequests = [];
+    await page.route("**/api/ai/trip-plan", route => {
+      planRequests.push(route);
+    });
+    const generate = page.getByRole("button", {
+      name: "Generate trip plan",
+      exact: true,
+    });
+    const allowSharing = page.getByRole("button", {
+      name: "Allow sharing",
+      exact: true,
+    });
+    const stopSharing = page.getByRole("button", {
+      name: "Stop sharing",
+      exact: true,
+    });
+    const tryToGenerate = async () => {
+      await generate.click({ force: true });
+      await page
+        .locator("main form")
+        .evaluate(form =>
+          form.dispatchEvent(
+            new Event("submit", { bubbles: true, cancelable: true })
+          )
+        );
+      await page.waitForTimeout(100);
+    };
+    await targetSize(allowSharing);
+    assert(await generate.isDisabled());
+    await tryToGenerate();
+    assert.equal(planRequests.length, 0, "A plan was sent before permission");
+    await allowSharing.click();
+    await targetSize(stopSharing);
+    assert.equal(planRequests.length, 0, "Permission alone sent a plan");
+    await generate.click();
+    await page.getByRole("button", { name: /generating/i }).waitFor();
+    for (let i = 0; !planRequests.length && i < 100; i++)
+      await page.waitForTimeout(20);
+    await stopSharing.click();
+    await allowSharing.waitFor();
+    await generate.waitFor();
+    assert.equal(planRequests.length, 1);
+    await planRequests[0].fulfill({ json: {} }).catch(() => {});
+    await tryToGenerate();
+    assert.equal(planRequests.length, 1, "A plan was sent after withdrawal");
+    assert.equal(await page.locator("main").getByRole("alert").count(), 0);
+    await assertFits(page);
+    await page.unroute("**/api/ai/trip-plan");
+    pass(`${width}px planner sends nothing without permission`);
+
     // Contact uses a portal: confirm it inherits the page's field/focus system.
     const contact = page.getByRole("button", {
       name: "Send a message",

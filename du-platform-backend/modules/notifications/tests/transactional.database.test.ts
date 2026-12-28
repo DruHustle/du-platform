@@ -149,6 +149,154 @@ describe.skipIf(!url)("durable transactional messages", () => {
       false
     );
   });
+  describe("telling the team about a deletion request", () => {
+    const password = "Synthetic-test-pass123!";
+    async function applicant(database: any = pool) {
+      const { AccountDeletionService } = await import(
+        "../../auth/accountDeletion"
+      );
+      const { hashPassword } = await import("../../../shared/passwords");
+      const person = await auth.createUser(
+        "Synthetic Person",
+        `${randomUUID()}@example.test`,
+        await hashPassword(password)
+      );
+      return {
+        person,
+        id: Number(person.id),
+        deletion: new AccountDeletionService(database),
+      };
+    }
+    const receipts = async (id: number) => {
+      const [rows] = await pool.query<any[]>(
+        "SELECT resource FROM audit_events WHERE domain='account_deletion' AND actor_id=?",
+        [id]
+      );
+      return rows;
+    };
+    // Leaves out the parts that are allowed to contain digits, so that an account
+    // number anywhere else in the message is noticed.
+    function expectNoPersonalDetails(
+      mail: any,
+      person: any,
+      reference: string
+    ) {
+      for (const part of [mail.subject, mail.text]) {
+        const rest = part
+          .replaceAll(reference, "")
+          .replace(/Received: .+ UTC/, "");
+        expect(rest).not.toMatch(/\d/);
+      }
+      const all = JSON.stringify(mail);
+      for (const detail of [
+        person.email,
+        person.email.split("@")[0],
+        "Synthetic Person",
+      ])
+        expect(all).not.toContain(detail);
+    }
+
+    it("queues one notice for simultaneous requests and none for a refused or repeated one", async () => {
+      const { person, id, deletion } = await applicant();
+      await expect(
+        deletion.request(id, 0, "wrong password")
+      ).rejects.toMatchObject({ statusCode: 403 });
+      await expect(deletion.request(id, 1, password)).rejects.toMatchObject({
+        statusCode: 401,
+      });
+      expect(await jobs()).toHaveLength(0);
+
+      const results = await Promise.all(
+        Array.from({ length: 4 }, () => deletion.request(id, 0, password))
+      );
+      const { requestId } = results[0];
+      for (const result of results) expect(result).toEqual(results[0]);
+      expect(await deletion.request(id, 0, password)).toEqual(results[0]);
+      const rows = await jobs();
+      expect(rows).toHaveLength(1);
+      expect(rows[0]).toMatchObject({
+        kind: "deletion_operator",
+        entity_id: requestId,
+        user_id: null,
+        status: "pending",
+      });
+
+      const mail = JSON.parse(
+        crypto.openOrderAccess(rows[0].encrypted_payload)
+      );
+      expect(mail.from).toBe("service@example.test");
+      expect(mail.text).toContain(`Reference: ${requestId}`);
+      expect(mail.text).toMatch(
+        new RegExp(`Received: \\d+ \\w+ ${new Date().getUTCFullYear()}.+ UTC`)
+      );
+      expect(mail.text).toContain("https://fixture.example.test/admin ");
+      expect(mail.text).toContain("not deleted until someone completes");
+      expect(mail.html).toContain(requestId);
+      expectNoPersonalDetails(mail, person, requestId);
+    });
+
+    it("holds the notice while messages are paused and still sends it to the team after the account is erased", async () => {
+      const { person, id, deletion } = await applicant();
+      vi.stubEnv("OUTBOUND_MESSAGES_PAUSED", "true");
+      const { requestId } = await deletion.request(id, 0, password);
+      const send = vi.fn(async () => "provider-deletion");
+      await worker(pool, send);
+      expect(send).not.toHaveBeenCalled();
+      const [waiting] = await jobs();
+      expect(waiting.status).toBe("pending");
+
+      await deletion.fulfill(requestId);
+      expect(await auth.findUserById(id)).toBeFalsy();
+      expect(await jobs()).toEqual([waiting]);
+
+      vi.stubEnv("OUTBOUND_MESSAGES_PAUSED", "false");
+      await worker(pool, send);
+      expect(send).toHaveBeenCalledOnce();
+      const [mail, key] = send.mock.calls[0] as any[];
+      expect(mail.to).toEqual(["operator@example.test"]);
+      expect(key).toBe(`du-service/deletion/${requestId}/operator`);
+      expectNoPersonalDetails(mail, person, requestId);
+      expect((await jobs())[0].status).toBe("accepted");
+    });
+
+    it.each(["queue", "commit"])(
+      "keeps neither request nor notice when the %s fails, so asking again works",
+      async step => {
+        const c = await pool.getConnection(),
+          execute = c.execute.bind(c);
+        const proxy = new Proxy(c, {
+          get(target, key) {
+            if (key === "execute" && step === "queue")
+              return async (sql: any, values: any) => {
+                if (String(sql).includes("INSERT INTO transactional_messages"))
+                  throw new Error("Synthetic queue failure");
+                return execute(sql, values);
+              };
+            if (key === "commit" && step === "commit")
+              return async () => {
+                throw new Error("Synthetic commit failure");
+              };
+            const v = Reflect.get(target, key);
+            return typeof v === "function" ? v.bind(target) : v;
+          },
+        });
+        // Work done on any other connection would survive the rollback.
+        const getConnection = vi
+          .fn(() => pool.getConnection())
+          .mockResolvedValueOnce(proxy);
+        const { id, deletion } = await applicant({ getConnection });
+        await expect(deletion.request(id, 0, password)).rejects.toThrow(
+          `Synthetic ${step} failure`
+        );
+        expect(await receipts(id)).toHaveLength(0);
+        expect(await jobs()).toHaveLength(0);
+
+        const { requestId } = await deletion.request(id, 0, password);
+        expect(await receipts(id)).toEqual([{ resource: requestId }]);
+        expect(await jobs()).toHaveLength(1);
+      }
+    );
+  });
   it("stores enquiry and independent notification intents atomically, without marketing consent", async () => {
     const input = enquiry();
     const result = await service.contact(input);

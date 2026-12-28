@@ -5,6 +5,12 @@ import {
   experienceMediaSignal,
 } from "@/modules/ai/lib/useExperienceRequests";
 import { useMediaStream } from "@/modules/ai/lib/useMediaStream";
+import { useVoiceSharing } from "@/modules/ai/lib/useVoiceSharing";
+import {
+  aiSharingSignal,
+  isAiSharingAllowed,
+} from "@/modules/ai/lib/aiSharing";
+import AiSharingNotice from "@/modules/ai/components/AiSharingNotice";
 import Layout from "@/components/Layout";
 import { CSRF_HEADERS } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -85,6 +91,10 @@ export default function TourismAugmentedExperiencePage() {
   const [isGlobeZoomTransitioning, setIsGlobeZoomTransitioning] =
     useState(false);
   const [answer, setAnswer] = useState("");
+  // A place found with the visitor's location says where they are.
+  const [placeFromLocation, setPlaceFromLocation] = useState(false);
+  // Onesa's last reply to the visitor, unlike the guide's own text about a place.
+  const visitorReplyRef = useRef("");
   const [locationStatus, setLocationStatus] = useState("");
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState("");
@@ -126,6 +136,16 @@ export default function TourismAugmentedExperiencePage() {
   const recordingTurnTimerRef = useRef<number | null>(null);
   const isConversationModeRef = useRef(false);
   const isRecordingRef = useRef(false);
+  const voiceSharing = useVoiceSharing(() => {
+    setVoiceNarrationEnabled(false);
+    setVoiceStatus("");
+    if (!isConversationModeRef.current) return;
+    isConversationModeRef.current = false;
+    stopRecording();
+    setIsConversationMode(false);
+    setLoading(false);
+  });
+  const locationNotShared = placeFromLocation && !voiceSharing.allowed;
   const cameraVideoRef = useRef<HTMLVideoElement | null>(null);
   const cameraStreamRef = useRef<MediaStream | null>(null);
   const guidanceIntervalRef = useRef<number | null>(null);
@@ -385,6 +405,8 @@ export default function TourismAugmentedExperiencePage() {
           return;
         }
         setSelectedPlaceId(inferred);
+        setPlaceFromLocation(true);
+        voiceSharing.showNotice();
         setLocationStatus(ui.locationDetected);
       },
       () => {
@@ -402,8 +424,18 @@ export default function TourismAugmentedExperiencePage() {
 
   const queryAI = useCallback(
     async (inputPrompt?: string) => {
-      const signal = getGuideSignal();
-      if (signal.aborted) return;
+      const guideSignal = getGuideSignal();
+      if (guideSignal.aborted) return;
+      if (placeFromLocation && !isAiSharingAllowed("voice")) {
+        loadingRef.current = false;
+        setLoading(false);
+        setError("");
+        setAnswer(buildLocalGuidance(selectedPlace, cameraEnabled, uiLanguage));
+        return;
+      }
+      const signal = placeFromLocation
+        ? aiSharingSignal("voice", guideSignal)
+        : guideSignal;
       const trimmed = String(inputPrompt ?? "").trim();
       if (Date.now() < aiBackoffUntilRef.current) {
         const response = buildLocalGuidance(
@@ -471,6 +503,7 @@ export default function TourismAugmentedExperiencePage() {
           const { data } = await sendOnesaChatMessage({
             messages: [{ role: "user", content: prompt }],
             language: uiLanguage,
+            sharing: placeFromLocation ? "voice" : "guide-text",
             signal,
           });
           const reply = String(data?.reply ?? "").trim();
@@ -522,6 +555,9 @@ export default function TourismAugmentedExperiencePage() {
       selectedPlace.name,
       arOverlayEnabled,
       checkHealth,
+      // Ask again when the visitor allows or stops sharing the place they are near.
+      locationNotShared,
+      placeFromLocation,
       selectedLanguageLabel,
       ui.localGuidanceMode,
       uiLanguage,
@@ -538,7 +574,7 @@ export default function TourismAugmentedExperiencePage() {
         method: "POST",
         headers: CSRF_HEADERS,
         body: formData,
-        signal: experienceMediaSignal(signal),
+        signal: experienceMediaSignal(aiSharingSignal("voice", signal)),
       });
       if (!res.ok) {
         const msg = await res.text().catch(() => "");
@@ -551,7 +587,8 @@ export default function TourismAugmentedExperiencePage() {
   );
 
   const processConversation = async (blob: Blob) => {
-    const signal = getGuideSignal();
+    if (!isAiSharingAllowed("voice")) return;
+    const signal = aiSharingSignal("voice", getGuideSignal());
     if (signal.aborted) return;
     setLoading(true);
     setVoiceStatus(ui.transcribing);
@@ -580,10 +617,12 @@ export default function TourismAugmentedExperiencePage() {
       const { data } = await sendOnesaChatMessage({
         messages: [{ role: "user", content: prompt }],
         language: uiLanguage,
+        sharing: "voice",
         signal,
       });
       if (signal.aborted || !isConversationModeRef.current) return;
       const reply = String(data?.reply ?? "").trim();
+      visitorReplyRef.current = reply;
       setAnswer(
         reply || buildLocalGuidance(selectedPlace, cameraEnabled, uiLanguage)
       );
@@ -599,10 +638,15 @@ export default function TourismAugmentedExperiencePage() {
 
   const speakWithTts = useCallback(
     async (text: string, force = false) => {
-      const signal = getNarrationSignal();
-      if (signal.aborted || !text) return;
-      const normalized = String(text).trim();
+      const normalized = String(text ?? "").trim();
       if (!normalized) return;
+      const isPersonal =
+        placeFromLocation || normalized === visitorReplyRef.current;
+      if (isPersonal && !isAiSharingAllowed("voice")) return;
+      const signal = isPersonal
+        ? aiSharingSignal("voice", getNarrationSignal())
+        : getNarrationSignal();
+      if (signal.aborted) return;
       const now = Date.now();
       if (
         normalized === lastNarratedTextRef.current &&
@@ -773,6 +817,7 @@ export default function TourismAugmentedExperiencePage() {
       arOverlayEnabled,
       isConversationMode,
       narrationVolume,
+      placeFromLocation,
       selectedVoiceGender,
       speakWithBrowserVoice,
       queueNarrationRetry,
@@ -821,6 +866,10 @@ export default function TourismAugmentedExperiencePage() {
 
   const handleVoiceNarrationToggle = useCallback(() => {
     const next = !voiceNarrationEnabled;
+    if (next && placeFromLocation && !isAiSharingAllowed("voice")) {
+      voiceSharing.ask("narration");
+      return;
+    }
     setVoiceNarrationEnabled(next);
 
     if (!next) {
@@ -870,6 +919,7 @@ export default function TourismAugmentedExperiencePage() {
     answer,
     cameraEnabled,
     narrationLines.length,
+    placeFromLocation,
     selectedPlace,
     selectedPlaceId,
     speakWithTts,
@@ -878,6 +928,7 @@ export default function TourismAugmentedExperiencePage() {
     ui.waitingNarrationText,
     uiLanguage,
     voiceNarrationEnabled,
+    voiceSharing.ask,
   ]);
 
   const stopRecording = useCallback(() => {
@@ -895,7 +946,7 @@ export default function TourismAugmentedExperiencePage() {
   }, [clearRecordingTurnTimer, microphone]);
 
   const startRecording = useCallback(async () => {
-    if (isRecordingRef.current) return;
+    if (isRecordingRef.current || !isAiSharingAllowed("voice")) return;
     setMicrophoneError("");
     if (!navigator.mediaDevices?.getUserMedia) {
       isConversationModeRef.current = false;
@@ -979,6 +1030,10 @@ export default function TourismAugmentedExperiencePage() {
 
   const handleConversationToggle = useCallback(async () => {
     if (!isConversationMode) {
+      if (!isAiSharingAllowed("voice")) {
+        voiceSharing.ask("conversation");
+        return;
+      }
       isConversationModeRef.current = true;
       setIsConversationMode(true);
       await startRecording();
@@ -988,7 +1043,7 @@ export default function TourismAugmentedExperiencePage() {
     stopRecording();
     setIsConversationMode(false);
     setVoiceStatus("");
-  }, [isConversationMode, startRecording, stopRecording]);
+  }, [isConversationMode, startRecording, stopRecording, voiceSharing.ask]);
 
   const stopCamera = useCallback(() => {
     // Stop periodic guidance loop and release hardware resources immediately.
@@ -1088,6 +1143,7 @@ export default function TourismAugmentedExperiencePage() {
     arOverlayEnabled,
     voiceNarrationEnabled,
     isConversationMode,
+    locationNotShared,
     narrationLines.length,
     selectedPlaceId,
     speakWithTts,
@@ -1317,6 +1373,7 @@ export default function TourismAugmentedExperiencePage() {
                       );
                     }
                     setSelectedPlaceId(nextId);
+                    setPlaceFromLocation(false);
                   }}
                 >
                   <option value="" disabled>
@@ -1332,6 +1389,7 @@ export default function TourismAugmentedExperiencePage() {
               {locationStatus ? (
                 <p className="text-xs text-white/70 leading-relaxed">
                   {locationStatus}
+                  {locationNotShared ? ` ${t("ai_sharing.voice.hint")}` : ""}
                 </p>
               ) : null}
               <div className="mt-2 border-t border-white/10 pt-3">
@@ -1515,6 +1573,23 @@ export default function TourismAugmentedExperiencePage() {
                       ) : null}
                     </div>
                   </div>
+                  {voiceSharing.noticeShown ? (
+                    <AiSharingNotice
+                      kind="voice"
+                      ref={voiceSharing.noticeRef}
+                      className="mt-3 scroll-my-24"
+                      onAllow={() => {
+                        const action = voiceSharing.takeWaitingAction();
+                        if (action === "conversation")
+                          void handleConversationToggle();
+                        else if (
+                          action === "narration" &&
+                          !voiceNarrationEnabled
+                        )
+                          handleVoiceNarrationToggle();
+                      }}
+                    />
+                  ) : null}
                   <div className="mt-2 border-t border-white/15" />
                   {selectedPlaceId ? (
                     <>

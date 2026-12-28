@@ -95,17 +95,18 @@ With Android SDK Platform 36 and Build Tools 36.0.0 installed, run `python3 scri
 
 ### Google Play App Bundle
 
-In the Play Console app for `com.diasporaunlocked.app`, check the highest version code across all tracks and the registered **upload certificate** fingerprint under App integrity. Use the release code approved for the next upload, update the Expo and tracked native versions together (`tests/releaseVersion.test.ts` fails if any of them differ), and build the full release bundle. The Android release packaging workflow builds the full AAB and checks each configured ABI. Pull requests from release/ branches in this repository retain the original unsigned bundle for owner signing for two days. The manual “Retain the complete unsigned AAB” option also saves it for two days. The separate directly installable QA APK targets arm64.
+In the Play Console app for `com.diasporaunlocked.app`, check the highest version code across all tracks and the registered **upload certificate** fingerprint under App integrity. Use the release code approved for the next upload, update the Expo and tracked native versions together (`tests/releaseVersion.test.ts` fails if any of them differ), and build the full release bundle. The Android release packaging workflow builds the full AAB and checks each configured ABI, R8’s mapping file and the permissions. Pull requests from release/ branches in this repository retain the original unsigned bundle for owner signing for two days. The manual “Retain the complete unsigned AAB” option also saves it for two days. The separate directly installable QA APK targets arm64.
 
 ```sh
 export EXPO_PUBLIC_API_URL=https://www.diasporaunlocked.com/api
 (cd android && bash gradlew :app:bundleRelease)
 ```
 
-Use JDK 17 or later, Python 3.11 or later, and the Google bundletool JAR (`BUNDLETOOL_JAR`, version and SHA-256 pinned in the Android workflow). Set `PLAY_UPLOAD_KEYSTORE`, `PLAY_UPLOAD_ALIAS`, `PLAY_UPLOAD_STORE_PASSWORD`, `PLAY_UPLOAD_KEY_PASSWORD` and `PLAY_UPLOAD_CERT_SHA256` in the signing environment. Set `RELEASE_VERSION_CODE` to the intended numeric code. This verifies the package, manifest, version, JAR signature and selected upload certificate before recording the SHA-256. The certificate password stays in the environment.
+Use JDK 17 or later, Python 3.11 or later, and the Google bundletool JAR (`BUNDLETOOL_JAR`, version and SHA-256 pinned in the Android workflow). Set `PLAY_UPLOAD_KEYSTORE`, `PLAY_UPLOAD_ALIAS`, `PLAY_UPLOAD_STORE_PASSWORD`, `PLAY_UPLOAD_KEY_PASSWORD` and `PLAY_UPLOAD_CERT_SHA256` in the signing environment. Set `RELEASE_VERSION_CODE` to the intended numeric code. The first command refuses a bundle that is missing native libraries or R8’s mapping file, or that asks for a permission blocked in `app.json`. Google Play reads the mapping file from the bundle, so crash reports show the original names. The signing step verifies the package, manifest, version, JAR signature and selected upload certificate before recording the SHA-256. The certificate password stays in the environment.
 
 ```sh
 bundle=android/app/build/outputs/bundle/release/app-release.aab
+python3 scripts/check-play-bundle.py "$bundle"
 python3 scripts/sign-play-bundle.py sign "$bundle" play-upload.aab --version-code "$RELEASE_VERSION_CODE"
 python3 scripts/sign-play-bundle.py verify play-upload.aab --version-code "$RELEASE_VERSION_CODE"
 ```

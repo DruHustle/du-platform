@@ -7,6 +7,12 @@ import {
   experienceMediaSignal,
 } from "@/modules/ai/lib/useExperienceRequests";
 import { useMediaStream } from "@/modules/ai/lib/useMediaStream";
+import { useVoiceSharing } from "@/modules/ai/lib/useVoiceSharing";
+import {
+  aiSharingSignal,
+  isAiSharingAllowed,
+} from "@/modules/ai/lib/aiSharing";
+import AiSharingNotice from "@/modules/ai/components/AiSharingNotice";
 import Layout from "@/components/Layout";
 import { CSRF_HEADERS } from "@/lib/api";
 import { Button } from "@/components/ui/button";
@@ -104,6 +110,8 @@ export default function TourismVirtualExperiencePage() {
   const [isNarrationPlaying, setIsNarrationPlaying] = useState(false);
   const [conversationTranscript, setConversationTranscript] = useState("");
   const [conversationResponse, setConversationResponse] = useState("");
+  // Onesa's last reply to the visitor, unlike the guide's own text about a place.
+  const visitorReplyRef = useRef("");
   const [audioReady, setAudioReady] = useState(false);
   const [aiStatus, setAiStatus] = useState("");
   const [isFullscreen, setIsFullscreen] = useState(false);
@@ -156,6 +164,15 @@ export default function TourismVirtualExperiencePage() {
   const recordingTurnTimerRef = useRef<number | null>(null);
   const isConversationModeRef = useRef(false);
   const isRecordingRef = useRef(false);
+  const voiceSharing = useVoiceSharing(() => {
+    setIsTtsEnabled(false);
+    if (!isConversationModeRef.current) return;
+    isConversationModeRef.current = false;
+    pushToTalkHeldRef.current = false;
+    stopRecording();
+    setIsConversationMode(false);
+    setAiStatus(ui.systemReady);
+  });
   const globeTransitionTimerRef = useRef<number | null>(null);
 
   const localizedDestinations = useMemo(
@@ -407,6 +424,7 @@ export default function TourismVirtualExperiencePage() {
         const { data } = await sendOnesaChatMessage({
           messages: [{ role: "user", content: prompt }],
           language: uiLanguage,
+          sharing: "guide-text",
           signal,
         });
         if (signal.aborted) return;
@@ -490,8 +508,12 @@ export default function TourismVirtualExperiencePage() {
     force = false,
     waitForCompletion = false
   ): Promise<boolean> => {
-    const signal = getNarrationSignal();
-    if (signal.aborted || !text) return false;
+    const isPersonal = text === visitorReplyRef.current;
+    if (!text || (isPersonal && !isAiSharingAllowed("voice"))) return false;
+    const signal = isPersonal
+      ? aiSharingSignal("voice", getNarrationSignal())
+      : getNarrationSignal();
+    if (signal.aborted) return false;
     if (!force && !narrationEnabledRef.current) return false;
     let cloudFailureReason = "";
 
@@ -1010,7 +1032,7 @@ export default function TourismVirtualExperiencePage() {
         method: "POST",
         headers: CSRF_HEADERS,
         body: formData,
-        signal: experienceMediaSignal(signal),
+        signal: experienceMediaSignal(aiSharingSignal("voice", signal)),
       });
       if (!res.ok) {
         const message = await res.text().catch(() => "");
@@ -1028,7 +1050,7 @@ export default function TourismVirtualExperiencePage() {
         method: "POST",
         headers: CSRF_HEADERS,
         body: blob,
-        signal: experienceMediaSignal(signal),
+        signal: experienceMediaSignal(aiSharingSignal("voice", signal)),
       });
       if (!res.ok) {
         const message = await res.text().catch(() => "");
@@ -1041,7 +1063,8 @@ export default function TourismVirtualExperiencePage() {
   );
 
   const transcribeWithBrowserSpeech = useCallback(
-    async (signal: AbortSignal): Promise<string> => {
+    async (guideSignal: AbortSignal): Promise<string> => {
+      const signal = aiSharingSignal("voice", guideSignal);
       if (typeof window === "undefined") {
         throw new Error("Browser speech recognition unavailable");
       }
@@ -1126,7 +1149,8 @@ export default function TourismVirtualExperiencePage() {
   );
 
   const processConversation = async (blob: Blob) => {
-    const signal = getGuideSignal();
+    if (!isAiSharingAllowed("voice")) return;
+    const signal = aiSharingSignal("voice", getGuideSignal());
     if (signal.aborted) return;
     setLoading(true);
     setAiStatus(ui.transcribing);
@@ -1167,11 +1191,13 @@ export default function TourismVirtualExperiencePage() {
           },
         ],
         language: uiLanguage,
+        sharing: "voice",
         signal,
       });
 
       if (signal.aborted || !isConversationModeRef.current) return;
       const reply = String(data?.reply ?? "").trim() || ui.guideThinking;
+      visitorReplyRef.current = reply;
       setVirtualNarrative(reply);
       setConversationResponse(reply);
       await speakWithTts(reply, true);
@@ -1198,6 +1224,7 @@ export default function TourismVirtualExperiencePage() {
         const { data } = await sendOnesaChatMessage({
           messages: [{ role: "user", content: fallbackPrompt }],
           language: uiLanguage,
+          sharing: "voice",
           signal,
         });
         if (signal.aborted) return;
@@ -1298,7 +1325,7 @@ export default function TourismVirtualExperiencePage() {
   }, [clearRecordingTurnTimer, microphone]);
 
   const startRecording = useCallback(async () => {
-    if (isRecordingRef.current) return;
+    if (isRecordingRef.current || !isAiSharingAllowed("voice")) return;
     if (!isConversationModeRef.current) return;
     if (!navigator.mediaDevices?.getUserMedia) {
       setAiStatus(ui.micNotSupported);
@@ -1559,6 +1586,10 @@ export default function TourismVirtualExperiencePage() {
 
   const handleConversationToggle = useCallback(async () => {
     if (!isConversationMode) {
+      if (!isAiSharingAllowed("voice")) {
+        voiceSharing.ask("conversation");
+        return;
+      }
       isConversationModeRef.current = true;
       setIsSoundEnabled(false);
       setIsTtsEnabled(false);
@@ -1571,6 +1602,7 @@ export default function TourismVirtualExperiencePage() {
       }
       cancelBrowserSpeech();
       await unlockAudio();
+      if (!isConversationModeRef.current) return;
       setIsConversationMode(true);
       setAiStatus(ui.holdToSpeakHint ?? ui.systemReady);
       return;
@@ -1585,6 +1617,7 @@ export default function TourismVirtualExperiencePage() {
     ui.holdToSpeakHint,
     ui.systemReady,
     unlockAudio,
+    voiceSharing.ask,
   ]);
 
   const handlePushToTalkStart = useCallback(() => {
@@ -1654,6 +1687,7 @@ export default function TourismVirtualExperiencePage() {
         const { data } = await sendOnesaChatMessage({
           messages: [{ role: "user", content: prompt }],
           language: uiLanguage,
+          sharing: "guide-text",
           signal,
         });
         if (signal.aborted) return;
@@ -1771,6 +1805,7 @@ export default function TourismVirtualExperiencePage() {
         const { data } = await sendOnesaChatMessage({
           messages: [{ role: "user", content: prompt }],
           language: uiLanguage,
+          sharing: "guide-text",
           signal,
         });
         if (signal.aborted) return;
@@ -2071,9 +2106,12 @@ export default function TourismVirtualExperiencePage() {
                     onPointOfInterestClick={handlePointOfInterestClick}
                     onPointOfInterestInfoClick={handlePointOfInterestInfoClick}
                     onToggleNarration={handleNarrationToggle}
-                    onToggleConversation={() => {
-                      void handleConversationToggle();
-                    }}
+                    onToggleConversation={
+                      // The sharing notice cannot be seen in a headset.
+                      voiceSharing.allowed
+                        ? () => void handleConversationToggle()
+                        : undefined
+                    }
                     onLandmarkClick={position => {
                       void handleLandmarkClick(position);
                     }}
@@ -2513,6 +2551,17 @@ export default function TourismVirtualExperiencePage() {
                       ) : null}
                     </div>
                   </div>
+                  {voiceSharing.noticeShown ? (
+                    <AiSharingNotice
+                      kind="voice"
+                      ref={voiceSharing.noticeRef}
+                      className="mt-3 scroll-my-24"
+                      onAllow={() => {
+                        if (voiceSharing.takeWaitingAction())
+                          void handleConversationToggle();
+                      }}
+                    />
+                  ) : null}
                   <div className="mt-2 border-t border-white/15" />
                   {selectedDestinationId ? (
                     <>

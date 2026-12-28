@@ -174,6 +174,9 @@ const responsive = async name => {
   }
   pass(`${name} populated view fits 375, 768, and 1440 pixels`);
 };
+// Onesa asks before it shares anything a visitor types, chooses or says.
+const allowSharing = () =>
+  page.getByRole("button", { name: "Allow sharing", exact: true }).click();
 const chooseVr = async () => {
   await goto("/travel/virtual-experience");
   await page.locator("#vr-destination").selectOption({ index: 1 });
@@ -270,6 +273,7 @@ try {
   await page
     .getByRole("textbox", { name: "Message to Onesa" })
     .fill("Victoria Falls tourism");
+  await allowSharing();
   await page.getByRole("button", { name: /^send$/i }).click();
   await expectText("Victoria Falls is a strong first stop.");
   pass("mobile chat sends a message to the local mock and renders its reply");
@@ -300,6 +304,7 @@ try {
   pass("chat reports a provider outage and recovers on the next message");
 
   await goto("/travel/planner");
+  await allowSharing();
   await page.getByRole("button", { name: /generate trip plan/i }).click();
   await page.getByRole("button", { name: /download pdf/i }).waitFor();
   // Check the estimate status rather than its full display sentence.
@@ -442,7 +447,20 @@ try {
       r.url().endsWith("/api/speech") &&
       r.request().headers()["content-type"]?.includes("multipart")
   );
+  const microphones = () =>
+    page.evaluate(
+      () => window.__streams.flatMap(s => s.getAudioTracks()).length
+    );
   await page.getByRole("button", { name: /^conversation: off$/i }).click();
+  await page.getByRole("group", { name: "Sharing your voice" }).waitFor();
+  await page.waitForTimeout(300);
+  assert.equal(await microphones(), 0, "The microphone started too early");
+  assert.equal(
+    await page.getByRole("button", { name: /^conversation: on$/i }).count(),
+    0,
+    "Conversation must wait for permission"
+  );
+  await allowSharing();
   await page.getByRole("button", { name: /^voice input: on$/i }).click();
   assert.equal((await sttRequest).status(), 200);
   await page.getByRole("button", { name: /^conversation: on$/i }).click();
@@ -477,6 +495,33 @@ try {
   pass(
     "turning conversation off ignores a late transcription instead of starting another AI request"
   );
+  await page.getByRole("button", { name: /^conversation: off$/i }).click();
+  await page.waitForFunction(() =>
+    window.__streams
+      .flatMap(s => s.getAudioTracks())
+      .some(t => t.readyState === "live")
+  );
+  const sentAfterStop = [];
+  page.on("request", request => {
+    if (request.method() === "POST") sentAfterStop.push(request.url());
+  });
+  await page.getByRole("button", { name: "Stop sharing", exact: true }).click();
+  await page.getByRole("button", { name: /^conversation: off$/i }).waitFor();
+  await page.waitForTimeout(400);
+  assert(
+    await page.evaluate(() =>
+      window.__streams
+        .flatMap(s => s.getAudioTracks())
+        .every(t => t.readyState === "ended")
+    ),
+    "Stopping sharing must release the microphone"
+  );
+  assert.deepEqual(
+    sentAfterStop.filter(url => url.endsWith("/api/speech")),
+    [],
+    "A recording must not be sent after sharing stops"
+  );
+  pass("stopping sharing ends the conversation and releases the microphone");
   await responsive("ar");
   await page.getByRole("link", { name: /back to travel/i }).click();
   assert(
@@ -501,6 +546,7 @@ try {
   await page.getByRole("button", { name: /^turn camera on$/i }).click();
   await expectText(/camera.*(fail|access|denied)/i);
   await page.getByRole("button", { name: /^conversation: off$/i }).click();
+  await allowSharing();
   await expectText(/microphone.*(denied|access)/i);
   assert.equal(
     await page.getByRole("button", { name: /^conversation: on$/i }).count(),
@@ -532,6 +578,7 @@ try {
     .last()
     .click();
   await page.getByRole("button", { name: /^conversation: off$/i }).click();
+  await allowSharing();
   const pendingTalk = page
     .getByRole("button", { name: /push to talk|release to send/i })
     .first();
@@ -606,6 +653,59 @@ try {
     "AR locates Bulawayo correctly and keeps manual selection for locations outside the guide"
   );
   await context.close();
+
+  // Allowing sharing for a located place must not carry out an older press.
+  for (const press of ["conversation", "narration"]) {
+    context = await newContext(
+      768,
+      `window.__microphone=0;navigator.mediaDevices.getUserMedia=async()=>{window.__microphone++;throw new DOMException('Denied by test','NotAllowedError')};`
+    );
+    await context.grantPermissions(["geolocation"]);
+    await context.setGeolocation({ latitude: -20.15, longitude: 28.58 });
+    await page.route("**/api/speech", route =>
+      route.fulfill({ contentType: "audio/wav", body: audio })
+    );
+    await page.route("**/api/ai/chat", route =>
+      route.fulfill({
+        json: { success: true, data: { reply: "Guidance for this place." } },
+      })
+    );
+    await goto("/travel/augmented-experience");
+    const toggle = state =>
+      page.getByRole("button", {
+        name: new RegExp(`^${press}: ${state}$`, "i"),
+      });
+    const locate = async () => {
+      await page.getByRole("button", { name: /use my location/i }).click();
+      await page.waitForFunction(
+        () => document.querySelector("#aug-place")?.value === "bulawayo"
+      );
+    };
+    if (press === "conversation") {
+      await toggle("off").click();
+      await page.getByRole("group", { name: "Sharing your voice" }).waitFor();
+      await locate();
+      await allowSharing();
+      await expectText("Guidance for this place.");
+      assert.equal(await page.evaluate(() => window.__microphone), 0);
+      await toggle("off").waitFor();
+    } else {
+      await locate();
+      await toggle("off").click();
+      await page.getByRole("group", { name: "Sharing your voice" }).waitFor();
+      await page.locator("#aug-place").selectOption({ index: 1 });
+      await toggle("off").click();
+      await toggle("on").waitFor();
+      await allowSharing();
+      await page
+        .getByRole("button", { name: "Stop sharing", exact: true })
+        .waitFor();
+      await page.waitForTimeout(300);
+      await toggle("on").waitFor();
+    }
+    await context.close();
+  }
+  pass("allowing sharing for a place does not carry out an older AR press");
 
   for (const mode of ["ar", "vr"]) {
     context = await newContext(
@@ -815,6 +915,7 @@ try {
     .last()
     .click();
   await page.getByRole("button", { name: /^conversation: off$/i }).click();
+  await allowSharing();
   const talk = page
     .getByRole("button", { name: /push to talk|release to send/i })
     .first();
@@ -833,6 +934,10 @@ try {
   pass(
     "desktop VR fallback supports push-to-talk transcription and AI response without a headset"
   );
+  await page.getByRole("button", { name: "Stop sharing", exact: true }).click();
+  await page.getByRole("button", { name: /^conversation: off$/i }).waitFor();
+  assert.equal(await talk.count(), 0, "Push to talk must go with sharing");
+  pass("stopping sharing leaves the VR conversation");
   await context.close();
 
   context = await newContext(

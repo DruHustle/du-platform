@@ -145,7 +145,7 @@ export function VRFloatingControls({
   narrationActive: boolean;
   conversationActive: boolean;
   onToggleNarration: () => void;
-  onToggleConversation: () => void;
+  onToggleConversation?: () => void;
 }) {
   const { camera } = useThree();
   const panelRef = useRef<THREE.Group>(null);
@@ -172,12 +172,14 @@ export function VRFloatingControls({
         onClick={onToggleNarration}
         position={[-0.44, 0, 0]}
       />
-      <VRControlButton
-        label={conversationLabel}
-        active={conversationActive}
-        onClick={onToggleConversation}
-        position={[0.44, 0, 0]}
-      />
+      {onToggleConversation ? (
+        <VRControlButton
+          label={conversationLabel}
+          active={conversationActive}
+          onClick={onToggleConversation}
+          position={[0.44, 0, 0]}
+        />
+      ) : null}
     </group>
   );
 }

@@ -59,6 +59,14 @@ release builds intentionally do not use the template's public debug key; set up
 release signing through the release environment. EAS profiles in `eas.json` are
 configuration only, not evidence of a submitted or signed release.
 
+Android release builds go through R8, which removes unused code and resources,
+optimizes the rest and renames it. Development builds do not, so try a release
+build after adding a native library. If one needs a keep rule, add it with its
+reason under `extraProguardRules` for `expo-build-properties` in `app.json`.
+`android.blockedPermissions` there keeps out Android permissions that libraries
+ask for and the app does not use. When the app collects a new kind of personal
+data, add it to `ios.privacyManifests` and to both stores' privacy answers.
+
 Custom-scheme links use `diasporaunlocked://`; HTTPS app/universal link filters
 are configured for account, Travel and Shop paths. Production verification still
 requires hosting the correct Android assetlinks and Apple association documents

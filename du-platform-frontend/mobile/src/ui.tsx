@@ -87,9 +87,11 @@ export function Action({title, onPress, disabled = false, secondary = false, sel
   accessibilityLabel?: string;
   icon?: IconName;
 }) {
-  const label = <Text style={[styles.buttonText, secondary && styles.secondaryText]}>{title}</Text>;
+  // The label takes all the free width. In a box as narrow as its own text, Android 15 and later can move the last word
+  // to a second line that nobody sees: it needs a little more room to draw letters than React Native measures for them.
+  const label = <Text style={[styles.buttonText, secondary && styles.secondaryText, icon && styles.iconText]}>{title}</Text>;
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel} accessibilityState={{disabled, selected, expanded}} disabled={disabled} onPress={onPress} style={({pressed}) => [styles.button, secondary && styles.secondary, disabled && styles.disabled, pressed && styles.pressed]}>
-    {icon ? <View style={styles.buttonRow}><Icon name={icon} size={18} color={secondary ? colors.goldText : colors.onGold} />{label}</View> : label}
+    {icon ? <View style={styles.buttonRow}><View style={styles.buttonIcon}><Icon name={icon} size={18} color={secondary ? colors.goldText : colors.onGold} /></View>{label}</View> : label}
   </Pressable>;
 }
 export function Field({label, onFocus, onBlur, ...props}: TextInputProps & {label: string}) {
@@ -101,7 +103,7 @@ export function Field({label, onFocus, onBlur, ...props}: TextInputProps & {labe
     style={[styles.input, focused && styles.focused, props.editable === false && styles.locked, props.multiline && styles.multiline, props.style]} /></View>;
 }
 export function Message({message, error = false}: {message: string; error?: boolean}) { return <Text accessibilityRole={error ? "alert" : "text"} style={[styles.message, error && styles.error]}>{message}</Text>; }
-export function Loading({label = "Loading…"}: {label?: string}) { return <View style={styles.loading}><ActivityIndicator color={colors.gold} /><Text style={styles.copy}>{label}</Text></View>; }
+export function Loading({label = "Loading…"}: {label?: string}) { return <View style={styles.loading}><ActivityIndicator color={colors.gold} /><Text style={[styles.copy, styles.loadingText]}>{label}</Text></View>; }
 export const styles = StyleSheet.create({
   flex: {flex: 1}, content: {width: "100%", maxWidth: 720, alignSelf: "center", paddingHorizontal: 16, gap: 16},
   pinned: {position: "absolute", top: 0, left: 0, right: 0, paddingHorizontal: 16, paddingBottom: 8},
@@ -110,13 +112,14 @@ export const styles = StyleSheet.create({
   copy: {fontFamily: fonts.body, fontSize: 16, lineHeight: 25, color: colors.text},
   card: {backgroundColor: colors.card, borderColor: colors.edge, borderWidth: 1, borderRadius: 24, padding: 18, gap: 12, boxShadow: highlight},
   sent: {marginLeft: 36, borderBottomRightRadius: 6}, received: {marginRight: 20, borderBottomLeftRadius: 6, backgroundColor: colors.goldTint, borderColor: colors.goldEdge},
-  button: {minHeight: 48, borderRadius: 12, backgroundColor: colors.gold, borderWidth: 1, borderColor: colors.gold, justifyContent: "center", alignItems: "center", paddingHorizontal: 16, paddingVertical: 10},
-  buttonRow: {flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 8},
+  button: {minHeight: 48, borderRadius: 12, backgroundColor: colors.gold, borderWidth: 1, borderColor: colors.gold, justifyContent: "center", paddingHorizontal: 16, paddingVertical: 10},
+  // Icon and label each take half the free width, which keeps the pair in the middle.
+  buttonRow: {flexDirection: "row", alignItems: "center", gap: 8}, buttonIcon: {flexGrow: 1, alignItems: "flex-end"}, iconText: {flexGrow: 1, textAlign: "left"},
   buttonText: {fontFamily: fonts.strong, fontSize: 16, lineHeight: 21, color: colors.onGold, textAlign: "center", flexShrink: 1},
   secondary: {backgroundColor: colors.raised, borderColor: colors.control}, secondaryText: {color: colors.title}, disabled: {opacity: 0.5}, pressed: {opacity: 0.75},
   field: {gap: 7}, label: {fontFamily: fonts.strong, fontSize: 15, lineHeight: 21, color: colors.text},
   input: {minHeight: 48, borderWidth: 1, borderColor: colors.control, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 10, fontFamily: fonts.body, fontSize: 16, color: colors.title, backgroundColor: colors.field},
   focused: {borderColor: colors.gold}, locked: {opacity: 0.7}, multiline: {minHeight: 120, textAlignVertical: "top"},
   message: {fontFamily: fonts.body, fontSize: 15, lineHeight: 22, color: colors.title, backgroundColor: colors.noticeTint, borderWidth: 1, borderColor: colors.noticeEdge, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 11, overflow: "hidden"},
-  error: {color: colors.error, backgroundColor: colors.errorTint, borderColor: colors.errorEdge}, loading: {flexDirection: "row", alignItems: "center", gap: 10},
+  error: {color: colors.error, backgroundColor: colors.errorTint, borderColor: colors.errorEdge}, loading: {flexDirection: "row", alignItems: "center", gap: 10}, loadingText: {flexGrow: 1, flexShrink: 1},
 });

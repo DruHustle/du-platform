@@ -67,7 +67,59 @@ const followUp =
   /\b(it|its|that|those|this one|them|sie|das|diese|zvacho|icho|yakhona|lokho)\b|^\s*(?:what about|and|und|ko|futhi)\b/i;
 const explicitProduct =
   /\b(shop|stock|products?|catalogue|catalog|mazoe|kapenta|cerevita|chevrons|sables|maheu|cascade|dovi|colcom|basket|groceries|katalog|produkte|bestand|zvigadzirwa|chitoro|imikhiqizo|isitolo)\b/i;
+// Someone may be in danger. Only the assistant has the rules for that, so naming a
+// product ("ate dovi and cannot breathe") must not lead to a product list.
+const danger = new RegExp(
+  [
+    // English
+    "\\bbreath(?:e|es|ed|ing|less)?\\b|turning blue|(?:n['’]?t|not) wak(?:e|ing)",
+    "\\bchoc?k(?:e|ed|es|ing)\\b(?! hazard)|stuck in (?:my|his|her|their|the) throat|uncon\\w*ous|unresponsive|not (?:conscious|responding)|passed out|collapsed|\\bfaint(?:ed|ing)",
+    "poison|overdos|\\bbleeding|chest (?:pain|hurts|is tight)|pain in (?:my|his|her|their|the) chest|heart attack|\\bstroke\\b|seizure|siezure|(?:vomit\\w*|throwing up|coughing up) blood|convuls",
+    "(?:took|taken|swallowed|drank|drunk)\\W+(?:\\w+\\W+){0,6}(?:tablets?|pills?|medicines?|medication|paracetamol|bleach|paraffin|batter(?:y|ies))\\b",
+    "suicid|self[- ]?harm|(?:kill|hurt|harm|cut)(?:t?ing)? (?:my|him|her|them)sel(?:f|ves)|(?:end|tak)(?:e|ing)? (?:my|his|her|their) (?:own )?life",
+    "(?:want to|wants to|wanna|going to|ready to) die\\b|(?:n['’]?t|not|no longer) want to (?:live|be alive)",
+    "anaphyla|(?:throat|tongue|face|lips?) (?:is |are )?(?:swell|swoll|clos)|swollen (?:throat|tongue|face|lips?)|allergic reaction\\b",
+    "\\bdrown|electrocut|stabbed|been shot|attacked|on fire\\b|snake ?bit|bitten by|(?:medical|an|this is) emergency|emergency (?:number|services|room)",
+    // German
+    "\\batme(?:n|t)\\b|atemnot|(?:keine|kaum|schlecht|nach) luft|erstick|bewu(?:ss|ß)t(?:los|sein)|ohnm(?:ä|ae)chtig|ohnmacht|zusammengebrochen|(?:reagiert|wacht) nicht",
+    "vergift|(?:ü|ue)berdosis|(?:tabletten|pillen) (?:\\S+ ){0,4}(?:genommen|geschluckt)|verschluckt|\\bblutet|brustschmerz|schmerzen in der brust|herzinfarkt|schlaganfall|kr(?:ä|ae)mpfe|krampft|\\banfall|krampfanfall|allergische[rn]? (?:schock|reaktion)|verbrannt|verbr(?:ü|ue)ht",
+    "suizid|selbstmord|selbst verletz|umbringen|nicht mehr leben|leben nehmen|sterben (?:will|m(?:ö|oe)chte)|(?:will|m(?:ö|oe)chte) (?:\\S+ )?sterben",
+    "notarzt|notruf|notfall|krankenwagen|rettungs(?:wagen|dienst)|schlangenbiss|ertrink",
+    // Shona
+    "\\Bfem[aei]|kumuka|mapiritsi|chepfu|zviuraya|oda kufa|buda ropa|dzipwa|fenda\\b|amburenzi|rumwa nenyoka",
+    // Ndebele
+    "phefumul|zibulal|funa ukufa|ubuthi\\b|opha igazi|qulek|buhlungu esifubeni|amaphilisi|lunywe yinyoka",
+    // The word for ambulance in all four languages
+    "ambul[ae]n",
+  ].join("|"),
+  "i"
+);
+const shopping =
+  /\b(in stock|sell|products|catalogue|catalog|buy|prices?|katalog|produkte|kaufen|preise?|zvigadzirwa|kutenga|mutengo|imikhiqizo|ukuthenga|intengo)\b/i;
+// "She ate dovi" on its own reports something that happened. With a question for the
+// shop, as in "my kids ate it all, can I order more?", it is a product question.
+const ateOrDrank =
+  /\b(?:he|she|(?:my|our) (?:\w+ ){0,2}\w+)(?: \w+)? (?:ate|eaten|drank|drunk|swallowed)\b|\bhat\b.*\b(?:gegessen|getrunken|geschluckt)\b|\b(?:adya|akadya|amwa|akamwa|vakamwa|udle|unathe)\b/i;
+const askingTheShop =
+  /\b(shop|stock|order|available|how much|verfügbar|kostet|kosten|bestellen|chitoro|chiripo|iripo|riripo|marii|isitolo|kukhona|malini)\b/i;
+export function mayBeInDanger(prompt: string, history: History) {
+  if (danger.test(prompt)) return true;
+  if (shopping.test(prompt)) return false;
+  if (
+    ateOrDrank.test(prompt) &&
+    !askingTheShop.test(prompt) &&
+    !requestedFields(prompt).length
+  )
+    return true;
+  // "He ate dovi" can still belong to an emergency a few messages earlier: the
+  // assistant first asks where the person is.
+  return history
+    .filter(message => message.role === "user")
+    .slice(-3)
+    .some(message => danger.test(message.content));
+}
 export function asksAboutCatalogue(prompt: string, history: History = []) {
+  if (mayBeInDanger(prompt, history)) return false;
   if (
     /stock market|stock exchange|stocks and shares/i.test(prompt) &&
     !/shop|products|catalogue/i.test(prompt)
@@ -118,7 +170,7 @@ function requestedFields(prompt: string) {
     .map(([field]) => field as keyof ProductDetails);
 }
 const commonNameWords = new Set(
-  "the a an of and with zimbabwe zimbabwean home world cup kit set pack case bottle single traditional product products".split(
+  "the a an of and with zimbabwe zimbabwean home world cup kit set pack case bottle single traditional product products mama".split(
     " "
   )
 );

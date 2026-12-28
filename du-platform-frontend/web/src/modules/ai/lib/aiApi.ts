@@ -1,5 +1,6 @@
 import { getShopCurrency } from "@/modules/shop/lib/useShopCurrency";
 import { api } from "@/lib/api";
+import { aiSharingSignal, type AiSharingKind } from "./aiSharing";
 
 export type OnesaChatMessage = {
   role: "user" | "assistant";
@@ -108,8 +109,17 @@ export function clearOnesaHealthCache() {
 export async function sendOnesaChatMessage(input: {
   messages: OnesaChatMessage[];
   language: string;
+  /**
+   * Which permission this message needs. "guide-text" is only for the guides'
+   * own fixed prompts, which hold nothing about the visitor.
+   */
+  sharing: AiSharingKind | "guide-text";
   signal?: AbortSignal;
 }) {
+  const signal =
+    input.sharing === "guide-text"
+      ? input.signal
+      : aiSharingSignal(input.sharing, input.signal);
   const response = await api.post(
     "/ai/chat",
     {
@@ -123,10 +133,10 @@ export async function sendOnesaChatMessage(input: {
     },
     {
       timeout: ONESA_CHAT_TIMEOUT_MS,
-      ...(input.signal ? { signal: input.signal } : {}),
+      ...(signal ? { signal } : {}),
     }
   );
-  input.signal?.throwIfAborted();
+  signal?.throwIfAborted();
   const payload = parseObjectPayload(response.data);
   if (typeof payload?.reply !== "string" || !payload.reply.trim()) {
     throw new Error("Onesa returned an empty or invalid response.");
@@ -156,6 +166,6 @@ export async function requestOnesaTripPlan(
 ) {
   return api.post("/ai/trip-plan", payload, {
     timeout: options?.timeout ?? 12000,
-    signal: options?.signal,
+    signal: aiSharingSignal("planner", options?.signal),
   });
 }

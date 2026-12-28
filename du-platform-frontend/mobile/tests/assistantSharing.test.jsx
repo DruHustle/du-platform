@@ -3,6 +3,7 @@ import { act, create } from "react-test-renderer";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { CareScreen } from "../src/screens/Care";
 import { AssistantScreen, ContactScreen, ExternalScreen } from "../src/screens/Help";
+import { Action, Screen } from "../src/ui";
 
 const fakes = vi.hoisted(() => ({
   platform: { OS: "ios" }, dismiss: vi.fn(), browser: vi.fn(), navigate: vi.fn(), reply: vi.fn(),
@@ -24,6 +25,8 @@ vi.mock("../src/securePayload", () => ({
   readSecurePayload: fakes.restore, saveSecurePayload: fakes.save, deleteSecurePayload: fakes.remove,
 }));
 vi.mock("../src/session", () => ({ PENDING_CONTACT_KEY: "pending-contact" }));
+
+const styles = node => Object.assign({}, ...[node.props.style].flat(Infinity).filter(Boolean));
 
 describe.each(["ios", "android"])("Onesa on %s", platform => {
   let screen, initialAct;
@@ -194,5 +197,119 @@ describe.each(["ios", "android"])("Onesa on %s", platform => {
     expect(fakes.request).toHaveBeenLastCalledWith("/notifications/contact", expect.objectContaining({
       body: expect.objectContaining({ subject: "Report an Onesa reply", message: "Only the detail I choose", requestId: "report-request" }),
     }));
+  });
+
+  async function readReply(content) {
+    await render(<AssistantScreen />);
+    await press("Allow sharing for this chat");
+    fakes.reply.mockResolvedValueOnce(content);
+    await enter("Your message", "Plan my trip");
+    await press("Send message");
+  }
+  /** The words of a text as they appear on the screen, with the texts inside it. */
+  const words = node => node.children.map(part => typeof part === "string" ? part : words(part)).join("");
+  const texts = () => screen.root.findAllByType("Text");
+  const text = content => texts().find(node => words(node) === content);
+
+  it("shows a reply in blocks and reports it as it was written", async () => {
+    const reply = "Here is your plan.\n\n## Trip\n### **Day 3**\n**Morning:** Visit the market.\n\n- Take cash\n  - Small notes\n---\n3. Book a taxi";
+    await readReply(reply);
+    const seen = texts().map(words);
+    expect(seen.filter(line => /#|\*|---/.test(line))).toEqual([]);
+
+    expect(styles(text("Here is your plan."))).toMatchObject({ fontFamily: "Inter-Regular", fontSize: 16, lineHeight: 25 });
+    for (const [title, fontSize] of [["Trip", 19], ["Day 3", 17]]) {
+      expect(text(title).props.accessibilityRole).toBe("header");
+      expect(styles(text(title))).toMatchObject({ fontFamily: "Montserrat-Bold", fontSize });
+      expect(text(title).findAllByType("Text")).toHaveLength(1);
+    }
+    expect(text("Morning: Visit the market.").props.accessibilityRole).toBeUndefined();
+    expect(styles(text("Morning:"))).toEqual({ fontFamily: "Inter-SemiBold" });
+
+    // The mark stands beside the words, and a screen reader hears a number but no dot.
+    const [bullet, nested, number] = ["Take cash", "Small notes", "Book a taxi"].map(text);
+    const row = line => screen.root.findAllByType("View").filter(node => node.findAllByType("Text").includes(line)).at(-1);
+    for (const [line, mark, label] of [[bullet, "•", undefined], [nested, "•", undefined], [number, "3.", "3. Book a taxi"]]) {
+      const [before] = row(line).findAllByType("Text");
+      expect(words(before)).toBe(mark);
+      expect(before.props).toMatchObject({ accessible: false, accessibilityElementsHidden: true, importantForAccessibility: "no" });
+      expect(line.props.accessibilityLabel).toBe(label);
+      expect(styles(line).flex).toBe(1);
+      expect(styles(row(line)).flexDirection).toBe("row");
+    }
+    expect(styles(row(nested)).paddingLeft).toBeGreaterThan(styles(row(bullet)).paddingLeft);
+    for (const node of texts()) {
+      expect(node.props.allowFontScaling).toBeUndefined();
+      expect(styles(node).fontWeight).toBeUndefined();
+    }
+
+    await press("Report this reply");
+    expect(fakes.navigate).toHaveBeenCalledWith("Contact", { reportReply: reply });
+  });
+
+  it("keeps a plain reply in one text with the usual look", async () => {
+    await readReply("The market is open.\nBring cash, 5 * 3 * 2 notes.");
+    const reply = text("The market is open.\nBring cash, 5 * 3 * 2 notes.");
+    expect(styles(reply)).toEqual(styles(texts().find(node => words(node).startsWith("Ask about Diaspora Unlocked"))));
+    expect(reply.props).toMatchObject({ accessibilityActions: undefined, accessibilityLabel: undefined, accessibilityRole: undefined });
+  });
+
+  it("opens the links of each block by tap and by accessibility action", async () => {
+    await readReply("Try **[Mazoe](/shop/product/mazoe)** or [Maheu](/shop/product/maheu).\n\n- See the [catalogue](/shop/products)\n- Not [this](https://example.org/a)");
+    const blocks = texts().filter(node => node.props.accessibilityActions);
+    expect(blocks.map(words)).toEqual(["Try Mazoe or Maheu.", "See the catalogue"]);
+    expect(blocks.map(block => block.props.accessibilityActions.map(action => action.label))).toEqual([["Mazoe", "Maheu"], ["catalogue"]]);
+    expect(text("Not [this](https://example.org/a)")).toBeDefined();
+    const opened = [
+      ["Product", { slug: "mazoe" }], ["Product", { slug: "maheu" }],
+      ["Main", { screen: "Shop", params: expect.any(Object) }],
+    ];
+    const links = screen.root.findAllByProps({ accessibilityRole: "link" });
+    expect(links.map(link => link.props.children)).toEqual(["Mazoe", "Maheu", "catalogue"]);
+    for (const link of links) {
+      expect(styles(link)).toMatchObject({ textDecorationLine: "underline", fontFamily: "Inter-SemiBold" });
+      await act(async () => link.props.onPress());
+    }
+    expect(fakes.navigate.mock.calls).toEqual(opened);
+    fakes.navigate.mockClear();
+    for (const block of blocks) for (const { name: actionName } of block.props.accessibilityActions)
+      await act(async () => block.props.onAccessibilityAction({ nativeEvent: { actionName } }));
+    expect(fakes.navigate.mock.calls).toEqual(opened);
+  });
+
+  it("offers the Privacy Policy next to the sharing choice and opens it in the browser", async () => {
+    await render(<AssistantScreen />);
+    for (const next of ["Allow sharing for this chat", "Revoke chat sharing", "Review chat sharing"]) {
+      expect(buttons("Read the Privacy Policy")).toHaveLength(1);
+      await press(next);
+    }
+    await press("Read the Privacy Policy");
+    const params = { path: "/privacy-policy", title: "Privacy Policy" };
+    expect(fakes.navigate).toHaveBeenCalledExactlyOnceWith("External", params);
+    await act(async () => screen.unmount());
+    for (const [route, button] of [[params, "Open the Privacy Policy"],
+      [{ path: "/terms-of-service", title: "Terms of Service" }, "Open the Terms of Service"]]) {
+      await render(<ExternalScreen route={{ params: route }} />);
+      const copy = texts().map(words).join(" ");
+      expect(copy).toContain("You do not need to sign in.");
+      expect(copy).not.toContain("You may need to sign in");
+      await press(button);
+      expect(fakes.browser.mock.lastCall[0]).toBe("https://www.diasporaunlocked.com" + route.path);
+      await act(async () => screen.unmount());
+    }
+    screen = undefined;
+  });
+
+  it("gives the name of a button all the free width, with and without an icon", async () => {
+    await render(<Screen>
+      <Action title="Allow sharing for this chat" onPress={() => {}} />
+      <Action title="Contact us" icon="mail" onPress={() => {}} />
+    </Screen>);
+    const [plain, pair] = screen.root.findAllByType("Pressable");
+    expect(styles({ props: { style: plain.props.style({ pressed: false }) } }).alignItems).toBeUndefined();
+    expect(styles(plain.findByType("Text")).textAlign).toBe("center");
+    const icon = pair.findAllByType("View").find(node => styles(node).alignItems === "flex-end");
+    expect(styles(icon).flexGrow).toBe(1);
+    expect(styles(pair.findByType("Text"))).toMatchObject({ flexGrow: 1, flexShrink: 1, textAlign: "left" });
   });
 });

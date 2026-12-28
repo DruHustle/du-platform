@@ -1685,6 +1685,26 @@
     "error_incomplete": "Onesa konnte diese Antwort nicht abschließen. Bitte versuchen Sie es erneut oder bitten Sie um eine kürzere Antwort.",
     "checking_text": "Verbindung wird geprüft…"
   },
+  "ai_sharing": {
+    "chat": {
+      "title": "Weitergabe dieses Chats",
+      "text": "Wenn Sie eine Nachricht senden, geben wir sie und die letzten Nachrichten in diesem Chat an Google Gemini weiter, damit Onesa antworten kann. Ist Gemini nicht verfügbar, gehen sie stattdessen an Groq oder Cerebras.\nOhne Ihre Erlaubnis wird nichts gesendet.",
+      "hint": "Erlauben Sie zuerst die Weitergabe. Danach können Sie Ihre Nachricht senden."
+    },
+    "planner": {
+      "title": "Weitergabe Ihrer Reiseangaben",
+      "text": "Wenn Sie einen Reiseplan erstellen, geben wir Ihre Reiseangaben an Google Gemini weiter, damit Onesa den Plan schreiben kann. Das sind Ihr Reisetyp, Ihre Städte, Flughäfen und Termine, Ihr Budget, Ihr Komfortniveau, die Zahl der Reisenden und Ihre Interessen. Ist Gemini nicht verfügbar, gehen sie stattdessen an Groq oder Cerebras.\nOhne Ihre Erlaubnis wird nichts gesendet.",
+      "hint": "Erlauben Sie zuerst die Weitergabe. Danach können Sie Ihren Reiseplan erstellen."
+    },
+    "voice": {
+      "title": "Weitergabe Ihrer Stimme",
+      "text": "Wenn Sie mit Onesa sprechen, senden wir die Aufnahme an Groq. Dort wird sie in Text umgewandelt.\nGoogle Gemini erhält diesen Text und den Namen des gewählten Ortes, damit Onesa antworten kann. Ist Gemini nicht verfügbar, gehen sie stattdessen an Groq oder Cerebras.\nElevenLabs oder Google Gemini wandelt die Antwort in Sprache um.\nWenn das nicht klappt, kann der Sprachdienst Ihres Browsers Ihnen zuhören oder die Antwort vorlesen.\nWenn Sie einen Ort über Ihren Standort suchen, geben wir den Namen dieses Ortes weiter, aber nicht Ihre genaue Position.\nOhne Ihre Erlaubnis bleibt Ihr Mikrofon aus. Wir geben dann auch nicht weiter, was Sie sagen oder wo Sie sind.",
+      "hint": "Erlauben Sie zuerst die Weitergabe. Danach kann Onesa Ihnen mehr über diesen Ort erzählen."
+    },
+    "on": "Die Weitergabe an die KI-Anbieter ist eingeschaltet.",
+    "allow": "Weitergabe erlauben",
+    "stop": "Weitergabe beenden"
+  },
   "logout": "Abmelden",
   "legal": {
     "terms": {
@@ -2064,7 +2084,7 @@
     "complaints": "Beschwerden, Stornierungen oder Datenschutzanfragen: info@diasporaunlocked.com mit Referenz. Keine Zahlungskartendaten senden.",
     "privacy_flows": "Bestellanfragen speichern Kontakt- und Adressdaten, Produkt- und Preisstände, Angebote, Statusverlauf und E-Mail-Versanddaten in einer MySQL-Datenbank bei Aiven. Die API läuft auf Render, das Frontend auf Vercel. Resend versendet Transaktionsmails und bestätigte Newsletter. Eine Bestellanfrage ist kein Newsletter-Abonnement.",
     "privacy_ai": "Onesa sendet Gespräche und Reisepräferenzen an konfigurierte KI-Anbieter: Google Gemini sowie Groq und Cerebras als Ausweichziele. Keine sensiblen oder Zahlungsdaten eingeben. AR-Kamerabilder werden lokal verarbeitet und von dieser Funktion nicht hochgeladen. Verträge, Aufbewahrung und internationale Übermittlungen sind vor Verkaufsstart zu prüfen.",
-    "privacy_controls": "Notwendiger Speicher unterstützt Einstellungen, Warenkorb und private Belege im Browser-Tab. Optionale Vercel-Telemetrie und anonyme Trichterereignisse benötigen Analyse-Einwilligung. Widerruf über Cookie-Einstellungen. Namen, E-Mails, Adressen, Zugangstoken und Chattexte werden nicht als Trichterereignisse übertragen.",
+    "privacy_controls": "Notwendiger Speicher unterstützt Einstellungen, Warenkorb sowie private Belege und Ihre Entscheidung zur Weitergabe an KI-Anbieter im Browser-Tab. Optionale Vercel-Telemetrie und anonyme Trichterereignisse benötigen Analyse-Einwilligung. Widerruf über Cookie-Einstellungen. Namen, E-Mails, Adressen, Zugangstoken und Chattexte werden nicht als Trichterereignisse übertragen.",
     "privacy_retention": "Entwurf zur Aufbewahrung: Der Betreiber muss Fristen für Bestellungen und Konten, gesetzliche Pflichten, Auftragsverarbeitungsverträge und Löschabläufe festlegen. Newsletter-Daten umfassen Bestätigung, Abmeldung und Versandnachweise. Abmeldelinks stoppen weitere Kampagnen. Für Auskunft, Berichtigung oder Löschung den Betreiber kontaktieren.",
     "research_status": "Recherche-Status: Quellenprüfung ausstehend",
     "research_next": "Primärquellen nutzen und den Projektträger unabhängig kontaktieren. Identität, Genehmigungen, Umfang und aktuelle Bedingungen prüfen. Profile sind Informationen, keine Anlageangebote oder Empfehlungen.",
