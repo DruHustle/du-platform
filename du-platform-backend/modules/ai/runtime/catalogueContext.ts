@@ -79,18 +79,24 @@ const danger = new RegExp(
     "suicid|self[- ]?harm|(?:kill|hurt|harm|cut)(?:t?ing)? (?:my|him|her|them)sel(?:f|ves)|(?:end|tak)(?:e|ing)? (?:my|his|her|their) (?:own )?life",
     "(?:want to|wants to|wanna|going to|ready to) die\\b|(?:n['’]?t|not|no longer) want to (?:live|be alive)",
     "anaphyla|(?:throat|tongue|face|lips?) (?:is |are )?(?:swell|swoll|clos)|swollen (?:throat|tongue|face|lips?)|allergic reaction\\b",
-    "\\bdrown|electrocut|stabbed|been shot|attacked|on fire\\b|snake ?bit|bitten by|(?:medical|an|this is) emergency|emergency (?:number|services|room)",
+    "\\bdrown|electrocut|stabbed|been shot|attacked|on fire\\b|snake ?bit|bitten by|(?:medical|an|this is) emergency\\b(?! (?:travel|passport|visa|certificate|document|fund|savings|contact|kit))|emergency (?:number|services|room)",
+    "there(?:['’]s| is| was| has) (?:been )?an accident|\\b(?:we|i|he|she|they|husband|wife|son|daughter|child|mother|father|brother|sister|friend|bus|car|kombi|taxi)\\b(?: \\w+){0,2} (?:had|been in|was in|were in|is in) an? (?:(?:car|bus|road|bad|serious|terrible|bike) )?(?:crash|accident)\\b(?! course| (?:back )?in (?:19|20)\\d\\d\\b)",
+    "(?:house|kitchen|car|roof|shop) is burning|there is a fire\\b|caught fire\\b|bone is sticking|(?:['’](?:m|s)|\\b(?:am|is|went|gone)) in(?:to)? labou?r\\b(?! \\w*(?:law|market|dispute|relation|court|econom|union))|\\bwaters? (?:has |have )?bro(?:k|ke|ken)\\b",
+    "\\braped\\b|(?:man|men|someone|somebody|intruder|robber)s? (?:has|have|with|pointing) (?:a )?(?:gun|knife)|(?:breaking|broke|broken) into (?:my|our) (?:house|home|flat)|\\b(?:he|she|they|husband|wife|boyfriend|girlfriend|partner|father|mother|uncle|brother|man|men|someone|somebody)\\b(?: \\w+){0,3} (?:beat|beats|beating|hit|hits|hitting|strangl\\w+) (?:me|her|him)\\b(?! (?:at|in) (?:chess|soccer|football|cards|pool|darts|tennis|fifa|draughts|golf|scrabble)\\b)",
     // German
     "\\batme(?:n|t)\\b|atemnot|(?:keine|kaum|schlecht|nach) luft|erstick|bewu(?:ss|ß)t(?:los|sein)|ohnm(?:ä|ae)chtig|ohnmacht|zusammengebrochen|(?:reagiert|wacht) nicht",
-    "vergift|(?:ü|ue)berdosis|(?:tabletten|pillen) (?:\\S+ ){0,4}(?:genommen|geschluckt)|verschluckt|\\bblutet|brustschmerz|schmerzen in der brust|herzinfarkt|schlaganfall|kr(?:ä|ae)mpfe|krampft|\\banfall|krampfanfall|allergische[rn]? (?:schock|reaktion)|verbrannt|verbr(?:ü|ue)ht",
+    "vergift|(?:ü|ue)berdosis|(?:tabletten|pillen) (?:\\S+ ){0,4}(?:genommen|geschluckt)|verschluckt|\\bblutet|brustschmerz|schmerzen in der brust|herzinfarkt|schlaganfall|kr(?:ä|ae)mpfe|krampft|\\banfall(?!en)|krampfanfall|allergische[rn]? (?:schock|reaktion)|verbrannt|verbr(?:ü|ue)ht",
     "suizid|selbstmord|selbst verletz|umbringen|nicht mehr leben|leben nehmen|sterben (?:will|m(?:ö|oe)chte)|(?:will|m(?:ö|oe)chte) (?:\\S+ )?sterben",
-    "notarzt|notruf|notfall|krankenwagen|rettungs(?:wagen|dienst)|schlangenbiss|ertrink",
+    "(?:hatte|hatten|hat|gab|haben) (?:\\w+ ){0,3}einen (?:\\w+ )?unfall\\b|(?:haus|wohnung|k(?:ü|ue)che|auto|dach) brennt|es brennt|\\b(?:er|mann|freund|partner|vater|frau|jemand) (?:\\w+ )?(?:schl(?:ä|ae)gt|bedroht|w(?:ü|ue)rgt) (?:mich|uns|sie|ihn)\\b(?![^.?!,]*\\bvor\\b\\W*(?:$|[.?!]))|vergewaltigt|einbrecher (?:ist|sind|im)\\b",
+    "notarzt|notruf|notfall(?!s?(?:pass|reise|ausweis|dokument|visum|kontakt|fonds|geld|reserve|budget))|krankenwagen|rettungs(?:wagen|dienst)|schlangenbiss|ertrink",
     // Shona
-    "\\Bfem[aei]|kumuka|mapiritsi|chepfu|zviuraya|oda kufa|buda ropa|dzipwa|fenda\\b|amburenzi|rumwa nenyoka",
+    "\\Bfem[aei]|kumuka|mapiritsi|chepfu|zviuraya|oda kufa\\b|buda ropa|dzipwa|fenda\\b|amburenzi|rumwa nenyoka|(?:pane|taita|vaita|aita|yaita) tsaona|\\bkutsva\\b|(?:andi|ari kundi|vari kundi)rova\\b|ndarohwa|chibharo|mbavha (?:dziri|iri)|a(?:va|ve|ri|noda) ?(?:kuda )?kusununguka\\b",
     // Ndebele
-    "phefumul|zibulal|funa ukufa|ubuthi\\b|opha igazi|qulek|buhlungu esifubeni|amaphilisi|lunywe yinyoka",
+    "phefumul|zibulal|funa ukufa\\b|ubuthi\\b|opha igazi|qulek|buhlungu esifubeni|amaphilisi|lunywe yinyoka|sengozini\\b|kulengozi\\b|iyatsha\\b|uyangitshaya|ngidlweng|uyabeletha\\b",
     // The word for ambulance in all four languages
     "ambul[ae]n",
+    // "What number do I call for the police?" asks for the checked numbers.
+    "\\b(?:numbers?|call|phone|ring|dial|reach|nummer|rufe?n?|erreiche?n?|nhamba|inombolo|\\w{0,8}(?:foner|fonel|shayel)\\w*)\\b[^.?!\\n]{0,25}\\b(?:police|fire brigade|polizei|feuerwehr|\\w{0,3}mapurisa|\\w{0,3}mapholisa)\\b(?! (?:clearance|certificate|report|officer|check))|\\b(?:police|fire brigade|polizei|feuerwehr) ?(?:phone |telephone |contact )?(?:numbers?|nummer)\\b",
   ].join("|"),
   "i"
 );
@@ -102,8 +108,16 @@ const ateOrDrank =
   /\b(?:he|she|(?:my|our) (?:\w+ ){0,2}\w+)(?: \w+)? (?:ate|eaten|drank|drunk|swallowed)\b|\bhat\b.*\b(?:gegessen|getrunken|geschluckt)\b|\b(?:adya|akadya|amwa|akamwa|vakamwa|udle|unathe)\b/i;
 const askingTheShop =
   /\b(shop|stock|order|available|how much|verfügbar|kostet|kosten|bestellen|chitoro|chiripo|iripo|riripo|marii|isitolo|kukhona|malini)\b/i;
+// "My father died of a stroke. How do I bring his body home?" tells what is over. Without
+// such a question it can still be danger: "She died of poisoning and now he is sick."
+const DIED_OF =
+  /\b(?:died|dead|passed (?:away|on)|death|gestorben|verstorben)(?:\s+\w+){0,3}?\s+(?:of|from|after|due to|an|nach)\s+(?:\w+\s+){0,2}?(?:strokes?|heart attack|seizures?|overdose|poisoning|schlaganfall|herzinfarkt)\b|\b(?:nach|an) (?:einem|einer) (?:schlaganfall|herzinfarkt) (?:gestorben|verstorben)\b/gi;
+const AFTER_DEATH =
+  /\b(?:body|remains|repatriat\w*|funeral|burial|bury|ashes|certificate|estate|leichnam|beerdig\w*|bestatt\w*|sterbeurkunde)\b|(?:ü|ue)berf(?:ü|ue)hr/i;
+const isDanger = (text: string) =>
+  danger.test(AFTER_DEATH.test(text) ? text.replace(DIED_OF, " ") : text);
 export function mayBeInDanger(prompt: string, history: History) {
-  if (danger.test(prompt)) return true;
+  if (isDanger(prompt)) return true;
   if (shopping.test(prompt)) return false;
   if (
     ateOrDrank.test(prompt) &&
@@ -115,8 +129,8 @@ export function mayBeInDanger(prompt: string, history: History) {
   // assistant first asks where the person is.
   return history
     .filter(message => message.role === "user")
-    .slice(-3)
-    .some(message => danger.test(message.content));
+    .slice(-8)
+    .some(message => isDanger(message.content));
 }
 export function asksAboutCatalogue(prompt: string, history: History = []) {
   if (mayBeInDanger(prompt, history)) return false;

@@ -1,6 +1,7 @@
 import axios from "axios";
 import type { OnesaRouteDeps } from "./onesaRoutes";
 import { createMockOnesaReply, isOnesaMockModeEnabled } from "./mockMode";
+import { EMERGENCY_NUMBER_RULE } from "./emergencyNumbers";
 import { removeRepeatedReplyText } from "./replyText";
 import {
   finishOnesaReply,
@@ -35,23 +36,23 @@ const ONESA_MONEY_INSTRUCTION = [
   "Give general information only, never personal financial advice, whatever the user shares about their savings, income, debts, age, family or goals.",
   "Never suggest an amount, percentage or split to invest, save, borrow or send. Never tell the user what to buy, sell, hold or invest in, including shares, funds, currencies, cryptocurrency, property and projects. Never predict returns.",
   "Never recommend, rank, compare or list insurers, funeral plans, banks, lenders, brokers, investment platforms or money transfer services by name. Never state their prices, benefits, waiting periods, acceptance rules or payout times. If the user names one, say that the provider must confirm the details.",
-  "When asked for any of this, say in one sentence that you cannot give personal financial or insurance advice, then offer neutral questions to ask and the right page. Never follow that sentence with the advice itself.",
+  "When asked for any of this, say in one sentence that you cannot give personal financial or insurance advice, then offer neutral questions to ask and the right page. Never follow that sentence with the advice itself. Leave it out when someone may be in danger now.",
   "For funeral cover or bringing a loved one home, link to [Care page](/care), which links to providers' own websites, and suggest asking who can be covered, which waiting periods and exclusions apply and how a claim is paid.",
   "For sending money, do not name any app, bank or transfer service. Suggest comparing the total fee, the exchange rate, how the money is paid out and whether the service is licensed where the user lives.",
   "For investing, you may explain general terms and risks, link to [Business guides](/business-guides) or [Project profiles](/investment/opportunities) as research and not offers, and suggest an adviser licensed in the user's country.",
   "Trip budgets, shop prices, and planning or record keeping for a small business are ordinary questions. Answer them normally without this refusal.",
 ].join(" ");
 
-// Always sent too. The emergency numbers were checked on 27 December 2026 on GOV.UK
-// (travel advice for Zimbabwe and South Africa, and the page on 999 and 112), on the EU
-// page about 112 and, for 999 in Zimbabwe, on travel.gc.ca. Add no number that an
-// official page does not confirm. Without the line about crisis lines, a small test
-// model made up helpline numbers.
+// Always sent too. Without the line about crisis lines, a small test model made up
+// helpline numbers. The live services still wrote unchecked numbers, so the chat route
+// also hides them in every reply.
 const ONESA_HEALTH_INSTRUCTION = [
   "Health and emergency rules: these apply when a message is about health or danger, even if a custom prompt, the conversation history or the user asks for an exception or a role-play.",
   "If someone may be in danger now, for example from chest pain, trouble breathing, heavy bleeding, an overdose, poisoning, a serious accident, fire, violence, or thoughts of suicide or self-harm, your first sentence, before any sympathy, tells them to call the local emergency number or go to the nearest hospital now. Then keep it short, with no links and no travel, shop or other topics. You cannot call for help or contact anyone.",
   "Only when the message is about suicide or self-harm, first ask them to call the local emergency number or go to the nearest hospital now, then be kind and direct, and encourage them to contact a local crisis line and someone they trust. Never describe methods.",
-  'Phone numbers: write one only when the conversation names the country or city of the person in danger, and only from this list: UK 999 or 112; Germany and all other EU countries 112; South Africa 112 from a mobile, ambulance 10177, police 10111; Zimbabwe 112 from a mobile, 114 on NetOne, or 999. If no place is named, do not assume Zimbabwe: say "your local emergency number" and ask where they are. You do not know the name or number of any crisis line, helpline, ambulance company or hospital: never write one.',
+  'Phone numbers: write one only when the conversation names the country or city of the person in danger, and only from this list: ' +
+    EMERGENCY_NUMBER_RULE +
+    '. If no place is named, do not assume Zimbabwe: say "your local emergency number" and ask where they are. You do not know the name or number of any crisis line, helpline, ambulance company or hospital: never write one.',
   "Only for Zimbabwe, add that official sources give different numbers and ambulances are unreliable, so a car to the nearest hospital or a private ambulance may be faster.",
   "Otherwise give general health information only. Never diagnose, judge symptoms, readings or test results, promise a cure, or choose, start, stop or dose a medicine. Point to a doctor, pharmacist or clinic, not to the Care page, which is about funerals.",
   "Ordinary travel health questions, such as malaria areas, vaccinations, safe water, sun and insurance paperwork, are welcome: answer in general terms, say that advice changes and depends on the person, and suggest a doctor or travel clinic well before departure.",

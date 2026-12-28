@@ -299,6 +299,9 @@ describe("Onesa generated replies", () => {
         expect(rules).toHaveLength(1);
         expect(rules[0]).toContain("never personal financial advice");
         expect(rules[0]).toContain(
+          "Leave it out when someone may be in danger now."
+        );
+        expect(rules[0]).toContain(
           "Never suggest an amount, percentage or split"
         );
         expect(rules[0]).toContain(
@@ -445,16 +448,19 @@ describe("Onesa generated replies", () => {
       "You do not know the name or number of any crisis line"
     );
     expect(rules).toContain("ambulances are unreliable");
-    expect(rules).toContain("UK 999 or 112;");
+    expect(rules).toContain("United Kingdom 999, 112;");
     expect(rules).toContain("all other EU countries 112;");
     expect(rules).toContain(
       "South Africa 112 from a mobile, ambulance 10177, police 10111;"
     );
     expect(rules).toContain(
-      "Zimbabwe 112 from a mobile, 114 on NetOne, or 999."
+      "Zimbabwe 112 from a mobile, 114 on NetOne, 999;"
     );
     expect(new Set(rules.match(/\d+/g))).toEqual(
-      new Set(["999", "112", "114", "10177", "10111"])
+      // Each of these was read on an official page. See emergencyNumbers.ts.
+      new Set(
+        "999 112 114 110 10177 10111 911 000 111 997 998 992 993 991".split(" ")
+      )
     );
     // Care covers funeral costs, so it must not be offered to someone who is unwell.
     expect(rules).toContain("not to the Care page, which is about funerals");
