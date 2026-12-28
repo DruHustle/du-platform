@@ -290,7 +290,11 @@ def planner_and_guide():
 
 if __name__=='__main__':
     if len(sys.argv) == 3 and sys.argv[1] == 'product':
-        product_capture(sys.argv[2])
+        try:
+            product_capture(sys.argv[2])
+        except Exception:
+            print(screen.describe_networks(), flush=True)
+            raise
         sys.exit(0)
     failures=[]
     for name,work in [('Direct flight handoff',flight),('Sign-in retry',sign_in),('Missing reset link',recover_missing_reset_link),
@@ -298,4 +302,4 @@ if __name__=='__main__':
                       ('Planner and business guide',planner_and_guide)]:
         try: work()
         except Exception as error: failures.append(name);print(f'{name} not verified: {error}',flush=True)
-    if failures: raise SystemExit('Live Android checks did not pass: '+', '.join(failures))
+    if failures: raise SystemExit('Live Android checks did not pass: '+', '.join(failures)+'. '+screen.describe_networks())

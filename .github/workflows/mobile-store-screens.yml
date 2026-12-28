@@ -74,6 +74,8 @@ jobs:
           distribution: temurin
           java-version: '17'
       - run: npm ci --no-audit --no-fund
+      - name: Check that the app is tested only on an emulator with internet
+        run: python3 scripts/store-screens/test-android-network.py
       - name: Build a Release APK for the Intel emulator
         run: |
           bash scripts/install-android-tools.sh
