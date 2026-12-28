@@ -5,6 +5,11 @@ import {
   catalogueReply,
   isCatalogueMiss,
 } from "./catalogueContext";
+import { emergencyLine } from "./emergencyNumbers";
+import {
+  countriesNamedByUser,
+  hideUncheckedPhoneNumbers,
+} from "./replyPhoneNumbers";
 import {
   buildSampleTripPlan,
   validateTripPlan,
@@ -172,11 +177,11 @@ const CATALOGUE_MISS_NOTE =
 const UNCHECKED_PRODUCT_NOTE =
   "No product data was checked for this conversation. Never state a shop product's ingredients, allergens, price or availability, and never say that a product is safe for someone. If the user asks, say that the label and the shop must confirm it.";
 // Sent when someone may be in danger and no assistant can answer.
-const EMERGENCY_REPLIES = {
-  en: "I cannot answer right now. If someone is in danger, call the local emergency number or go to the nearest hospital now.",
-  de: "Ich kann gerade nicht antworten. Wenn jemand in Gefahr ist, rufen Sie jetzt den örtlichen Notruf an oder fahren Sie ins nächste Krankenhaus.",
-  sn: "Handikwanisi kupindura izvozvi. Kana pane munhu ari munjodzi, fonera nhamba yerubatsiro rwechimbichimbi yemunzvimbo yako kana kuenda kuchipatara chiri pedyo izvozvi.",
-  nd: "Angikwazi ukuphendula khathesi. Nxa kulomuntu osengozini, fonela inombolo yezimo eziphuthumayo yendawo yakho kumbe uye esibhedlela esiseduze khathesi.",
+const CANNOT_ANSWER = {
+  en: "I cannot answer right now.",
+  de: "Ich kann gerade nicht antworten.",
+  sn: "Handikwanisi kupindura izvozvi.",
+  nd: "Angikwazi ukuphendula khathesi.",
 };
 
 type RouteRegistrationOptions = {
@@ -442,6 +447,7 @@ export function registerOnesaAIRoutes(
   app.post(chatPath, async (req: express.Request, res: express.Response) => {
     let catalogueMiss: string | null = null;
     let inDanger = false;
+    let messages: ChatMessage[] = [];
     const sendCatalogueReply = (reply: string) =>
       res.json({ reply, truncated: false, source: "published_catalogue" });
     try {
@@ -450,7 +456,7 @@ export function registerOnesaAIRoutes(
         : [];
       const requestedLanguage =
         typeof req.body?.language === "string" ? req.body.language : undefined;
-      const messages: ChatMessage[] = rawMessages
+      messages = rawMessages
         .map((m: any) => ({
           role: m?.role,
           content: typeof m?.content === "string"
@@ -519,7 +525,11 @@ export function registerOnesaAIRoutes(
       );
       deps.onChatSuccess();
       return res.json({
-        reply: safeReply,
+        reply: hideUncheckedPhoneNumbers(safeReply, {
+          messages,
+          inDanger,
+          language: requestedLanguage ? guardLanguage : undefined,
+        }),
         truncated: Boolean(result.truncated),
       });
     } catch (error: any) {
@@ -527,13 +537,21 @@ export function registerOnesaAIRoutes(
       if (catalogueMiss) return sendCatalogueReply(catalogueMiss);
       // An error message must not be the only answer to an emergency. The phone app
       // sends no language, so it gets the sentence in all four.
-      if (inDanger)
+      if (inDanger) {
+        const languages = req.body?.language
+          ? [deps.normalizeOnesaLanguage(req.body.language)]
+          : (["en", "de", "sn", "nd"] as const);
+        const countries = countriesNamedByUser(messages, true);
         return res.json({
-          reply: req.body?.language
-            ? EMERGENCY_REPLIES[deps.normalizeOnesaLanguage(req.body.language)]
-            : Object.values(EMERGENCY_REPLIES).join("\n\n"),
+          reply: languages
+            .map(
+              language =>
+                `${CANNOT_ANSWER[language]} ${emergencyLine(language, countries)}`
+            )
+            .join("\n\n"),
           truncated: false,
         });
+      }
       if (error instanceof IncompleteOnesaReplyError) {
         return res
           .status(503)
@@ -623,7 +641,19 @@ export function registerOnesaAIRoutes(
         if (!normalized)
           return res.json({ source: "fallback", plan: fallbackPlan });
 
-        return res.json({ source: "ai", plan: normalized });
+        // The plan is shown as text, so it needs the same check as a chat reply. All
+        // plans are for Zimbabwe.
+        const plan = JSON.parse(JSON.stringify(normalized), (_key, value) =>
+          typeof value === "string"
+            ? hideUncheckedPhoneNumbers(value, {
+                messages: [{ role: "user", content: "Zimbabwe" }],
+                inDanger: false,
+                language: deps.normalizeOnesaLanguage(requestedLanguage),
+                withoutNote: true,
+              })
+            : value
+        );
+        return res.json({ source: "ai", plan });
       } catch (error: any) {
         const upstreamStatus = deps.getUpstreamStatus(error);
         console.error("[onesa/trip-plan] generation failed", {

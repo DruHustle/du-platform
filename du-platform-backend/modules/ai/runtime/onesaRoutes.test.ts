@@ -286,17 +286,85 @@ describe("Onesa public chat route", () => {
       );
     }
   );
+  it("gives only checked numbers in an emergency, whatever the assistant writes", async () => {
+    const reply =
+      "Call an ambulance now. Avenues Clinic is on +263 242 251 180.";
+    generateOnesaReply.mockResolvedValue({ reply, truncated: false });
+    const messages = [
+      { role: "user", content: "We are in Harare" },
+      { role: "assistant", content: "How can I help you?" },
+      { role: "user", content: "My son cannot breathe" },
+    ];
+    const res = await chat({ language: "en", messages });
+    expect(res.json).toHaveBeenCalledWith({
+      reply:
+        "If someone is in danger, call the local emergency number or go to the nearest hospital now. Zimbabwe: 112 (mobile), 114 (NetOne), 999.\n\nCall an ambulance now. Avenues Clinic is on [number removed].\n\nI removed a phone number because I could not check it.",
+      truncated: false,
+    });
+    generateOnesaReply.mockRejectedValue(new Error("busy"));
+    const busy = await chat({ language: "de", messages });
+    expect(busy.json.mock.calls[0][0].reply).toBe(
+      "Ich kann gerade nicht antworten. Wenn jemand in Gefahr ist, rufen Sie jetzt den örtlichen Notruf an oder fahren Sie ins nächste Krankenhaus. Simbabwe: 112 (Handy), 114 (NetOne), 999."
+    );
+  });
+  it.each([
+    // The phone app sends no language, so the reply decides.
+    [undefined, "Fonai amburenzi izvozvi pa994.", "Ndabvisa nhamba yefoni"],
+    ["de", "Call 994 now.", "Ich habe eine Telefonnummer entfernt"],
+  ])("writes the note for language %s", async (language, reply, note) => {
+    generateOnesaReply.mockResolvedValue({ reply, truncated: false });
+    const res = await chat({
+      language,
+      messages: [{ role: "user", content: "Harare, haasi kufema" }],
+    });
+    expect(res.json.mock.calls[0][0].reply).toContain(note);
+  });
+  it("does not take an earlier travel question for the place of an emergency", async () => {
+    generateOnesaReply.mockRejectedValue(new Error("busy"));
+    const res = await chat({
+      language: "sn",
+      messages: [
+        { role: "user", content: "What is the weather in Sydney?" },
+        { role: "assistant", content: "Sunny." },
+        { role: "user", content: "My son cannot breathe" },
+      ],
+    });
+    expect(res.json.mock.calls[0][0].reply).toBe(
+      "Handikwanisi kupindura izvozvi. Kana pane munhu ari munjodzi, fonera nhamba yerubatsiro rwechimbichimbi yemunzvimbo yako kana kuenda kuchipatara chiri pedyo izvozvi."
+    );
+  });
+  it("hides a phone number that nobody checked in an ordinary answer", async () => {
+    generateOnesaReply.mockResolvedValue({
+      reply: "Book ahead in May. The lodge is on +263 83 2844 571.",
+      truncated: false,
+    });
+    const res = await chat({
+      language: "en",
+      messages: [{ role: "user", content: "When should I visit the falls?" }],
+    });
+    expect(res.json.mock.calls[0][0].reply).toBe(
+      "Book ahead in May. The lodge is on [number removed].\n\nI removed a phone number because I could not check it. Please look it up on the official website."
+    );
+  });
 });
 
 describe("localized fallback trip plans", () => {
-  async function plan(language: string, providerFailure = false) {
+  async function plan(
+    language: string,
+    providerFailure = false,
+    generated?: object
+  ) {
     const routes = new Map<string, Function>();
     registerOnesaAIRoutes(
       { post: (path, fn) => routes.set(path, fn), get: vi.fn() },
       {
         ...getOnesaRouteDeps(),
-        getOnesaReadiness: vi.fn(async () => ({ ready: providerFailure })),
+        getOnesaReadiness: vi.fn(async () => ({
+          ready: providerFailure || Boolean(generated),
+        })),
         generateOnesaReply: vi.fn(async () => {
+          if (generated)
+            return { reply: JSON.stringify(generated), truncated: false };
           throw new Error("Fixture provider outage");
         }),
       }
@@ -338,4 +406,25 @@ describe("localized fallback trip plans", () => {
       expect((await plan(language, true)).plan).toEqual(localized.plan);
     }
   );
+  it("hides phone numbers that nobody checked in a generated plan", async () => {
+    const sample = (await plan("en")).plan;
+    const { source, plan: result } = await plan("en", false, {
+      ...sample,
+      summary: "Five days at the falls. Call the lodge on +263 83 2844 571.",
+    });
+    expect(source).toBe("ai");
+    expect(result.summary).toBe(
+      "Five days at the falls. Call the lodge on [number removed]."
+    );
+    expect(result.itinerary).toEqual(sample.itinerary);
+    expect(result.estimatedTotalUsd).toBe(sample.estimatedTotalUsd);
+
+    const german = await plan("de", false, {
+      ...(await plan("de")).plan,
+      summary: "Die Lodge hat die Nummer +263 83 2844 571. Polizei: 999.",
+    });
+    expect(german.plan.summary).toBe(
+      "Die Lodge hat die Nummer [Nummer entfernt]. Polizei: 999."
+    );
+  });
 });
