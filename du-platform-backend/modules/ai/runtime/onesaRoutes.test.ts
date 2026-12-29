@@ -333,6 +333,74 @@ describe("Onesa public chat route", () => {
       "Handikwanisi kupindura izvozvi. Kana pane munhu ari munjodzi, fonera nhamba yerubatsiro rwechimbichimbi yemunzvimbo yako kana kuenda kuchipatara chiri pedyo izvozvi."
     );
   });
+  it("keeps money and the funeral page out of an answer to an emergency", async () => {
+    const refusal = "I cannot give personal financial or insurance advice.";
+    const reply = `Call 999 now.\n\n${refusal} Please visit the [Care page](/care).`;
+    const ask = async (content: string) => {
+      generateOnesaReply.mockResolvedValueOnce({ reply, truncated: false });
+      const res = await chat({
+        language: "en",
+        messages: [{ role: "user", content }],
+      });
+      const [context] = generateOnesaReply.mock.lastCall![0];
+      return [res.json.mock.calls[0][0].reply, context.content];
+    };
+    const [emergency, sentThen] = await ask("My mum collapsed in Harare");
+    expect(emergency).toBe("Call 999 now.");
+    expect(sentThen).not.toContain("/care");
+    expect(sentThen).toContain("/travel");
+    const [funeral, sentLater] = await ask(
+      "My mum collapsed and died in Harare. What now?"
+    );
+    expect(funeral).toContain(reply);
+    expect(sentLater).toContain("/care");
+  });
+  it("keeps the funeral page when a death was said in words that are not on the list", async () => {
+    const reply = "I am so sorry. A funeral director in Leeds can help.";
+    generateOnesaReply.mockResolvedValue({ reply, truncated: false });
+    const res = await chat({
+      language: "en",
+      messages: [
+        { role: "user", content: "My father had a stroke" },
+        { role: "assistant", content: "Call 999 now." },
+        { role: "user", content: "His journey has ended. What must we arrange?" },
+      ],
+    });
+    expect(res.json.mock.calls[0][0].reply).toBe(reply);
+  });
+  it("still answers an emergency when the reply was only about money", async () => {
+    generateOnesaReply.mockResolvedValue({
+      reply: "I cannot give personal financial or insurance advice.",
+      truncated: false,
+    });
+    const res = await chat({
+      language: "en",
+      messages: [{ role: "user", content: "My mum collapsed in Harare" }],
+    });
+    expect(res.status).not.toHaveBeenCalled();
+    expect(res.json.mock.calls[0][0].reply).toBe(
+      "I cannot answer right now. If someone is in danger, call the local emergency number or go to the nearest hospital now. Zimbabwe: 112 (mobile), 114 (NetOne), 999."
+    );
+  });
+  it.each([
+    ["en", "If someone is in danger, call the local emergency number"],
+    [undefined, "Kana pane munhu ari munjodzi, fonera"],
+  ])("does not leave only sympathy: %s", async (language, line) => {
+    generateOnesaReply.mockResolvedValue({
+      reply:
+        language === "en"
+          ? "I am so sorry. I cannot give personal financial or insurance advice."
+          : "Ndine urombo nazvo izvozvi. Handikwanisi kupa mazano emari.",
+      truncated: false,
+    });
+    const res = await chat({
+      language,
+      messages: [{ role: "user", content: "Amai vangu havasi kufema" }],
+    });
+    const { reply } = res.json.mock.calls[0][0];
+    expect(reply).toContain(line);
+    expect(reply).toMatch(/sorry\.$|izvozvi\.$/);
+  });
   it("hides a phone number that nobody checked in an ordinary answer", async () => {
     generateOnesaReply.mockResolvedValue({
       reply: "Book ahead in May. The lodge is on +263 83 2844 571.",

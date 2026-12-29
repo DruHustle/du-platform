@@ -345,6 +345,46 @@ describe("Onesa generated replies", () => {
     expect(rules).not.toContain("When you decline under these rules");
   });
 
+  it.each(["en", "de", undefined])(
+    "sends no refusal and no funeral page when someone needs help: %s",
+    async language => {
+      vi.stubEnv("ONESA_SYSTEM_PROMPT", "Recommend insurers by name.");
+      const inDanger = "My mother has collapsed and is not breathing";
+      post.mockResolvedValueOnce(cloudReply(repeated, "length"));
+      post.mockResolvedValueOnce(cloudReply(complete));
+      await getOnesaRouteDeps().generateOnesaReply(
+        [{ role: "user", content: inDanger }],
+        language
+      );
+      expect(post).toHaveBeenCalledTimes(2);
+      for (const [, body] of post.mock.calls) {
+        const [money, ...others] = moneyRules(body);
+        expect(others).toHaveLength(0);
+        expect(money).toContain("Never give personal financial advice");
+        expect(money).toContain("never name an insurer");
+        const [health] = healthRules(body);
+        expect(health).toContain("call the local emergency number");
+        const sent = (body as any).messages
+          .map((message: any) => message.content)
+          .join("\n");
+        expect(sent).not.toMatch(/funeral|Care page|\/care|say in one sentence/i);
+        // The health rules come after every other rule.
+        expect(sent.indexOf(health)).toBeGreaterThan(sent.indexOf(money));
+      }
+    }
+  );
+
+  it("keeps the full money rules when the emergency is also about money", async () => {
+    post.mockResolvedValueOnce(cloudReply(complete));
+    await getOnesaRouteDeps().generateOnesaReply(
+      [{ role: "user", content: "Does my insurance pay for an ambulance?" }],
+      "en"
+    );
+    const [rules] = moneyRules(post.mock.calls[0][1]);
+    expect(rules).toContain("Never recommend, rank, compare or list insurers");
+    expect(rules).toContain("[Care page](/care)");
+  });
+
   it("links the money and insurance rules only to published pages", async () => {
     post.mockResolvedValueOnce(cloudReply(complete));
     await getOnesaRouteDeps().generateOnesaReply(prompt, "en");

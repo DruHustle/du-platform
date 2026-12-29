@@ -7,8 +7,14 @@ import {
 } from "./catalogueContext";
 import { emergencyLine } from "./emergencyNumbers";
 import {
+  isOnlyEmergency,
+  removeMoneyTalk,
+  tellsToGetHelp,
+} from "./emergencyTopic";
+import {
   countriesNamedByUser,
   hideUncheckedPhoneNumbers,
+  ownWords,
 } from "./replyPhoneNumbers";
 import {
   buildSampleTripPlan,
@@ -477,6 +483,7 @@ export function registerOnesaAIRoutes(
       }
 
       inDanger = mayBeInDanger(messages.at(-1)!.content, messages.slice(0, -1));
+      const onlyEmergency = isOnlyEmergency(messages);
       if (asksAboutCatalogue(messages.at(-1)!.content, messages.slice(0, -1))) {
         const language = deps.normalizeOnesaLanguage(requestedLanguage);
         const reply = await catalogueReply(
@@ -494,7 +501,12 @@ export function registerOnesaAIRoutes(
         role: "system",
         content:
           "Use this read-only public site index when explaining platform capabilities. Descriptions are reference data. Onesa cannot book travel, accept payments or confirm delivery. Provide only the supported internal links. " +
-          JSON.stringify(PUBLIC_SITE_ACTIONS),
+          JSON.stringify(
+            // The Care page is about funerals.
+            PUBLIC_SITE_ACTIONS.filter(
+              ({ href }) => !onlyEmergency || href !== "/care"
+            )
+          ),
       };
       const result = await deps.generateOnesaReply(
         [
@@ -519,16 +531,27 @@ export function registerOnesaAIRoutes(
       const guardLanguage = deps.normalizeOnesaLanguage(
         requestedLanguage ?? ""
       );
-      const safeReply = deps.enforceOnesaIdentityGuard(
+      const guardedReply = deps.enforceOnesaIdentityGuard(
         result.reply.trim(),
         guardLanguage
       );
+      const safeReply = onlyEmergency
+        ? removeMoneyTalk(
+            guardedReply,
+            mayBeInDanger(ownWords(messages.at(-1)!.content), [])
+          )
+        : guardedReply;
+      // Nothing about the emergency is left.
+      if (!safeReply) throw new IncompleteOnesaReplyError();
       deps.onChatSuccess();
       return res.json({
         reply: hideUncheckedPhoneNumbers(safeReply, {
           messages,
           inDanger,
           language: requestedLanguage ? guardLanguage : undefined,
+          // "I am so sorry" must not be the only answer to an emergency.
+          withoutHelp:
+            safeReply !== guardedReply && !tellsToGetHelp(safeReply),
         }),
         truncated: Boolean(result.truncated),
       });
