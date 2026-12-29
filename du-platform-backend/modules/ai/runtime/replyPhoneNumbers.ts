@@ -310,6 +310,9 @@ function isPhoneNumber(
   );
 }
 
+// "0242 251180 bis 8" and "251180-5" are several lines of one office.
+const LAST_LINE =
+  /^\s?(?:bis|to|[-\u2013/])\s?\d{1,2}(?=[\s*_]*(?:[).,;:!?|]|$))(?![.:]\d)/i;
 // "911, 999 or 112": these belong together.
 const BETWEEN =
   /^[\s*_,/)]*(?:(?:or|oder|and|und|kana|kumbe|loba|&)[\s*_(]+(?:pa|ku|u)?-?)?$/i;
@@ -351,7 +354,7 @@ function phoneNumbersIn(sentence: string, inDanger: boolean): Found[] {
 // ---- Where the user is
 
 /** What the user said. The voice guides wrap it in a prompt that always names Zimbabwe. */
-function ownWords(message: string): string {
+export function ownWords(message: string): string {
   if (!/^You are Onesa AI\b/.test(message)) return message;
   return (
     /^Visitor voice prompt: ([\s\S]*?)(?:\nAnswer with |$)/m.exec(
@@ -496,6 +499,8 @@ export function hideUncheckedPhoneNumbers(
     language?: ReplyLanguage;
     /** For one field of a trip plan, where a note under the text would look odd. */
     withoutNote?: boolean;
+    /** The reply does not tell someone in danger to call for help. */
+    withoutHelp?: boolean;
   }
 ): string {
   const { messages, inDanger } = options;
@@ -625,6 +630,8 @@ export function hideUncheckedPhoneNumbers(
       hidesHelp ||= EMERGENCY.test(found[i].digits) || FOR_HELP.test(sentence);
       text += sentence.slice(done, start) + removedNumber[language ?? "en"];
       done = found[i].end;
+      if (found[i].digits.length >= 6)
+        done += LAST_LINE.exec(sentence.slice(done))?.[0].length ?? 0;
     }
     return text + sentence.slice(done);
   };
@@ -689,7 +696,7 @@ export function hideUncheckedPhoneNumbers(
           content.includes(emergencyLine(name, byUser))
         )
     );
-  if (inDanger && (hasHidden || isUnclear || isMissing))
+  if (inDanger && (hasHidden || isUnclear || isMissing || options.withoutHelp))
     parts.unshift(each(name => emergencyLine(name, byUser)));
   if (hidesHelp && !inDanger && !options.withoutNote) {
     const places = countriesNamedByUser(messages, true);

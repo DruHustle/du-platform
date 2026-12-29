@@ -8,6 +8,12 @@ import {
 } from "./emergencyNumbers";
 import { hideUncheckedPhoneNumbers } from "./replyPhoneNumbers";
 
+/** Processor time, so that a busy computer does not fail a speed test. */
+const workTime = () => {
+  const { user, system } = process.cpuUsage();
+  return (user + system) / 1000;
+};
+
 const CALL =
   "If someone is in danger, call the local emergency number or go to the nearest hospital now.";
 const ZIMBABWE = `${CALL} Zimbabwe: 112 (mobile), 114 (NetOne), 999.`;
@@ -46,6 +52,21 @@ describe("phone numbers in an emergency", () => {
     ).toBe(
       "Wenn jemand in Gefahr ist, rufen Sie jetzt den örtlichen Notruf an oder fahren Sie ins nächste Krankenhaus. Simbabwe: 112 (Handy), 114 (NetOne), 999.\n\nRufen Sie sofort einen Krankenwagen:\n- **AMREF:** [Nummer entfernt]\n- **Avenues Clinic:** [Nummer entfernt]\n- **Polizei:** [Nummer entfernt]\n\nLösen Sie kein Erbrechen aus.\n\nIch habe eine Telefonnummer entfernt, weil ich sie nicht prüfen konnte."
     );
+  });
+
+  it.each([
+    ["Avenues Clinic: +263 242 251180 bis 8", `Avenues Clinic: ${HIDDEN}`],
+    ["Baines Clinic: 0242 251 180-5.", `Baines Clinic: ${HIDDEN}.`],
+    ["Clinic (0242 251 180 to 8) is open.", "Clinic is open."],
+    [
+      "Call 0242 251 180 to 8 people at once.",
+      `Call ${HIDDEN} to 8 people at once.`,
+    ],
+    ["Call 0242 251 180 - 24/7.", `Call ${HIDDEN} - 24/7.`],
+    ["Klinik: 0242 251 180 bis 8 Uhr", `Klinik: ${HIDDEN} bis 8 Uhr`],
+  ])("hides the end of a group of lines too: %j", (reply, expected) => {
+    const parts = check("My mother collapsed in Harare", reply, "en");
+    expect(parts.split("\n\n")[1]).toBe(expected);
   });
 
   // Without its sentence, "do NOT" could turn a warning into an instruction. With another
@@ -650,15 +671,15 @@ describe("phone numbers in ordinary answers", () => {
     const pieces = "1 |1_|(0)|call |+263-|999/|a1.|** |911 or |0242 |\n";
     for (const piece of pieces.split("|")) {
       const text = piece.repeat(8000 / piece.length);
-      const started = performance.now();
+      const started = workTime();
       check("Harare ambulance", text);
       check(`Harare ambulance${text}!`, "Call 995.");
-      expect(performance.now() - started).toBeLessThan(1000);
+      expect(workTime() - started).toBeLessThan(1000);
     }
-    const started = performance.now();
+    const started = workTime();
     for (const piece of ["1 ", " 0", "a"])
       check(Array(20).fill(piece.repeat(4000 / piece.length)), "Call 995.");
-    expect(performance.now() - started).toBeLessThan(1000);
+    expect(workTime() - started).toBeLessThan(1000);
   });
 });
 
