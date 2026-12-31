@@ -1,3 +1,4 @@
+import { isOverAfterDeath } from "./afterDeath";
 import { mayBeInDanger } from "./catalogueContext";
 import { ownWords } from "./replyPhoneNumbers";
 
@@ -23,7 +24,7 @@ const DEATH = new RegExp(
     // Shona. "Vashaya mweya" is no death: she cannot breathe.
     "\\b(?:mariro|kuvig\\w*|chitunha|mutumbi|rufu|(?:a|v|y)?afa|(?:a|va|ya)kafa|\\w*afirwa|v?a(?:ka)?tisiya|va(?:ka)?shaya(?! (?:mweya|simba|mafemo|kufema)\\b))\\b",
     // Ndebele
-    "\\b(?:\\w*ngcwab\\w*|isidumbu|(?:use|se|u|ba)?shonile|[wb]ashona|(?:use|se|u|ba)?file|wafa|(?:si|ngi)felwe|(?:u|ba)sishiyile|udlul(?:ile|e emhlabeni)|u?bhubhile)\\b",
+    "\\b(?:\\w*ngcwab\\w*|isidumbu|(?:use|se|u|ba)?shonile|[wb]ashona|(?:use|se|u|ba)?file|wafa|(?:si|ngi)felwe|(?:u|ba|use)sishiyile|udlul(?:ile|e emhlabeni)|u?bhubhile)\\b",
   ].join("|"),
   "i"
 );
@@ -38,11 +39,24 @@ const MONEY = new RegExp(
   "i"
 );
 
-/**
- * Someone may be in danger, and nobody asked about money, insurance or a death. The
- * reply must then not refuse financial advice or offer the page about funerals.
- */
-export function isOnlyEmergency(messages: ChatMessage[]): boolean {
+// What a family may ask about after a death. Advice on these is refused too. A word too
+// many only keeps the refusal.
+const INHERITANCE = new RegExp(
+  [
+    "\\b(?:inherit\\w*|estate|debts?|owe[sd]?|mortgages?|societ(?:y|ies)|polic(?:y|ies)|funeral (?:plans?|cover)|(?:a|the|his|her|my|which|what|best|good) plan|providers?|old mutual|nyaradzo|doves|first mutual|zimnat|cash|house|property|land|assets?|(?:a|his|her|the) will|accounts?|credit|lend\\w*|grants?|compensation|assur\\w*|lump sum|benefits?|payouts?|pounds|burial (?:club|society)|funds?|budget|gofundme|stokvel|mukando)\\b",
+    "\\b(?:sell|rent out|buy|verkaufen|kaufen|vermieten)\\b|\\d{4,}",
+    "\\b(?:erbe\\w*|erbt|erbteil\\w*|erbschaft\\w*|erbschein|geerbt|schulden|ersparnis\\w*|verm(?:ö|oe)gen|haus|grundst(?:ü|ue)ck\\w*|nachlass|testament|konto|sparbuch|darlehen|sterbegeld|sterbekasse|\\w*rente|\\w*vorsorge)\\b",
+    "\\b(?:nhaka|zvikwereti|pfuma|imba yake|ilifa|i[sz]ikwelede|indlu yakhe|imfuyo)\\b",
+  ].join("|"),
+  "i"
+);
+const NO_MONEY =
+  /\bclaim(?:ing)? (?:(?:back|for) )?(?:his|her|the|my \w+(?:['’]s)?) (?:body|remains|ashes)\b|\bbank holidays?\b/gi;
+
+/** An emergency in which nobody asked about money, and whether a death was mentioned */
+function emergencyWithoutMoney(
+  messages: ChatMessage[]
+): { hasDeath: boolean } | null {
   const said = messages
     .filter(({ role }) => role === "user")
     .map(({ content }) => ({
@@ -50,14 +64,33 @@ export function isOnlyEmergency(messages: ChatMessage[]): boolean {
       content: ownWords(content),
     }));
   const latest = said.at(-1)?.content;
-  if (!latest || !mayBeInDanger(latest, said.slice(0, -1))) return false;
-  if (said.some(({ content }) => DEATH.test(content))) return false;
+  if (!latest || !mayBeInDanger(latest, said.slice(0, -1))) return null;
+  const hasDeath =
+    said.some(({ content }) => DEATH.test(content)) ||
+    isOverAfterDeath(messages);
   // "How do I send money home?" before the emergency does not matter any more.
   const starts = said.map(({ content }) => mayBeInDanger(content, []));
-  return !said
-    .slice(Math.max(0, starts.lastIndexOf(true)))
-    .some(({ content }) => MONEY.test(content));
+  const since = said.slice(
+    Math.max(0, hasDeath ? starts.indexOf(true) : starts.lastIndexOf(true))
+  );
+  const asksAboutMoney = since.some(({ content }) =>
+    hasDeath
+      ? MONEY.test(content.replace(NO_MONEY, " ")) || INHERITANCE.test(content)
+      : MONEY.test(content)
+  );
+  return asksAboutMoney ? null : { hasDeath };
 }
+
+/**
+ * Someone may be in danger, and nobody asked about money, insurance or a death. The
+ * reply must then not refuse financial advice or offer the page about funerals.
+ */
+export const isOnlyEmergency = (messages: ChatMessage[]): boolean =>
+  emergencyWithoutMoney(messages)?.hasDeath === false;
+
+/** The same after a death: the page about funerals can help, the refusal cannot. */
+export const isOnlyBereaved = (messages: ChatMessage[]): boolean =>
+  emergencyWithoutMoney(messages)?.hasDeath === true;
 
 const BUT = "\\b(?:but|however|aber|jedoch|asi|kodwa)\\b";
 // Up to 60 characters, but never past a "but": what follows it can be a first aid step.
@@ -142,4 +175,111 @@ export function removeMoneyTalk(
         .replace(/\n{3,}/g, "\n\n")
         .trim()
     : reply;
+}
+
+// "Bitte beachten Sie, dass ich keine Finanzberatung geben kann" has the verb at the end.
+// "I can't access his insurance records, so ask the embassy for advice" refuses nothing.
+const ANY_REFUSAL = new RegExp(
+  `${REFUSAL_PATTERN.split(GAP).join(`(?:(?!${BUT}|\\bso\\b)[^.!?;:\\n]){0,60}`)}|\\bich\\b${GAP}\\bkein\\w*${GAP}(?:finanz|versicherung)${GAP}?(?:berat|empfehl|ratschl|\\brat\\b|tipps)\\w*${GAP}?\\b(?:kann|darf)\\b`,
+  "i"
+);
+const IN_BRACKETS = /\s*\([^()\n]*\)/g;
+const WITH_LINKS = /\]\(/;
+// A second refusal belongs to the first: "..., or recommend a company"
+const REST_OF_REFUSAL = new RegExp(
+  `^(?:\\s*\\([^()\\n]*\\)|(?!${BUT}|\\s-\\s|\\b(?:so|uye|njalo)\\b|\\b(?:and|und) (?!recommend\\w*ions?|guidance|tips|how\\b|empfehlungen|tipps))[^.,;:!?\u2013\u2014\\n])*` +
+    "(?:,? (?:or|nor|oder|noch|kana(?! (?:mu|u)(?:chida|ne)\\b)|kumbe|loba|(?:and|und) (?:i|ich) (?:can(?:not|['’]t)|kann|darf))\\b[^.,;:!?\\n]*)*",
+  "i"
+);
+const PART_BREAK = new RegExp(
+  `[,;:\u2013\u2014]|\\s-\\s|${BUT}|\\b(?:and|und|although|though|while|as|since|because|obwohl|auch wenn|da|weil)\\b`,
+  "gi"
+);
+const JOINS = `(?:${BUT}|\\b(?:and|und|so|even|also|uye|njalo)\\b)`;
+// "and recommend that you ..." has lost its "I", and "including ..." is no sentence.
+const NO_SENTENCE =
+  /^\s*,?\s*(?:(?:and|und) (?!(?:i|we|you|he|she|it|they|our|the|this|that|there|please|sie|wir|unsere?|die|der|das|bitte|ich)\b)|(?:including|such as|especially|particularly|only|which|as|recommend|compare|name|legal|medical|sondern|kann|m(?:ö|oe)chte|empfehle|verweise)\b)/i;
+const JOINS_AT_START = new RegExp(`^(?:[\\s,;:\u2013\u2014-]|${JOINS})+`, "i");
+const JOINS_AT_END = new RegExp(`(?:[\\s,;:\u2013\u2014-]|${JOINS})+$`, "i");
+// These say nothing without the refusal: "Unfortunately,", "Please note that".
+const IS_OPENING = new RegExp(
+  "^(?:(?:finally|lastly|additionally|furthermore|in addition|remember|of course|once again|that being said|just to (?:be clear|let you know)|to be transparent|it['’]s important to (?:note|know) that|au(?:ß|ss)erdem|zudem|ndapota ziva kuti|ngicela uqaphele ukuthi|unfortunately|sadly|regrettably|however|also|but|and|so|important|note(?: that)?|that|that said|having said that|just so you know|to be clear|please (?:note|remember|understand|know|be aware|keep in mind)(?: that)?|i(?: am|['’]m) sorry|i (?:must|should|have to|need to|want to) (?:let you know|mention|say|tell you|add|point out|be clear|stress)(?: that)?|it is important (?:to (?:note|know) )?that|an ai(?: [\\w-]+)?|as an ai(?: [\\w-]+)?" +
+    "|leider|allerdings|jedoch|aber|dass|bitte (?:beachten|bedenken) sie(?: dass)?|als ki\\S*(?: [\\w-]+)?|zvisinei|ndine urombo|ndapota|asi|kodwa|ngiyaxolisa)[\\s,:]*)*$",
+  "i"
+);
+const IS_HALF_SENTENCE =
+  /^(?:in terms of|with regards? to|on the|as|while|although|though|if|when|for|at|about|regarding|because|since|als|wenn|auch wenn|obwohl|da|weil|zu|bei|was)\b/i;
+
+/** Cuts only the refusal. A sentence that cannot be cut cleanly stays as it is. */
+function withoutRefusal(sentence: string): string | null {
+  const text = sentence.replace(IN_BRACKETS, brackets =>
+    ANY_REFUSAL.test(brackets) ? "" : brackets
+  );
+  const refusal = ANY_REFUSAL.exec(text);
+  if (!refusal) return text;
+  const beforeIt = text.slice(0, refusal.index);
+  const breaks = Array.from(beforeIt.matchAll(PART_BREAK));
+  const last = breaks.at(-1);
+  const lead = last ? beforeIt.slice(last.index! + last[0].length) : beforeIt;
+  const plain = (part: string) => part.replace(/[*_]/g, "").trim();
+  if (!IS_OPENING.test(plain(lead))) return sentence;
+  let before = (last ? beforeIt.slice(0, last.index) : "").replace(
+    JOINS_AT_END,
+    ""
+  );
+  const isLabel = last?.[0] === ":" && plain(before).split(/\s+/).length <= 4;
+  const isHalf =
+    /^[,:]$/.test(last?.[0] ?? "") &&
+    IS_HALF_SENTENCE.test(plain(before)) &&
+    !/[,;:]/.test(before) &&
+    !WITH_LINKS.test(before);
+  // "Bitte haben Sie Verständnis dafür, dass"
+  const isStump = /^dass$/i.test(plain(lead));
+  if (isStump && breaks.length > 1) return sentence;
+  if (isLabel || isHalf || isStump || IS_OPENING.test(plain(before)))
+    before = "";
+  const afterIt = text.slice(refusal.index + refusal[0].length);
+  const rest = afterIt.slice(REST_OF_REFUSAL.exec(afterIt)![0].length);
+  if (NO_SENTENCE.test(rest)) return sentence;
+  const after = withoutRefusal(rest.replace(JOINS_AT_START, "")) ?? "";
+  const end = /[.!?…]*[)"'”*_]*\s*$/.exec(text)![0];
+  const parts = [
+    before && `${before}${/[a-z]/i.test(after) ? "." : end || "."}`,
+    /[a-z]/i.test(after) ? after : "",
+  ].filter(Boolean);
+  if (!parts.length) return null;
+  const kept = parts
+    .map(part => part.replace(/[a-zäöü]/i, first => first.toUpperCase()))
+    .join(" ");
+  return kept;
+}
+
+// "**I cannot ..., but our page can help.**" has lost its first two stars.
+const withoutLooseStars = (line: string): string =>
+  [/\*\*/g, /(?<!\*)\*(?!\*)/g, /(?<!\w)_|_(?!\w)/g].reduce(
+    (text, mark) =>
+      (text.match(mark) ?? []).length % 2 ? text.replace(mark, "") : text,
+    line
+  );
+
+/** Takes only the refusal out of a reply to someone who has lost a person. */
+export function removeRefusal(reply: string): string {
+  if (!ANY_REFUSAL.test(reply)) return reply;
+  return reply
+    .split("\n")
+    .flatMap(line => {
+      if (!ANY_REFUSAL.test(line)) return [line];
+      const [bullet] = /^\s*(?:(?:[-*•>]|\d+[.)])\s+)?/.exec(line)!;
+      const kept = line
+        .slice(bullet.length)
+        .split(/(?<=[.!?…][)"'”*_]*)(?<!\b(?:e\.g|i\.e|z|z\. ?b)\.)(\s+)/i)
+        .filter((_part, index) => index % 2 === 0)
+        .map(withoutRefusal)
+        .filter(Boolean)
+        .join(" ");
+      return /[a-z]/i.test(kept) ? [bullet + withoutLooseStars(kept)] : [];
+    })
+    .join("\n")
+    .replace(/\n{3,}/g, "\n\n")
+    .trim();
 }

@@ -1,5 +1,10 @@
 import { describe, expect, it } from "vitest";
-import { isOnlyEmergency, removeMoneyTalk } from "./emergencyTopic";
+import {
+  isOnlyBereaved,
+  isOnlyEmergency,
+  removeMoneyTalk,
+  removeRefusal,
+} from "./emergencyTopic";
 
 /** Processor time, so that a busy computer does not fail a speed test. */
 const workTime = () => {
@@ -208,4 +213,150 @@ describe("a reply to someone who needs help now", () => {
     }
     expect(workTime() - started).toBeLessThan(1500);
   });
+});
+
+describe("a reply to someone who has lost a person", () => {
+  const no = "I cannot give personal financial or insurance advice";
+  const nein =
+    "ich keine persönliche Finanz- oder Versicherungsberatung geben kann";
+  const care = "Our [Care page](/care) can help.";
+
+  it.each([
+    [`I am so sorry. ${no}. ${care}`, `I am so sorry. ${care}`],
+    [
+      `I am so sorry, and while ${no}, our [Care page](/care) can help.`,
+      `I am so sorry. ${care}`,
+    ],
+    [`While ${no}, our [Care page](/care) can help.`, care],
+    [
+      `${no}, or recommend a company, but our [Care page](/care) can help.`,
+      care,
+    ],
+    [`**${no}, but our [Care page](/care) can help.**`, care],
+    [`${care.slice(0, -1)} (but ${no}).`, care],
+    [`${care.slice(0, -1)}, but ${no}.`, care],
+    [`${care.slice(0, -1)}; please note that ${no}.`, care],
+    [`${care} Unfortunately, ${no}.`, care],
+    [`${care} As an AI assistant, ${no}.`, care],
+    [`${care} When it comes to funeral cover, ${no}.`, care],
+    [`${care} **Note: ${no}.**`, care],
+    [`${care}\n- **Costs:** ${no}.`, care],
+    [`${no}, and you will need his passport.`, "You will need his passport."],
+    [`${no}, and I cannot recommend a company. ${care}`, care],
+    [
+      `For the journey you need a permit, and ${no}.`,
+      "For the journey you need a permit.",
+    ],
+    [
+      `1. Call the embassy.\n2. ${no}.\n3. Ask the undertaker.`,
+      "1. Call the embassy.\n3. Ask the undertaker.",
+    ],
+    [`Mein Beileid. Bitte beachten Sie, dass ${nein}.`, "Mein Beileid."],
+    [
+      `Mein Beileid. Auch wenn ${nein}, hilft unsere Seite.`,
+      "Mein Beileid. Hilft unsere Seite.",
+    ],
+    [
+      "Mein Beileid, ich kann keine persönliche Finanz- oder Versicherungsberatung geben, aber unsere Seite hilft.",
+      "Mein Beileid. Unsere Seite hilft.",
+    ],
+    [
+      "Nematambudziko. Zvisinei, handikwanisi kupa mazano emari kana einishuwarenzi.",
+      "Nematambudziko.",
+    ],
+    [
+      "Ngiyadabuka, angikwazi ukunikeza iseluleko sezimali loba somshwalense, kodwa [Care page](/care) ingakusiza.",
+      "Ngiyadabuka. [Care page](/care) ingakusiza.",
+    ],
+    [`Unfortunately, ${no}.`, ""],
+    [`${no} - our [Care page](/care) can help.`, care],
+    [
+      `${no} so please visit our [Care page](/care).`,
+      "Please visit our [Care page](/care).",
+    ],
+    [
+      `${no} (e.g. which plan to choose), but our [Care page](/care) can help.`,
+      care,
+    ],
+    [`${care} Finally, ${no}.`, care],
+    [
+      `Mein Beileid. Bitte haben Sie Verständnis dafür, dass ${nein}.`,
+      "Mein Beileid.",
+    ],
+    [
+      "Nematambudziko. Handikwanisi kupa mazano emari kana einishuwarenzi uye tarisai [Care page](/care).",
+      "Nematambudziko. Tarisai [Care page](/care).",
+    ],
+    [
+      `- Papers: his passport.\n- **Costs:** ${no}. Ask for a written quote.\n\n*Note: ${no}. Ask the embassy.*`,
+      "- Papers: his passport.\n- Ask for a written quote.\n\nAsk the embassy.",
+    ],
+  ])("cuts only the refusal: %s", (reply, expected) =>
+    expect(removeRefusal(reply)).toBe(expected)
+  );
+
+  // Nothing that can help is lost, and no half sentence is left.
+  it.each([
+    `${no} and recommend that you contact the Zimbabwe Embassy.`,
+    `${no}, recommend a provider, or predict costs, but our [Care page](/care) can help.`,
+    `${no}, including recommending a company.`,
+    "Ich kann keine persönliche Finanz- oder Versicherungsberatung geben und verweise Sie auf unsere [Care-Seite](/care).",
+    "I can't access his insurance records, so please ask the embassy for advice.",
+    "I do not know whether he had insurance, so ask his employer or Citizens Advice.",
+  ])("leaves a sentence that cannot be cut cleanly: %s", reply =>
+    expect(removeRefusal(reply)).toBe(reply)
+  );
+
+  it("leaves every other reply as it is", () => {
+    const reply = `I am so sorry.\n\n\n- ${care}\n- Speak to an insurer.`;
+    expect(removeRefusal(reply)).toBe(reply);
+  });
+
+  it("is fast for long replies", () => {
+    const start = workTime();
+    for (const part of [
+      "as ",
+      "and ",
+      "but ",
+      "please note that ",
+      "ich kein finanz berat ",
+    ])
+      removeRefusal(`${part.repeat(400)}${no}${part.repeat(400)}`);
+    expect(workTime() - start).toBeLessThan(500);
+  });
+
+  const stroke = "My father had a stroke in London. What do I do?";
+  it.each([
+    [[stroke, "He died. How do we bring him home?"], true],
+    [[stroke, "He died. Can we claim his body?"], true],
+    [["Umama kaphefumuli", "Umama usesishiyile. Senzeni?"], true],
+    [[stroke, "He died. What should I do with his house and land?"], false],
+    [[stroke, "He died. How do we divide his assets?"], false],
+    [[stroke, "He died. He left me 50000. What should I do with it?"], false],
+    [
+      [stroke, "Er ist gestorben. Was mache ich mit seinen Ersparnissen?"],
+      false,
+    ],
+    [
+      [
+        stroke,
+        "He died. Should I invest his savings?",
+        "He had a stroke and I am shocked. What do you recommend?",
+      ],
+      false,
+    ],
+    [[stroke, "We lost dad this morning. What do we do?"], true],
+    [
+      [
+        "Mein Vater hatte einen Schlaganfall in Berlin",
+        "Wir haben ihn verloren. Was nun?",
+      ],
+      true,
+    ],
+    [[stroke, "He is 70"], false],
+  ])("knows when nobody asked about money: %j", (said, expected) =>
+    expect(
+      isOnlyBereaved(said.map(content => ({ role: "user", content })))
+    ).toBe(expected)
+  );
 });
