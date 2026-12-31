@@ -9,12 +9,6 @@ import {
   OnesaChatMessage,
   sendOnesaChatMessage,
 } from "@/modules/ai/lib/aiApi";
-import AiSharingNotice from "@/modules/ai/components/AiSharingNotice";
-import {
-  aiSharingSignal,
-  isAiSharingAllowed,
-  useAiSharing,
-} from "@/modules/ai/lib/aiSharing";
 import { ArrowLeft, Send } from "lucide-react";
 import { useTranslation } from "react-i18next";
 import { Link, useSearch } from "wouter";
@@ -72,8 +66,6 @@ export default function ChatPage() {
   const [isOnline, setIsOnline] = useState<boolean | null>(null);
   const messagesEndRef = useRef<HTMLDivElement | null>(null);
   const requestInFlightRef = useRef(false);
-  const sharingNoticeRef = useRef<HTMLDivElement | null>(null);
-  const { allowed: sharingAllowed } = useAiSharing("chat");
   const healthCheckVersionRef = useRef(0);
   const hasChatStarted = messages.some(message => message.role === "user");
 
@@ -126,13 +118,11 @@ export default function ChatPage() {
   }, [checkHealth]);
 
   useEffect(() => {
-    // Let a new visitor read the sharing notice from the top of the page.
-    if (!hasChatStarted && !isAiSharingAllowed("chat")) return;
     const frameId = window.requestAnimationFrame(() => {
       scrollMessagesToBottom(messages.length <= 1 ? "auto" : "smooth");
     });
     return () => window.cancelAnimationFrame(frameId);
-  }, [messages, loading, hasChatStarted, scrollMessagesToBottom]);
+  }, [messages, loading, scrollMessagesToBottom]);
 
   const sendMessage = async () => {
     const trimmed = input.trim();
@@ -142,11 +132,6 @@ export default function ChatPage() {
       (retryAfterSecondsRemaining ?? 0) > 0
     )
       return;
-    if (!isAiSharingAllowed("chat")) {
-      sharingNoticeRef.current?.focus();
-      return;
-    }
-    const sharing = aiSharingSignal("chat");
     requestInFlightRef.current = true;
 
     const nextMessages: OnesaChatMessage[] = [
@@ -177,8 +162,6 @@ export default function ChatPage() {
     } catch (err: any) {
       setMessages(nextMessages.slice(0, -1));
       setInput(current => current || trimmed);
-      // The visitor stopped sharing. That is not an error.
-      if (sharing.aborted) return;
       const status = Number(err?.response?.status ?? 0);
       const retryAfterMs = Number(err?.response?.data?.retryAfterMs ?? 0);
       const retryAfterSeconds =
@@ -342,11 +325,6 @@ export default function ChatPage() {
                     </div>
                   ))}
                 </div>
-                <AiSharingNotice
-                  kind="chat"
-                  ref={sharingNoticeRef}
-                  className="mt-4"
-                />
                 <div ref={messagesEndRef} />
               </div>
 
@@ -358,9 +336,6 @@ export default function ChatPage() {
                   aria-label={t("onesa.message_label", {
                     defaultValue: "Message to Onesa",
                   })}
-                  aria-describedby={
-                    sharingAllowed ? undefined : "chat-sharing-hint"
-                  }
                   value={input}
                   onChange={e => setInput(e.target.value)}
                   onKeyDown={handleInputKeyDown}
@@ -376,22 +351,10 @@ export default function ChatPage() {
                       : ""}
                   </p>
                 ) : null}
-                <div className="flex items-center justify-end gap-3">
-                  {sharingAllowed ? null : (
-                    <p
-                      id="chat-sharing-hint"
-                      className="flex-1 text-xs leading-relaxed text-white/70"
-                    >
-                      {t("ai_sharing.chat.hint")}
-                    </p>
-                  )}
+                <div className="flex justify-end">
                   <Button
                     type="submit"
-                    aria-describedby={
-                      sharingAllowed ? undefined : "chat-sharing-hint"
-                    }
                     disabled={
-                      !sharingAllowed ||
                       loading ||
                       !input.trim() ||
                       (retryAfterSecondsRemaining ?? 0) > 0

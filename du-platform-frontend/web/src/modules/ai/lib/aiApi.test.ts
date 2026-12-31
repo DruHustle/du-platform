@@ -21,7 +21,6 @@ const input = {
 beforeEach(() => {
   vi.resetAllMocks();
   clearOnesaHealthCache();
-  allowAiSharing("chat");
   allowAiSharing("planner");
   withdrawAiSharing("voice");
 });
@@ -86,13 +85,17 @@ describe("Onesa chat requests", () => {
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });
   });
 
-  it("sends nothing without permission, whatever else is allowed", async () => {
-    for (const sharing of ["chat", "voice"] as const) {
-      withdrawAiSharing(sharing);
-      await expect(sendOnesaChatMessage({ ...input, sharing })).rejects.toThrow(
-        "has not allowed sharing"
-      );
-    }
+  it("sends a typed question straight away, without asking anything first", async () => {
+    withdrawAiSharing("planner");
+    post.mockResolvedValueOnce({ data: { reply: "I am Onesa." } });
+    expect((await sendOnesaChatMessage(input)).data.reply).toBe("I am Onesa.");
+    expect(post).toHaveBeenCalledTimes(1);
+  });
+
+  it("sends nothing a visitor said aloud without permission, whatever else is allowed", async () => {
+    await expect(
+      sendOnesaChatMessage({ ...input, sharing: "voice" })
+    ).rejects.toThrow("has not allowed sharing");
     expect(post).not.toHaveBeenCalled();
   });
 
@@ -104,8 +107,9 @@ describe("Onesa chat requests", () => {
           finish = resolve;
         })
     );
-    const pending = sendOnesaChatMessage(input);
-    withdrawAiSharing("chat");
+    allowAiSharing("voice");
+    const pending = sendOnesaChatMessage({ ...input, sharing: "voice" });
+    withdrawAiSharing("voice");
     expect(post.mock.calls[0][2]?.signal?.aborted).toBe(true);
     finish({ data: { reply: "Late answer" } });
     await expect(pending).rejects.toMatchObject({ name: "AbortError" });

@@ -30,12 +30,6 @@ import {
   sendOnesaChatMessage,
   type OnesaChatMessage,
 } from "@/modules/ai/lib/aiApi";
-import AiSharingNotice from "@/modules/ai/components/AiSharingNotice";
-import {
-  aiSharingSignal,
-  isAiSharingAllowed,
-  useAiSharing,
-} from "@/modules/ai/lib/aiSharing";
 
 const MOBILE_BUBBLE_STORAGE_KEY = "onesa-mobile-bubble-position-v3";
 const DESKTOP_BUBBLE_STORAGE_KEY = "onesa-desktop-bubble-position-v2";
@@ -57,6 +51,9 @@ const HIDE_ONESA_BUBBLE_ROUTES = [
   "/onesa-ai-chat",
   "/travel",
 ];
+
+// A browser sends the click within a few milliseconds of the end of a tap.
+const MISSING_CLICK_MS = 350;
 
 type DragState = {
   pointerId: number;
@@ -117,15 +114,19 @@ export default function OnesaFloatingAssistant() {
   const [onesaRetryAfterSecondsRemaining, setOnesaRetryAfterSecondsRemaining] =
     useState<number | null>(null);
   const bubbleRef = useRef<HTMLDivElement | null>(null);
+  const [bubbleNode, setBubbleNode] = useState<HTMLDivElement | null>(null);
+  const attachBubble = useCallback((node: HTMLDivElement | null) => {
+    bubbleRef.current = node;
+    setBubbleNode(node);
+  }, []);
   const bubblePositionRef = useRef<{ x: number; y: number } | null>(null);
   const onesaMessagesEndRef = useRef<HTMLDivElement | null>(null);
   const requestInFlightRef = useRef(false);
-  const sharingNoticeRef = useRef<HTMLDivElement | null>(null);
-  const { allowed: sharingAllowed } = useAiSharing("chat");
   const healthCheckVersionRef = useRef(0);
   const suppressBubbleClickRef = useRef(false);
   const dragStateRef = useRef<DragState | null>(null);
   const touchDragArmTimeoutRef = useRef<number | null>(null);
+  const missingClickTimeoutRef = useRef<number | null>(null);
   const loadedBubblePositionFromStorageRef = useRef(false);
   const alignedDesktopDefaultPositionRef = useRef(false);
 
@@ -216,8 +217,8 @@ export default function OnesaFloatingAssistant() {
 
     const initPosition = () => {
       const bubbleRect = bubbleRef.current?.getBoundingClientRect();
-      const bubbleWidth = bubbleRect?.width ?? 180;
-      const bubbleHeight = bubbleRect?.height ?? 64;
+      const bubbleWidth = bubbleRect?.width ?? bubbleDimensions.width;
+      const bubbleHeight = bubbleRect?.height ?? bubbleDimensions.height;
 
       let nextX = isMobileViewport
         ? window.innerWidth - bubbleWidth - 16
@@ -261,6 +262,7 @@ export default function OnesaFloatingAssistant() {
 
     initPosition();
   }, [
+    bubbleDimensions,
     clampBubblePosition,
     desktopViewportWidth,
     getBubbleStorageKey,
@@ -293,16 +295,18 @@ export default function OnesaFloatingAssistant() {
   ]);
 
   useLayoutEffect(() => {
-    if (!showOnesaBubble) return;
-    const bubbleNode = bubbleRef.current;
+    // Measure every new button. With a guessed width, a phone that hides its address bar
+    // while scrolling took the button for off-screen and left only the small arrow.
     if (!bubbleNode) return;
 
     const updateDimensions = () => {
-      const bubbleRect = bubbleNode.getBoundingClientRect();
-      setBubbleDimensions({
-        width: bubbleRect.width || 180,
-        height: bubbleRect.height || 64,
-      });
+      const { width, height } = bubbleNode.getBoundingClientRect();
+      if (!width || !height) return;
+      setBubbleDimensions(current =>
+        current.width === width && current.height === height
+          ? current
+          : { width, height }
+      );
     };
 
     updateDimensions();
@@ -310,7 +314,7 @@ export default function OnesaFloatingAssistant() {
     const observer = new ResizeObserver(updateDimensions);
     observer.observe(bubbleNode);
     return () => observer.disconnect();
-  }, [showOnesaBubble]);
+  }, [bubbleNode]);
 
   useLayoutEffect(() => {
     if (!showOnesaBubble || isMobileViewport || !bubblePosition) return;
@@ -384,12 +388,9 @@ export default function OnesaFloatingAssistant() {
   useEffect(() => {
     if (!isOnesaChatOpen) return;
     const frameId = window.requestAnimationFrame(() => {
-      // On a small screen, show the sharing notice from its first line.
-      const allowed = isAiSharingAllowed("chat");
-      const target = allowed ? onesaMessagesEndRef : sharingNoticeRef;
-      target.current?.scrollIntoView({
+      onesaMessagesEndRef.current?.scrollIntoView({
         behavior: "smooth",
-        block: allowed ? "end" : "start",
+        block: "end",
       });
     });
     return () => window.cancelAnimationFrame(frameId);
@@ -403,11 +404,6 @@ export default function OnesaFloatingAssistant() {
       (onesaRetryAfterSecondsRemaining ?? 0) > 0
     )
       return;
-    if (!isAiSharingAllowed("chat")) {
-      sharingNoticeRef.current?.focus();
-      return;
-    }
-    const sharing = aiSharingSignal("chat");
     requestInFlightRef.current = true;
 
     const nextMessages: OnesaChatMessage[] = [
@@ -438,8 +434,6 @@ export default function OnesaFloatingAssistant() {
     } catch (err: any) {
       setOnesaMessages(nextMessages.slice(0, -1));
       setOnesaInput(current => current || trimmed);
-      // The visitor stopped sharing. That is not an error.
-      if (sharing.aborted) return;
       const statusCode = Number(err?.response?.status ?? 0);
       const retryAfterMs = Number(err?.response?.data?.retryAfterMs ?? 0);
       const retryAfterSeconds =
@@ -609,8 +603,15 @@ export default function OnesaFloatingAssistant() {
 
     dragStateRef.current = null;
 
+    // The click that ends this tap opens the chat. Opening it here already would put the
+    // chat under the finger, so in Chrome on phones that click closed it again at once.
+    // A browser sends no click if the finger slid a little, so then open it a moment later.
     if (!wasDragging || treatAsTap) {
-      setIsOnesaChatOpen(true);
+      window.clearTimeout(missingClickTimeoutRef.current ?? undefined);
+      missingClickTimeoutRef.current = window.setTimeout(
+        () => setIsOnesaChatOpen(true),
+        MISSING_CLICK_MS
+      );
     }
   };
 
@@ -619,19 +620,16 @@ export default function OnesaFloatingAssistant() {
       if (touchDragArmTimeoutRef.current !== null) {
         window.clearTimeout(touchDragArmTimeoutRef.current);
       }
+      window.clearTimeout(missingClickTimeoutRef.current ?? undefined);
     };
   }, []);
 
-  const handleBubbleClick = (event: React.MouseEvent<HTMLButtonElement>) => {
-    if (!suppressBubbleClickRef.current) return;
-    event.preventDefault();
-    event.stopPropagation();
-    suppressBubbleClickRef.current = false;
-  };
-
-  const handleBubbleOpenChat = (event: React.MouseEvent<HTMLButtonElement>) => {
-    handleBubbleClick(event);
-    if (event.defaultPrevented) return;
+  const handleBubbleClick = () => {
+    window.clearTimeout(missingClickTimeoutRef.current ?? undefined);
+    if (suppressBubbleClickRef.current) {
+      suppressBubbleClickRef.current = false;
+      return;
+    }
     setIsOnesaChatOpen(true);
   };
 
@@ -720,7 +718,7 @@ export default function OnesaFloatingAssistant() {
 
       {showBubbleTrigger ? (
         <motion.div
-          ref={bubbleRef}
+          ref={attachBubble}
           data-onesa-bubble-container="true"
           initial={false}
           animate={
@@ -763,11 +761,12 @@ export default function OnesaFloatingAssistant() {
           onPointerMove={handleBubblePointerMove}
           onPointerUp={handleBubblePointerEnd}
           onPointerCancel={handleBubblePointerEnd}
+          // A mouse click arrives here and not at the button, because this box follows the pointer.
+          onClick={handleBubbleClick}
         >
           <button
             type="button"
             data-onesa-bubble-trigger="true"
-            onClick={handleBubbleOpenChat}
             aria-label={t("tech.chat_with_onesa") || "Chat with Onesa"}
             className="group relative flex h-12 min-w-[160px] items-center gap-2 rounded-full border border-zim-gold/35 bg-slate-950/90 backdrop-blur-md pl-2 pr-4 shadow-2xl transition-colors hover:bg-slate-900 will-change-transform"
           >
@@ -844,13 +843,7 @@ export default function OnesaFloatingAssistant() {
                       : "bottom-24 right-5 h-[min(72vh,640px)] w-[min(440px,calc(100vw-2rem))] rounded-[1.8rem] md:right-10"
                   }`}
                 >
-                  <div
-                    className={`flex h-full flex-col ${
-                      sharingAllowed
-                        ? ""
-                        : "[@media(max-height:500px)]:overflow-y-auto"
-                    }`}
-                  >
+                  <div className="flex h-full flex-col">
                     <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
                       <div className="min-w-0">
                         <p className="text-[10px] font-black uppercase tracking-[0.22em] text-zim-gold">
@@ -912,13 +905,7 @@ export default function OnesaFloatingAssistant() {
                       </p>
                     ) : null}
 
-                    <div
-                      className={`flex-1 overflow-y-auto px-4 py-4 ${
-                        sharingAllowed
-                          ? ""
-                          : "[@media(max-height:500px)]:flex-none"
-                      }`}
-                    >
+                    <div className="flex-1 overflow-y-auto px-4 py-4">
                       <div
                         role="log"
                         aria-label={t("onesa.title")}
@@ -958,11 +945,6 @@ export default function OnesaFloatingAssistant() {
                           </div>
                         ))}
                       </div>
-                      <AiSharingNotice
-                        kind="chat"
-                        ref={sharingNoticeRef}
-                        className="mt-4"
-                      />
                       <div ref={onesaMessagesEndRef} />
                     </div>
 
@@ -974,9 +956,6 @@ export default function OnesaFloatingAssistant() {
                         aria-label={t("onesa.message_label", {
                           defaultValue: "Message to Onesa",
                         })}
-                        aria-describedby={
-                          sharingAllowed ? undefined : "onesa-sharing-hint"
-                        }
                         value={onesaInput}
                         onChange={event => setOnesaInput(event.target.value)}
                         onKeyDown={handleOnesaPopupInputKeyDown}
@@ -998,22 +977,10 @@ export default function OnesaFloatingAssistant() {
                             : ""}
                         </p>
                       ) : null}
-                      <div className="flex items-center justify-end gap-3">
-                        {sharingAllowed ? null : (
-                          <p
-                            id="onesa-sharing-hint"
-                            className="flex-1 text-xs leading-relaxed text-white/70"
-                          >
-                            {t("ai_sharing.chat.hint")}
-                          </p>
-                        )}
+                      <div className="flex justify-end">
                         <Button
                           type="submit"
-                          aria-describedby={
-                            sharingAllowed ? undefined : "onesa-sharing-hint"
-                          }
                           disabled={
-                            !sharingAllowed ||
                             onesaLoading ||
                             !onesaInput.trim() ||
                             (onesaRetryAfterSecondsRemaining ?? 0) > 0

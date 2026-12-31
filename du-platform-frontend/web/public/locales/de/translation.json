@@ -1686,11 +1686,6 @@
     "checking_text": "Verbindung wird geprüft…"
   },
   "ai_sharing": {
-    "chat": {
-      "title": "Weitergabe dieses Chats",
-      "text": "Wenn Sie eine Nachricht senden, geben wir sie und die letzten Nachrichten in diesem Chat an Google Gemini weiter, damit Onesa antworten kann. Ist Gemini nicht verfügbar, gehen sie stattdessen an Groq oder Cerebras.\nOhne Ihre Erlaubnis wird nichts gesendet.",
-      "hint": "Erlauben Sie zuerst die Weitergabe. Danach können Sie Ihre Nachricht senden."
-    },
     "planner": {
       "title": "Weitergabe Ihrer Reiseangaben",
       "text": "Wenn Sie einen Reiseplan erstellen, geben wir Ihre Reiseangaben an Google Gemini weiter, damit Onesa den Plan schreiben kann. Das sind Ihr Reisetyp, Ihre Städte, Flughäfen und Termine, Ihr Budget, Ihr Komfortniveau, die Zahl der Reisenden und Ihre Interessen. Ist Gemini nicht verfügbar, gehen sie stattdessen an Groq oder Cerebras.\nOhne Ihre Erlaubnis wird nichts gesendet.",

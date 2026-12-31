@@ -1,8 +1,11 @@
 import { useSyncExternalStore } from "react";
 import { safeSessionStorage } from "@/lib/browserStorage";
 
-/** What the visitor is asked to share with the AI companies. Each is asked for separately. */
-export type AiSharingKind = "chat" | "planner" | "voice";
+/**
+ * What the visitor is asked to share with the AI companies. Each is asked for separately.
+ * The typed chat does not ask: the visitor writes a question and sends it.
+ */
+export type AiSharingKind = "planner" | "voice";
 
 const ALLOWED = "allowed";
 const storageKey = (kind: AiSharingKind) => `du_ai_sharing_${kind}_v1`;

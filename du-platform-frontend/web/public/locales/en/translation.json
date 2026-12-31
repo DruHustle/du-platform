@@ -1686,11 +1686,6 @@
     "checking_text": "Checking…"
   },
   "ai_sharing": {
-    "chat": {
-      "title": "Sharing this chat",
-      "text": "When you send a message, we share it and the recent messages in this chat with Google Gemini, so that Onesa can reply. If Gemini is not available, we share them with Groq or Cerebras instead.\nNothing is sent until you allow it.",
-      "hint": "Allow sharing first. Then you can send your message."
-    },
     "planner": {
       "title": "Sharing your trip details",
       "text": "When you generate a trip plan, we share your trip details with Google Gemini, so that Onesa can write the plan. These are your trip type, cities, airports, dates, budget, comfort preference, number of travellers and interests. If Gemini is not available, we share them with Groq or Cerebras instead.\nNothing is sent until you allow it.",

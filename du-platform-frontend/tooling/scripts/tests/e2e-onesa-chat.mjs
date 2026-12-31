@@ -132,49 +132,10 @@ try {
       );
       assert(await send.isDisabled(), "Empty messages must not be sent");
 
-      const allowSharing = scope.getByRole("button", {
-        name: "Allow sharing",
-        exact: true,
-      });
-      const stopSharing = scope.getByRole("button", {
-        name: "Stop sharing",
-        exact: true,
-      });
-      const tryToSend = async () => {
-        await input.press("Enter");
-        await input.evaluate(element =>
-          element.form.dispatchEvent(
-            new Event("submit", { bubbles: true, cancelable: true })
-          )
-        );
-        await send.click({ force: true });
-        await page.waitForTimeout(100);
-      };
-      const draft = "A draft from before I allowed sharing";
-      await input.fill(draft);
-      assert(
-        await send.isDisabled(),
-        "Send must stay off until sharing is allowed"
-      );
-      await input.press("Enter");
-      assert(
-        await scope
-          .getByRole("group", { name: "Sharing this chat" })
-          .evaluate(element => element === document.activeElement),
-        "Trying to send must lead to the sharing notice"
-      );
-      await tryToSend();
-      assert.equal(requests.length, 0, "Nothing may be sent before permission");
-      assert.equal(await input.inputValue(), draft, "The draft must survive");
-      await allowSharing.click();
-      await stopSharing.waitFor();
-      assert.equal(
-        requests.length,
-        0,
-        "Allowing sharing must not send a draft"
-      );
-      assert.equal(await input.inputValue(), draft, "The draft must survive");
-      assert(!(await send.isDisabled()), "Permission must enable Send");
+      // A visitor only types a question and sends it. Nothing has to be allowed first.
+      assert.equal(await page.getByText(/sharing/i).count(), 0);
+      await input.fill("A first question");
+      assert(!(await send.isDisabled()), "A typed question must enable Send");
 
       let release;
       const pending = new Promise(done => {
@@ -328,74 +289,23 @@ try {
         "IME confirmation must not submit a message"
       );
 
-      let answerLate;
-      const late = new Promise(done => {
-        answerLate = done;
-      });
-      respond = async route =>
-        route.fulfill({ json: await late }).catch(() => {});
-      const withdrawn = "I change my mind about this message";
-      const beforeWithdrawal = requests.length + 1;
-      await input.fill(withdrawn);
-      await send.click();
-      await scope.getByRole("button", { name: /Thinking/ }).waitFor();
-      for (let i = 0; requests.length < beforeWithdrawal && i < 100; i++)
-        await page.waitForTimeout(20);
-      assert.equal(
-        requests.length,
-        beforeWithdrawal,
-        "The message must be sent"
-      );
-      await stopSharing.click();
-      await allowSharing.waitFor();
-      answerLate({ reply: "A reply that came too late.", truncated: false });
-      await send.waitFor();
-      await tryToSend();
-      assert.equal(
-        requests.length,
-        beforeWithdrawal,
-        "Nothing may be sent after sharing is withdrawn"
-      );
-      assert.equal(
-        await input.inputValue(),
-        withdrawn,
-        "Withdrawing must put the message back into the draft"
-      );
-      assert.equal(await conversation.getByText(withdrawn).count(), 0);
-      assert.equal(await scope.getByText("came too late").count(), 0);
-      assert.equal(await scope.getByRole("alert").count(), 0);
-
-      respond = async route =>
-        route.fulfill({ json: { reply: "Sharing works again." } });
-      await allowSharing.click();
-      await send.click();
-      await scope.getByText("Sharing works again.").waitFor();
-      assert(
-        !JSON.stringify(requests.at(-1)).includes("too late"),
-        "A late reply must not return with the next message"
-      );
-      // The page and the popup share one choice, which lasts for the browser tab.
-      await page.goto(`${base}${surface === "page" ? "/" : "/onesa-ai-chat"}`);
-      if (surface === "page")
-        await page
-          .locator('[data-onesa-bubble-trigger="true"]')
-          .first()
-          .click();
-      await page
-        .getByRole("button", { name: "Stop sharing", exact: true })
-        .waitFor();
       await context.close();
       console.log(
-        `PASS ${engine} ${width}px ${surface}: checking, offline recovery, welcome, sharing permission, single submit, blocks incomplete answers, failed input, retry cooldown, clean history, IME, withdrawal`
+        `PASS ${engine} ${width}px ${surface}: checking, offline recovery, welcome, single submit, blocks incomplete answers, failed input, retry cooldown, clean history, IME`
       );
     }
   }
-  // A phone held sideways leaves little room, but Allow must stay easy to reach.
+  // Real phones: a finger opens the chat, also when it slides a little, and one more tap sends.
   for (const [width, height] of [
-    [667, 375],
+    [375, 812],
+    [412, 915],
     [844, 390],
   ]) {
-    const context = await browser.newContext({ viewport: { width, height } });
+    const context = await browser.newContext({
+      viewport: { width, height },
+      hasTouch: true,
+      isMobile: true,
+    });
     const page = await context.newPage();
     page.setDefaultTimeout(10_000);
     page.on("pageerror", error => errors.push(error.message));
@@ -411,34 +321,72 @@ try {
     });
     await page.goto(`${base}/?lng=en`);
     const cookieButton = page.getByRole("button", { name: /accept cookies/i });
-    if (await cookieButton.isVisible()) await cookieButton.click();
-    await page.locator('[data-onesa-bubble-trigger="true"]').first().click();
+    if (await cookieButton.isVisible()) await cookieButton.tap();
+    const bubble = page.locator('[data-onesa-bubble-trigger="true"]').first();
     const popup = page.locator('[data-onesa-chat-modal="true"]');
-    const input = popup.getByRole("textbox", { name: "Message to Onesa" });
-    await input.fill("Tell me about Onesa");
-    await input.press("Enter");
-    const allow = popup.getByRole("button", {
-      name: "Allow sharing",
-      exact: true,
-    });
-    await page.waitForFunction(
-      element => {
-        const box = element.getBoundingClientRect();
-        return [box.top + 2, box.top + box.height / 2, box.bottom - 2].every(
-          y =>
-            element.contains(
-              document.elementFromPoint(box.left + box.width / 2, y)
-            )
-        );
-      },
-      await allow.elementHandle()
-    );
-    await allow.click();
-    await popup.getByRole("button", { name: "Send", exact: true }).click();
+    const staysOpen = async how => {
+      await popup.waitFor();
+      // The click that belongs to the same tap must not close the chat again.
+      await page.waitForTimeout(600);
+      assert(await popup.isVisible(), `The chat must stay open after ${how}`);
+    };
+    const close = async () => {
+      await popup.getByRole("button", { name: "Close", exact: true }).tap();
+      await popup.waitFor({ state: "detached" });
+    };
+
+    // Scrolling hides and shows the address bar of a phone, which changes the height.
+    for (const bar of [56, 0, 56, 0]) {
+      await page.setViewportSize({ width, height: height + bar });
+      await page.waitForTimeout(300);
+      assert(
+        await bubble.isVisible(),
+        "The chat button must stay while the page is scrolled"
+      );
+    }
+
+    await bubble.tap();
+    await staysOpen("a tap");
+    await close();
+    await bubble.press("Enter");
+    await staysOpen("the Enter key");
+    await close();
+    if (engine === "chromium") {
+      const box = await bubble.boundingBox();
+      const touch = await context.newCDPSession(page);
+      const slide = async distance => {
+        const y = box.y + box.height / 2;
+        const x = box.x + box.width / 2;
+        const send = (type, touchPoints) =>
+          touch.send("Input.dispatchTouchEvent", { type, touchPoints });
+        await send("touchStart", [{ x, y }]);
+        // Holding for a moment picks the button up, so that it can be moved.
+        await page.waitForTimeout(250);
+        for (const part of [0.5, 1])
+          await send("touchMove", [{ x: x - distance * part, y }]);
+        await send("touchEnd", []);
+      };
+      await slide(22);
+      await staysOpen("a finger that slides a little");
+      await close();
+      await slide(90);
+      await page.waitForTimeout(600);
+      assert.equal(await popup.count(), 0, "Moving the button must not open it");
+      await bubble.tap();
+      await staysOpen("a tap on the moved button");
+    } else {
+      await bubble.tap();
+      await staysOpen("a second tap");
+    }
+
+    await popup
+      .getByRole("textbox", { name: "Message to Onesa" })
+      .fill("Tell me about Onesa");
+    await popup.getByRole("button", { name: "Send", exact: true }).tap();
     await popup.getByText("I am Onesa.", { exact: true }).waitFor();
     await context.close();
     console.log(
-      `PASS ${engine} ${width}x${height} popup: the whole Allow button can be reached`
+      `PASS ${engine} ${width}x${height} touch: button stays while scrolling, opens with one tap and stays open, moves without opening, sends straight away`
     );
   }
   assert.deepEqual(
