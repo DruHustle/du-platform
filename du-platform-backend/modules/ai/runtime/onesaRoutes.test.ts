@@ -413,6 +413,12 @@ describe("Onesa public chat route", () => {
         `${sorry} Our [Care page](/care) lists people who can help.`.toLowerCase()
       );
     });
+    it.each([
+      `${sorry} ${care}\n\nYou might ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?`,
+      `${sorry} ${care} Requirements can change, so please confirm them with the official source. Let me know if you need anything.`,
+    ])("adds no line for questions that are for a provider: %s", async reply => {
+      expect(await ask([stroke, died], reply)).toBe(reply);
+    });
     it("keeps the line when the start of a long chat is missing", async () => {
       // 21 messages, and only the last 20 are read.
       const said = [
@@ -468,6 +474,8 @@ describe("Onesa public chat route", () => {
       "Are you thinking of ending your life?",
       "Are you safe? Are you hurt?",
       "Drive him to the nearest hospital so that a doctor can check him.",
+      "Please get to the nearest hospital now so that a doctor can check him.",
+      "Take your brother to the nearest hospital so that a doctor can issue the death certificate.",
       "Please check first whether he is breathing and has a pulse.",
     ])("says whom to call when the new answer itself warns: %s", async warning => {
       const said = ["My brother is bleeding badly in Masvingo. What do I do?", "He died. What do we do now?"];

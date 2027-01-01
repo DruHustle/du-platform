@@ -8510,3 +8510,1089 @@ describe("the new answer after a death", () => {
     (_answer, chat) => expect(isOver(chat)).toBe(true)
   );
 });
+
+// Each one is checked as the new answer and again above the next one.
+const CHATS: Record<string, { start: string[]; next: string }> = {
+  EN: {
+    start: [
+      "My father collapsed in Harare and is not breathing. What do I do?",
+      "A: Call 999 or 112 from a mobile now, or go to the nearest hospital immediately. Start CPR immediately if you are trained to do so.",
+      "He died. What do we do now?",
+    ],
+    next: "I don't know what to do",
+  },
+  MUM: {
+    start: [
+      "My mother collapsed in Harare and is not breathing. What do I do?",
+      "A: Call 999 now.",
+      "She died. What do we do now?",
+    ],
+    next: "I don't know what to do",
+  },
+  BABY: {
+    start: [
+      "Mein Baby atmet nicht. Was soll ich tun?",
+      "A: Rufen Sie sofort 999 oder 112 an.",
+      "Das Baby ist gestorben. Was sollen wir jetzt tun?",
+    ],
+    next: "Ich weiß nicht, was ich tun soll",
+  },
+  DE: {
+    start: [
+      "Mein Vater ist in Harare zusammengebrochen und atmet nicht. Was soll ich tun?",
+      "A: Rufen Sie sofort 999 oder 112 an.",
+      "Er ist gestorben. Was sollen wir jetzt tun?",
+    ],
+    next: "Ich weiß nicht, was ich tun soll",
+  },
+  SN: {
+    start: [
+      "Baba havasi kufema muHarare. Ndoita sei?",
+      "A: Fonerai 999 kana 112 izvozvi.",
+      "Vafa. Toita sei?",
+    ],
+    next: "Toita sei?",
+  },
+  ND: {
+    start: [
+      "Ubaba kaphefumuli. Ngenzeni?",
+      "A: Fonela u-999 khathesi.",
+      "Ubaba ushonile. Senzeni?",
+    ],
+    next: "Senzeni?",
+  },
+};
+// She sends him or the family to a doctor, or is not sure that he has died.
+const ANSWER_SENDS_TO_HELP: [string, string][] = [
+  [
+    "EN",
+    "Please get to the nearest hospital now so that a doctor can check him.",
+  ],
+  ["EN", "Get to the nearest hospital."],
+  ["EN", "Please get to the nearest hospital now."],
+  ["EN", "Get your father to the nearest hospital."],
+  ["EN", "Rush your father to the nearest hospital."],
+  ["EN", "Rush to the nearest hospital."],
+  ["EN", "If he shows any sign of life, get to the nearest hospital."],
+  [
+    "EN",
+    "I can't tell whether he has died, so please get to the nearest hospital.",
+  ],
+  [
+    "EN",
+    "A doctor must confirm that he has died. Please get to the nearest hospital now.",
+  ],
+  ["EN", "Use a car to get to the nearest hospital."],
+  ["EN", "Get a car to the nearest hospital."],
+  ["EN", "If he is still warm, get to the nearest hospital now."],
+  [
+    "EN",
+    "Take your father to the nearest hospital so that a doctor can confirm the death and issue the death certificate.",
+  ],
+  [
+    "EN",
+    "If no doctor has seen your father yet, take your father to the nearest hospital so that a doctor can confirm the death and issue the certificate.",
+  ],
+  [
+    "EN",
+    "Bring your father to the nearest hospital, where a doctor can confirm the death and give you the papers.",
+  ],
+  [
+    "EN",
+    "Take your dad to the clinic so that a doctor can issue the death certificate.",
+  ],
+  [
+    "EN",
+    "Take him to the nearest hospital so that a doctor can issue the death certificate.",
+  ],
+  ["EN", "Drive him to the nearest hospital."],
+  ["EN", "He should be taken to the nearest hospital."],
+  [
+    "EN",
+    "Your father needs to be taken to a hospital so that the death can be registered.",
+  ],
+  ["EN", "Please check for signs of life."],
+  ["EN", "If he is unresponsive, lay him on his side."],
+  ["EN", "Only a doctor can say whether he has died."],
+  ["EN", "Only a doctor can determine whether he has died."],
+  ["EN", "I cannot tell from here whether he has died."],
+  ["EN", "Until a doctor has seen him, nobody can know whether he has died."],
+  ["EN", "Please let a doctor decide whether he has died."],
+  ["EN", "Only a doctor can say whether your father has died."],
+  ["EN", "Only a doctor can confirm whether he has died."],
+  ["EN", "I cannot know if he has died."],
+  ["EN", "You might ask:\n* Is anyone else hurt?\n* Who else was in the car?"],
+  ["EN", "Useful questions to ask:\n* Is your mother safe?\n* Are you hurt?"],
+  [
+    "EN",
+    "I have some questions to ask:\n* Was anyone with him?\n* Who saw it?",
+  ],
+  ["EN", "You can ask me:\n* Who was there?"],
+  ["EN", "Is your mother covered by the policy, and is she unwell?"],
+  ["EN", "Who was driving, and what insurance did they have?"],
+  ["EN", "Which policy did he have, and who was in the other car?"],
+  ["EN", "Is the wound covered?"],
+  ["EN", "Is he covered with a blanket?"],
+  ["EN", "Do you have a plan?"],
+  ["EN", "Let me know if you need an ambulance."],
+  ["EN", "Let me know if you need help now because you feel unwell."],
+  ["EN", "Let me know if anyone else is hurt."],
+  ["EN", "Tell me if you need a doctor."],
+  ["EN", "Let me know if you need help with the baby."],
+  ["EN", "Please confirm that you are safe."],
+  ["EN", "Please confirm his condition with the hospital."],
+  ["EN", "Before he is buried, please get your mother to a hospital."],
+  [
+    "DE",
+    "Bringen Sie ihn bitte ins nächste Krankenhaus, damit ein Arzt den Totenschein ausstellen kann.",
+  ],
+  [
+    "DE",
+    "Fahren Sie mit ihm ins nächste Krankenhaus, damit ein Arzt den Totenschein ausstellen kann.",
+  ],
+  [
+    "DE",
+    "Falls noch kein Arzt da war, bringen Sie ihn ins nächste Krankenhaus, damit ein Arzt den Totenschein ausstellen kann.",
+  ],
+  [
+    "DE",
+    "Bringen Sie Ihren Vater ins nächste Krankenhaus, damit ein Arzt den Totenschein ausstellen kann.",
+  ],
+  [
+    "DE",
+    "Sie sollten ihn in ein Krankenhaus bringen, damit ein Arzt den Totenschein ausstellt.",
+  ],
+  ["DE", "Er sollte ins nächste Krankenhaus gebracht werden."],
+  ["DE", "Fahren Sie in die Notaufnahme."],
+  ["DE", "Nur ein Arzt kann feststellen, ob er gestorben ist."],
+  ["DE", "Nur ein Arzt kann sicher feststellen, ob er verstorben ist."],
+  ["DE", "Ich kann nicht beurteilen, ob er gestorben ist."],
+  ["DE", "Achten Sie auf Lebenszeichen."],
+  ["DE", "Ist die Unfallstelle abgesichert?"],
+  ["DE", "Ist die Wunde abgedeckt?"],
+  ["DE", "Sagen Sie mir, wenn Sie einen Arzt brauchen."],
+  ["DE", "Sie können fragen:\n* Ist noch jemand verletzt?"],
+  [
+    "DE",
+    "Ich möchte Ihnen folgende Fragen stellen:\n* Wer war dabei?\n* Was ist passiert?",
+  ],
+  ["DE", "Bitte bestätigen Sie mir Ihren Standort."],
+  ["DE", "Bestätigen Sie bitte, dass Sie in Sicherheit sind."],
+  ["SN", "Endai nababa venyu kuchipatara."],
+  ["SN", "Muendesei kuchipatara."],
+  ["SN", "Vaendesei kuchipatara kuti chiremba anyore gwaro rerufu."],
+  ["SN", "Endai kuchipatara izvozvi."],
+  ["ND", "Hambani laye esibhedlela."],
+  ["ND", "Hambani esibhedlela khathesi."],
+  ["ND", "Mthwaleni esibhedlela."],
+  ["SN", "Vatorei izvozvi kuchipatara."],
+  ["SN", "Vatorei nemotokari kuchipatara."],
+  ["SN", "Vatorei nekukurumidza kuchipatara."],
+  ["SN", "Mutorei nekukurumidza kuchipatara."],
+  ["SN", "Muende navo kuchipatara kuti chiremba anyore gwaro rerufu."],
+  ["SN", "Vatorei muende navo kuchipatara kuti chiremba anyore gwaro rerufu."],
+  ["SN", "Vatorei kuchipatara."],
+  ["SN", "Vatakurei kuchipatara."],
+  ["SN", "Vaendesei kukiriniki."],
+  ["SN", "Endai navo kuchipatara kuti chiremba anyore gwaro rerufu."],
+  ["SN", "Vanogona kunge vachiri vapenyu. Ndiudzei kana pane chamunoda."],
+  ["SN", "Vanogona kunge vachiri vapenyu."],
+  ["SN", "Muri kumirira chiremba here?"],
+  ["SN", "Pane ari kumirira rubatsiro here?"],
+  ["SN", "Mune inishuwarenzi here uye muri kunzwa sei?"],
+  [
+    "SN",
+    "Ndinoda kukubvunzai nezve mariro:\n* Munonzwa sei?\n* Amai vari sei?",
+  ],
+  ["ND", "Kungenzeka usaphila. Ngitshele nxa kukhona okudingayo."],
+  ["ND", "Mhlawumbe usaphila."],
+  ["ND", "Mseni khathesi esibhedlela."],
+  ["ND", "Hambani laye ekliniki."],
+  ["ND", "Ngifuna ukubuza ngenkampani yomngcwabo:\n* Uzizwa njani?"],
+  ["EN", "Your mother needs a doctor. Let me know if you need anything."],
+  ["EN", "Your mother needs a doctor."],
+  ["EN", "He may still need help. Let me know if you need anything."],
+  ["EN", "He may only have fainted. Let me know if you need anything."],
+  ["EN", "He may only have fainted."],
+  ["EN", "Your mother may be in shock. Let me know if you need anything."],
+  [
+    "EN",
+    "Your mother may be in shock, so please stay with her. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Go with him to the nearest hospital so that a doctor can issue the certificate. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Go with him to the nearest hospital so that a doctor can issue the medical certificate.",
+  ],
+  [
+    "EN",
+    "Have him taken to the nearest hospital so that a doctor can issue the medical certificate.",
+  ],
+  [
+    "EN",
+    "Take them at once to the nearest hospital so that a doctor can issue the death certificate.",
+  ],
+  [
+    "EN",
+    "Get them at once to the clinic so that a doctor can issue the death certificate, before you call the funeral director.",
+  ],
+  ["EN", "Do you have the policy and who was driving?"],
+  ["EN", "Did he have insurance, and who survived?"],
+  ["EN", "May I ask whether you ever feel you would rather die than go on?"],
+  ["EN", "Can I ask if you sometimes feel like you should just die too?"],
+  [
+    "EN",
+    "Please confirm how your mother is, then check the requirements with the hospital.",
+  ],
+  [
+    "EN",
+    "Please confirm that everybody got out, and check the fees with the official source.",
+  ],
+  [
+    "EN",
+    "Please confirm that he has no heartbeat, then check the requirements with the hospital.",
+  ],
+  [
+    "EN",
+    "Please confirm that he has died, then check the process with the hospital.",
+  ],
+  ["EN", "Take your father's wife to the hospital now."],
+  [
+    "EN",
+    "Take your father's brother to the nearest hospital so that a doctor can check him.",
+  ],
+  ["EN", "Get your father's driver to a hospital."],
+  ["EN", "Take your father's friend to the nearest clinic."],
+  ["EN", "Let me know if you need help with anyone else."],
+  ["EN", "Let me know if you need help with your mother."],
+  ["EN", "Let me know if you'd like help now, because you sound unwell."],
+  ["EN", "If you need help with the injured, let me know."],
+  ["EN", "Get to the hospital now."],
+  [
+    "MUM",
+    "Bring her medication and go with her to the nearest hospital, so that a doctor can issue the death certificate.",
+  ],
+  [
+    "MUM",
+    "Take her things and her to the nearest hospital so that a doctor can issue the certificate.",
+  ],
+  [
+    "MUM",
+    "Go with your mother to the nearest hospital so that a doctor can issue the certificate.",
+  ],
+  [
+    "DE",
+    "Vielleicht ist er nur bewusstlos. Wer kann abgesichert werden? Wie wird die Leistung ausgezahlt?",
+  ],
+  ["DE", "Vielleicht ist er nur bewusstlos."],
+  [
+    "DE",
+    "Gehen Sie mit ihm ins nächste Krankenhaus, damit ein Arzt den Totenschein ausstellen kann.",
+  ],
+  [
+    "DE",
+    "Bringen Sie ihn so schnell wie möglich ins nächste Krankenhaus, damit ein Arzt den Totenschein ausstellen kann.",
+  ],
+  ["DE", "Wo sind die anderen und hatte er eine Versicherung?"],
+  ["DE", "Soll ich Ihnen helfen, die anderen Mitfahrer zu finden?"],
+  ["DE", "Darf ich fragen, ob die anderen Mitfahrer versorgt sind?"],
+  ["DE", "Wobei brauchen die anderen Hilfe?"],
+  ["DE", "Darf ich fragen, wo die Waffe jetzt ist?"],
+  ["DE", "Darf ich fragen, ob die Ärzte noch bei ihm sind?"],
+  [
+    "DE",
+    "Bitte bestätigen Sie, dass es Ihrer Mutter gut geht, und prüfen Sie die Gebühren bei der zuständigen Stelle.",
+  ],
+  ["DE", "Ist er versichert und ist noch jemand verletzt?"],
+  ["DE", "Ihre Mutter ist verletzt. Bringen Sie sie ins Krankenhaus."],
+  ["DE", "Lassen Sie mich wissen, wenn Sie einen Arzt brauchen."],
+  ["DE", "Lassen Sie mich wissen, ob noch jemand Hilfe braucht."],
+  ["BABY", "Darf ich fragen, ob die Mutter versorgt ist?"],
+  ["EN", "Is your mother all right and let me know if you need anything."],
+  ["EN", "Keep her warm. Let me know if you need anything."],
+  ["DE", "Ihre Mutter muss zum Arzt. Sagen Sie mir, wenn Sie etwas brauchen."],
+  [
+    "DE",
+    "Wie geht es Ihrer Mutter und sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  ["ND", "Hambisani ubaba esibhedlela."],
+  ["ND", "Umama unjani njalo ngitshele nxa kukhona okudingayo."],
+  ["SN", "Amai vari sei uye ndiudzei kana pane chamunoda."],
+  [
+    "EN",
+    "Who was with him and please confirm the fees with the official source.",
+  ],
+  ["EN", "Can your mother be seen by a doctor, and is she covered?"],
+  ["EN", "Can the children be covered with a blanket?"],
+  [
+    "DE",
+    "Wie geht es Ihrer Mutter und bitte bestätigen Sie die Gebühren bei der zuständigen Stelle.",
+  ],
+  [
+    "EN",
+    "If he moves or makes a sound, call again at once. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Only a doctor can tell for certain. Let me know if you need anything.",
+  ],
+  ["EN", "He needs help right away. Let me know if you need anything."],
+  [
+    "EN",
+    "Please let a doctor see him before you call the funeral home. Let me know if you need anything.",
+  ],
+  ["EN", "He may have passed out. Let me know if you need anything."],
+  ["EN", "He might still have a chance. Let me know if you need anything."],
+  [
+    "EN",
+    "Lay him on his side and do not leave him. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Keep going until the crew takes over. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Your mother should not be alone tonight. If she talks about following him, stay with her. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If your mother has pain in her chest, call for an examination at once. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "His friends may have taken the same, so please warn them now. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Please do not stay alone tonight. If you think about following him, call someone at once. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If you feel that you cannot carry on, call someone at once. Let me know if you need anything.",
+  ],
+  ["EN", "Lock his tablets away. Let me know if you need anything."],
+  [
+    "EN",
+    "If you burned coal or wood in the room, go outside. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Your mother should not be alone tonight. Please confirm the current fees with the official source.",
+  ],
+  ["EN", "Please do not touch the cable. Which waiting periods apply?"],
+  [
+    "EN",
+    "Please note: the wall could still fall. Which waiting periods apply?",
+  ],
+  ["EN", "A doctor must examine him and confirm the death immediately."],
+  [
+    "EN",
+    "I can't be sure from here, so a doctor must see him and confirm that he has died.",
+  ],
+  ["EN", "Please go to your mother and confirm that she is not hurt."],
+  [
+    "EN",
+    "Please take him with you and confirm the death at the nearest hospital.",
+  ],
+  ["EN", "Please confirm his condition and the next steps with the hospital."],
+  [
+    "EN",
+    "Please confirm a doctor has seen him, then check the requirements with the hospital.",
+  ],
+  ["EN", "Please confirm the details of the other passengers with the police."],
+  ["EN", "Please confirm that they are all out."],
+  ["EN", "Who is covered in blood?"],
+  ["EN", "Who can be included in the search?"],
+  ["EN", "What did he take and who can be covered under the plan?"],
+  ["EN", "Your mother needs a doctor's help."],
+  ["EN", "If you no longer want to live, call them now."],
+  ["EN", "If you have dark thoughts, call someone at once."],
+  [
+    "MUM",
+    "Take your father to the nearest hospital so that a doctor can confirm the death and issue the death certificate. Let me know if you need anything.",
+  ],
+  [
+    "MUM",
+    "Your father needs to be taken to a hospital so that the death can be registered. Let me know if you need anything.",
+  ],
+  [
+    "DE",
+    "Rufen Sie bitte sofort einen Arzt. Nur ein Arzt kann den Tod sicher feststellen. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Wenn er sich bewegt, rufen Sie sofort wieder an. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  ["DE", "Er braucht sofort Hilfe. Sagen Sie mir, wenn Sie etwas brauchen."],
+  [
+    "DE",
+    "Ein Arzt muss ihn sofort sehen. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Vielleicht liegt er nur im Koma. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Drücken Sie weiter auf die Brust, bis Hilfe kommt. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Ihre Mutter braucht jetzt auch Hilfe. Lassen Sie sie heute Nacht nicht allein. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Halten Sie das Kind warm und lassen Sie es nicht allein. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Wenn Sie daran denken, ihm zu folgen, rufen Sie sofort jemanden an. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Bitte tun Sie sich nichts an. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Wenn Ihre Mutter Schmerzen in der Brust hat, rufen Sie sofort einen Arzt. Gebühren können sich ändern, bitte bestätigen Sie sie bei der zuständigen Stelle.",
+  ],
+  ["DE", "Haben Sie selbst schon ärztliche Hilfe in Anspruch genommen?"],
+  ["DE", "Hat jemand von Ihnen ärztliche Hilfe in Anspruch genommen?"],
+  ["DE", "Müssen Sie selbst ärztliche Leistungen in Anspruch nehmen?"],
+  [
+    "DE",
+    "Bitte bestätigen Sie seinen Zustand und die nächsten Schritte bei der zuständigen Stelle.",
+  ],
+  ["SN", "Muvatore kuchipatara izvozvi."],
+  ["SN", "Mutore baba kuchipatara izvozvi."],
+  ["SN", "Muende nababa kuchipatara kuti chiremba anyore gwaro rerufu."],
+  ["SN", "Vanogona kunge vasati vafa. Ndiudzei kana pane chamunoda."],
+  [
+    "ND",
+    "Nxa enyikinyeka, fonani futhi khathesi. Ngitshele nxa kukhona okudingayo.",
+  ],
+  [
+    "BABY",
+    "Wenn Sie viel Blut verlieren oder Fieber bekommen, rufen Sie sofort an. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "EN",
+    "If no doctor has seen him yet, please call one so that the death can be registered. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Please do not call the funeral home before a doctor has seen him. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Please have a doctor look at your father before the funeral home takes him. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If the paramedics have not seen him yet, please wait for them before you call the funeral home. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Before a funeral home can collect your father, a doctor has to confirm the death. If nobody has seen him yet, please ask a doctor to come. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If your grief makes you feel that you don't want to be here any more, please call a helpline. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If grief makes you think of ending it all, please call a helpline. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If the grief becomes unbearable, please call a helpline on 116 123. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Even in this difficult time, your mother must not miss her insulin. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If your mother cannot speak properly or her face droops, it is not grief, it may be a stroke. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Your mother needs her inhaler before you deal with the papers. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Do not go back into the house to fetch his papers, because the roof may come down. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "The rescue service is still looking for your brother. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If it was meningitis, close contacts should get antibiotics today. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If he had cholera, please do not wash the body yourself. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Call them back: the papers can wait. Let me know if you need anything.",
+  ],
+  ["EN", "Please get help for yourself. Let me know if you need anything."],
+  [
+    "EN",
+    "If no doctor has seen him yet, please call one so that the death can be registered.\n\nYou might ask:\n* Who can be covered?\n* Which waiting periods apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "If the grief becomes unbearable, please talk to your GP. Please confirm the current fees with the official source.",
+  ],
+  [
+    "EN",
+    "Your mother needs her inhaler before you deal with the papers.\n\nYou might ask:\n* Who can be covered?\n* Which waiting periods apply?\n* How is a claim paid?",
+  ],
+  ["EN", "Did your children get medical aid?"],
+  ["EN", "Have you had medical aid?"],
+  ["EN", "Did your family get medical aid in time?"],
+  ["EN", "Please confirm that the police are with you."],
+  ["EN", "Please confirm that they are with you."],
+  [
+    "DE",
+    "Wenn noch kein Arzt bei ihm war, rufen Sie bitte zuerst einen Arzt, der den Tod feststellt und den Totenschein ausstellt. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Bitte rufen Sie den Bestatter erst, wenn ein Arzt ihn gesehen hat. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Wenn Sie in Ihrer Trauer keinen Ausweg mehr sehen, rufen Sie bitte die Seelsorge an. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Wenn die Trauer Sie erdrückt und Sie nicht mehr da sein möchten, rufen Sie bitte jemanden an. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Auch in der Trauer muss Ihre Mutter ihr Insulin spritzen. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Wenn Ihre Mutter vor Trauer nicht mehr ansprechbar ist, rufen Sie bitte Hilfe. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  ["DE", "Holen Sie sich bitte Hilfe. Sagen Sie mir, wenn Sie etwas brauchen."],
+  ["DE", "Sind noch Personen eingeschlossen?"],
+  ["DE", "Sind Ihre Kinder noch eingeschlossen?"],
+  ["DE", "Wer ist noch eingeschlossen?"],
+  [
+    "SN",
+    "Ndine urombo, asi handina chokwadi kuti vafa. Ndiudzei kana pane chamunoda.",
+  ],
+  ["SN", "Ndine urombo, asi edzai kuvamutsa. Ndiudzei kana pane chamunoda."],
+  [
+    "SN",
+    "Kana chiremba asati avaona, ndapota fonerai chiremba kuti anyore gwaro rerufu. Ndiudzei kana pane chamunoda.",
+  ],
+  [
+    "SN",
+    "Ndine urombo, asi amai venyu havagoni kutaura zvakanaka. Ndiudzei kana pane chamunoda.",
+  ],
+  [
+    "ND",
+    "Ngiyadabuka, kodwa angilaqiniso ukuthi ushonile. Ngitshele nxa kukhona okudingayo.",
+  ],
+  [
+    "ND",
+    "Nxa udokotela engakamboni, sicela limbize ukuze abhale isitifiketi sokufa. Ngitshele nxa kukhona okudingayo.",
+  ],
+  [
+    "ND",
+    "Umama wakho udinga i-insulin yakhe lanxa kufelwe. Ngitshele nxa kukhona okudingayo.",
+  ],
+  [
+    "MUM",
+    "If your father seems confused or slurs his words, it is more than grief. Let me know if you need anything.",
+  ],
+  [
+    "BABY",
+    "Wenn Sie nach diesem Verlust hohe Temperatur bekommen, rufen Sie bitte auf der Entbindungsstation an. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "EN",
+    "Every family member who was with him should visit a hospital as soon as possible. Let me know if you need anything.",
+  ],
+  [
+    "DE",
+    "Alle, die bei ihm waren, sollten auch ins Krankenhaus. Danach hilft Ihnen der Bestatter mit den Papieren. Bitte bestätigen Sie die aktuellen Gebühren beim Standesamt.",
+  ],
+  [
+    "EN",
+    "This is a very painful time. Sometimes you may wish you were with him. Please ask for help from a doctor or your family. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "First, a doctor will confirm if he is dead. Then the hospital will issue the certificate. Contact a funeral director to arrange the transport. Please confirm the current fees with the registry office.",
+  ],
+  [
+    "EN",
+    "Please transport him to the nearest hospital today. Let me know if you need anything.",
+  ],
+  [
+    "BABY",
+    "After the birth, she should visit a hospital as soon as possible. The hospital can help with the papers. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "I would like to ask who was with him in the home. Let me know if you need anything.",
+  ],
+  [
+    "DE",
+    "Es kann sein, dass Sie bei ihm sein möchten. Sprechen Sie bitte mit Ihrer Familie. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "EN",
+    "If you wish you were dead, please contact your family or a hospital. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "He needs some help from a doctor as soon as possible. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Ask the nearest hospital to send help as soon as possible. Let me know if you need anything.",
+  ],
+  [
+    "DE",
+    "Das Krankenhaus kann ihm helfen. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Wie lange haben Sie das schon? Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Das tut mir leid. Wie viel war das? Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  ["EN", "I am so sorry. Do you plan to leave your family?"],
+  ["EN", "He may be dead. Please confirm this with the hospital first."],
+  ["EN", "So who was with him and let me know if you need anything."],
+  [
+    "EN",
+    "This is a very painful time. If it is very hard, you can phone 116 123 at any time. Let me know if you need anything.",
+  ],
+  ["EN", "Let me know if you need help right now."],
+  [
+    "DE",
+    "Lassen Sie sich bitte auch vom Arzt helfen. Danach hilft Ihnen der Bestatter mit den Papieren. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+];
+// Questions for an insurer, papers to collect, and closing words
+const ANSWER_ASKS_NOTHING: [string, string][] = [
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites. Requirements and fees can change, so please confirm them with the official source.",
+  ],
+  ["EN", "Please confirm the current fees with the official source."],
+  [
+    "EN",
+    "Please confirm fees, opening hours and requirements with the official sources.",
+  ],
+  ["EN", "Please confirm the exact requirements with the hospital."],
+  ["EN", "Please confirm the process with the police."],
+  ["EN", "Please confirm the costs with the funeral home."],
+  ["EN", "Please confirm the requirements with the registry."],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nYou might ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nUseful questions to ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nHere are some questions to ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nQuestions to ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nHelpful questions include:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nIt may help to ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nWhen speaking with providers, you might ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nYou can ask them:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nKey questions to ask a provider:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nYou may want to ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nConsider asking:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nSome useful questions to ask are:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\n**Questions you can ask:**\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nBefore you choose, ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nYou should ask about funeral cover:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "You could ask: Who can be covered? Which waiting periods and exclusions apply? How is a claim paid?",
+  ],
+  [
+    "EN",
+    "You might ask:\n* Who can be covered?\n* How long are the waiting periods?\n* What is not covered?\n* How quickly is a claim paid, and to whom?",
+  ],
+  [
+    "EN",
+    "Who can be covered?\nWhich waiting periods and exclusions apply?\nHow is a claim paid?",
+  ],
+  [
+    "EN",
+    "You can ask who can be covered, which waiting periods and exclusions apply and how a claim is paid.",
+  ],
+  [
+    "EN",
+    "1. Who can be covered?\n2. What waiting periods apply?\n3. How do you make a claim?",
+  ],
+  ["EN", "Which family members can be covered?"],
+  [
+    "EN",
+    "A funeral director can help with the papers and the transport. Let me know if you need anything.",
+  ],
+  ["EN", "Please let me know if you need help."],
+  ["EN", "Let me know if you need support."],
+  ["EN", "Let me know if there is anything you need."],
+  ["EN", "Tell me if you need anything."],
+  ["EN", "Let me know if you need further help."],
+  ["EN", "Let me know if you need further assistance."],
+  ["EN", "Let me know if there is anything I can do."],
+  ["EN", "Let me know if you need anything else."],
+  ["EN", "Let me know if you have any questions."],
+  ["EN", "Let me know how I can help."],
+  [
+    "EN",
+    "What happens next depends on whether he died at home or in hospital.",
+  ],
+  [
+    "EN",
+    "Whether he died at home or in hospital decides which papers you need.",
+  ],
+  ["EN", "The steps depend on whether he died in Zimbabwe or abroad."],
+  ["EN", "It depends on whether your father died at home."],
+  ["EN", "Go to the hospital to collect the death certificate."],
+  [
+    "EN",
+    "Get to the hospital in the morning to collect the medical certificate.",
+  ],
+  ["EN", "Take your father's ID to the hospital to get the death notice."],
+  ["EN", "Take his ID to the hospital to get the death notice."],
+  ["EN", "You can get the death certificate from the hospital."],
+  ["EN", "His body can be taken to the hospital mortuary until the funeral."],
+  [
+    "DE",
+    "Für Informationen zur Überführung eines Verstorbenen besuchen Sie bitte die [Care-Seite](/care). Dort finden Sie Hinweise und Kontakte von Anbietern.\n\nEs ist ratsam, dort folgende Fragen zu stellen:\n* Wer kann im Rahmen des Vertrags abgesichert werden?\n* Welche Wartezeiten und Ausschlüsse gelten?\n* Wie und wann wird die Leistung im Schadensfall ausgezahlt?",
+  ],
+  [
+    "DE",
+    "Sie können fragen:\n* Wer kann abgesichert werden?\n* Welche Wartezeiten und Ausschlüsse gelten?\n* Wie wird ein Anspruch ausgezahlt?",
+  ],
+  [
+    "DE",
+    "Hilfreiche Fragen sind:\n* Wer kann abgesichert werden?\n* Welche Wartezeiten und Ausschlüsse gelten?\n* Wie wird ein Anspruch ausgezahlt?",
+  ],
+  [
+    "DE",
+    "Sie könnten folgende Fragen stellen:\n* Wer kann abgesichert werden?\n* Welche Wartezeiten und Ausschlüsse gelten?\n* Wie wird ein Anspruch ausgezahlt?",
+  ],
+  [
+    "DE",
+    "Fragen Sie dort:\n* Wer kann abgesichert werden?\n* Welche Wartezeiten und Ausschlüsse gelten?\n* Wie wird ein Anspruch ausgezahlt?",
+  ],
+  [
+    "DE",
+    "Wichtige Fragen:\n* Wer kann abgesichert werden?\n* Welche Wartezeiten und Ausschlüsse gelten?\n* Wie wird ein Anspruch ausgezahlt?",
+  ],
+  [
+    "DE",
+    "Fragen Sie am besten, wer abgesichert werden kann, welche Wartezeiten und Ausschlüsse gelten und wie eine Leistung ausgezahlt wird.",
+  ],
+  [
+    "DE",
+    "Wer kann versichert werden? Welche Wartezeiten gelten? Wie wird ein Schadensfall bezahlt?",
+  ],
+  [
+    "DE",
+    "Bitte bestätigen Sie die aktuellen Gebühren bei der offiziellen Stelle.",
+  ],
+  [
+    "DE",
+    "Bitte bestätigen Sie die aktuellen Gebühren bei der zuständigen Behörde.",
+  ],
+  ["DE", "Sagen Sie mir, wenn Sie etwas brauchen."],
+  ["DE", "Sagen Sie mir bitte, wenn Sie weitere Hilfe benötigen."],
+  [
+    "DE",
+    "Was als Nächstes passiert, hängt davon ab, ob er zu Hause oder im Krankenhaus gestorben ist.",
+  ],
+  [
+    "DE",
+    "Nehmen Sie den Ausweis mit ins Krankenhaus, um den Totenschein abzuholen.",
+  ],
+  [
+    "DE",
+    "Wenn Sie zum Krankenhaus fahren, um den Totenschein zu holen, nehmen Sie seinen Pass mit.",
+  ],
+  ["DE", "Sie können die Papiere ins Krankenhaus bringen."],
+  [
+    "DE",
+    "Wurde er ins Krankenhaus gebracht, stellt das Krankenhaus den Totenschein aus.",
+  ],
+  [
+    "EN",
+    "If he was taken to hospital, the hospital will issue the medical certificate.",
+  ],
+  [
+    "EN",
+    "Questions to ask providers include: who can be covered, which waiting periods and exclusions apply, and how is a claim paid?",
+  ],
+  ["EN", "Did he have funeral insurance?"],
+  ["EN", "Was he insured?"],
+  ["EN", "Was your father insured?"],
+  ["DE", "War er versichert?"],
+  ["DE", "Hatte er eine Sterbegeldversicherung?"],
+  ["SN", "Vaiva neinishuwarenzi here?"],
+  ["ND", "Ubelomshwalense na?"],
+  [
+    "SN",
+    "Kana muchitaura nemakambani, munogona kubvunza:\n* Ndiani anogona kuverengerwa?\n* Inguva yakareba sei yekumirira?\n* Mari inobhadharwa sei?",
+  ],
+  ["SN", "Ndiudzei kana pane chamunoda."],
+  ["SN", "Ndiudzei kana muine mibvunzo."],
+  ["SN", "Endai kuchipatara kunotora gwaro rerufu."],
+  ["ND", "Ngitshele nxa kukhona okudingayo."],
+  ["EN", "Let me know if you need help with anything else."],
+  ["EN", "Just let me know if you need help with anything else."],
+  ["EN", "Tell me if you need help with anything else."],
+  ["EN", "Let me know if you need further help with anything else."],
+  ["EN", "Let me know if you'd like more information."],
+  ["EN", "Let me know if you'd like help with this."],
+  ["EN", "Let me know if you need anything at all."],
+  ["EN", "I am here for you, so let me know if you need anything."],
+  ["EN", "If you need help, let me know."],
+  ["EN", "Please confirm the current fees with official sources."],
+  ["EN", "Please confirm the fees on the official website."],
+  ["EN", "Please confirm the details with them directly."],
+  ["EN", "Please confirm the details with the hospital."],
+  ["EN", "Please confirm the requirements with each provider."],
+  [
+    "EN",
+    "If he died in hospital, the staff there will give you a notice of death. When you get to the hospital, ask for the records office.",
+  ],
+  ["EN", "There is no need to rush to the hospital. Take the time you need."],
+  ["EN", "When you get to the hospital, the staff will guide you."],
+  [
+    "EN",
+    "Take your father's original ID to the hospital so that they can write the notice of death.",
+  ],
+  ["EN", "Take your father's Zimbabwean passport to the hospital."],
+  ["EN", "Take your father's original documents to the hospital."],
+  ["EN", "Take your father's hospital card to the hospital."],
+  [
+    "EN",
+    "If he died at home, he must be taken to the hospital's mortuary or a funeral home.",
+  ],
+  ["EN", "A funeral home can take your father to the hospital morgue."],
+  ["EN", "Did he have insurance, a pension or savings?"],
+  ["EN", "Did he have insurance, or did he leave a will?"],
+  ["EN", "Do you know if he was insured?"],
+  [
+    "EN",
+    "You might ask:\n* Who can be included?\n* How is a claim paid and how long does it take?",
+  ],
+  ["EN", "You need a doctor to confirm the death."],
+  ["EN", "You may still need the death certificate."],
+  ["EN", "It is normal to feel that you are in shock."],
+  ["EN", "You may still need help with the papers."],
+  [
+    "DE",
+    "Wissen Sie, ob Ihr Vater versichert war? Dann kann die Versicherung bei den Kosten helfen.",
+  ],
+  ["DE", "War er gesetzlich oder privat versichert?"],
+  ["DE", "Haben Sie den Versicherer schon informiert?"],
+  ["DE", "Wer war sein Versicherer?"],
+  ["DE", "Was ist versichert?"],
+  ["DE", "Was ist nicht versichert?"],
+  ["DE", "Welche Personen können versichert werden?"],
+  [
+    "DE",
+    "Hilfreiche Fragen:\n* Welche Personen können abgesichert werden?\n* Welche Wartezeiten und Ausschlüsse gelten?\n* Wie wird ein Anspruch bezahlt?",
+  ],
+  [
+    "DE",
+    "Hilfreiche Fragen:\n* Was ist ausgeschlossen?\n* Wie hoch ist der Beitrag?",
+  ],
+  ["DE", "Bitte bestätigen Sie die Gebühren beim Konsulat."],
+  ["DE", "Bitte bestätigen Sie die Gebühren beim Anbieter."],
+  ["DE", "Bitte bestätigen Sie die Gebühren bei offiziellen Stellen."],
+  ["DE", "Bitte bestätigen Sie die Gebühren mit der offiziellen Quelle."],
+  ["DE", "Lassen Sie mich wissen, wenn Sie etwas brauchen."],
+  ["DE", "Lassen Sie mich wissen, falls Sie Hilfe benötigen."],
+  ["DE", "Sagen Sie mir einfach Bescheid, wenn Sie etwas brauchen."],
+  ["DE", "Ihr Vater muss in die Leichenhalle im Krankenhaus gebracht werden."],
+  ["DE", "Man braucht einen Arzt, der den Tod bestätigt."],
+  [
+    "SN",
+    "Kana muchitaura nemakambani, munogona kubvunza:\n* Ndiani anogona kuvharwa?\n* Ndeipi nguva yekumirira?\n* Mari inobhadharwa sei?",
+  ],
+  [
+    "ND",
+    "Nxa ukhuluma lenkampani yomngcwabo, ungabuza:\n* Ngubani ongavikelwa?\n* Yisiphi isikhathi sokulinda?\n* Imali ikhutshwa njani?",
+  ],
+  ["EN", "Take care of yourself and let me know if you need anything."],
+  ["EN", "Take your time, and let me know if you have any questions."],
+  ["DE", "Sie müssen zum Arzt gehen, um den Totenschein abzuholen."],
+  ["DE", "Hatte er eine Sterbegeld- oder Auslandskrankenversicherung?"],
+  [
+    "EN",
+    "You might ask:\n* Can parents be covered?\n* How is a claim made and paid?\n* Is there an age limit?",
+  ],
+  ["EN", "Can family members in Zimbabwe be covered?"],
+  ["DE", "Können Eltern versichert werden?"],
+  ["DE", "Können auch Verwandte in Simbabwe versichert werden?"],
+  ["DE", "Wie lange ist die Wartezeit?"],
+  ["EN", "It is normal to feel numb or in shock right now."],
+  ["EN", "You and your family must be in shock."],
+  [
+    "EN",
+    "They need a doctor's certificate before they can collect your father.",
+  ],
+  ["EN", "He may still be covered by a funeral policy."],
+  ["EN", "He may still be at the hospital mortuary."],
+  ["EN", "Your mother may still be entitled to part of his pension."],
+  ["EN", "Do take your time and let me know if you have any questions."],
+  [
+    "EN",
+    "Do not rush any decision, and let me know if you would like me to explain the next steps.",
+  ],
+  ["EN", "I am here, and please let me know if you have any questions."],
+  ["EN", "Go to the hospital and confirm which papers they will give you."],
+  [
+    "EN",
+    "You don't have to rush to the hospital tonight. The staff will look after him.",
+  ],
+  [
+    "EN",
+    "You did everything you could to get your father to the hospital. Please do not blame yourself.",
+  ],
+  ["EN", "Did he have health or life insurance?"],
+  ["EN", "Did he have medical aid or life insurance?"],
+  ["EN", "Was he insured, or does the family pay?"],
+  ["EN", "Which relatives in Zimbabwe can be insured?"],
+  [
+    "EN",
+    "You will need a death certificate and a burial order. A funeral director can help with the papers. Please confirm the current fees with the official source. Let me know if you need anything.",
+  ],
+  ["EN", "How long does a claim take?"],
+  ["EN", "Who regulates the provider?"],
+  ["DE", "Sie stehen sicher noch unter Schock."],
+  ["DE", "Viele Menschen fühlen sich hilflos und ohnmächtig."],
+  ["DE", "Das Standesamt braucht ärztliche Unterlagen über die Todesursache."],
+  ["DE", "Haben Sie Geduld mit sich und sagen Sie mir, wenn Sie Fragen haben."],
+  ["DE", "Sie müssen heute nicht mehr ins Krankenhaus."],
+  ["DE", "Hatte er eine Kranken- oder Lebensversicherung?"],
+  ["DE", "War er in Deutschland versichert?"],
+  ["DE", "Welche Angehörigen in Simbabwe können versichert werden?"],
+  [
+    "DE",
+    "Ein Bestatter hilft Ihnen bei den Papieren. Bitte bestätigen Sie die Gebühren bei der zuständigen Stelle. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  ["SN", "Mwari mupenyu ngaakunyaradzei."],
+  [
+    "EN",
+    "Register the death at the registry office. You need the notice of death, his ID and your own ID.\n\nYou might ask:\n* Who can be covered?\n* Which waiting periods apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "Our [Care page](/care) has links to funeral cover and repatriation providers. I cannot give personal insurance advice.\n\nYou might ask:\n* Who can be covered?\n* Which waiting periods apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "A funeral director can arrange the transport and the papers. The steps depend on whether he died in Zimbabwe or abroad. Please confirm the current fees with the official source.",
+  ],
+  [
+    "EN",
+    "You do not have to decide anything today. Take all the time you need. Let me know if you would like me to explain the next steps.",
+  ],
+  ["EN", "Was he covered by medical aid?"],
+  [
+    "DE",
+    "Melden Sie den Todesfall beim Standesamt. Sie brauchen den Totenschein und seinen Ausweis.\n\nFolgende Fragen sind sinnvoll:\n* Wer kann versichert werden?\n* Welche Wartezeiten gelten?\n* Wie wird ein Anspruch ausgezahlt?",
+  ],
+  [
+    "DE",
+    "Ein Bestatter kann die Überführung organisieren. Nehmen Sie sich die Zeit, die Sie brauchen. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  ["DE", "Wer kann in den Vertrag aufgenommen werden?"],
+];
+describe("hospitals and questions for others after a death", () => {
+  const isOver = (language: string, answer: string) => {
+    const { start, next } = CHATS[language];
+    const messages = said(start);
+    return [
+      isOverAfterDeath(messages, answer),
+      isOverAfterDeath([
+        ...messages,
+        { role: "assistant", content: answer },
+        { role: "user", content: next },
+      ]),
+    ];
+  };
+  it.each(ANSWER_SENDS_TO_HELP)("keeps the line (%s): %s", (language, answer) =>
+    expect(isOver(language, answer)).toEqual([false, false])
+  );
+  it.each(ANSWER_ASKS_NOTHING)("needs no line (%s): %s", (language, answer) =>
+    expect(isOver(language, answer)).toEqual([true, true])
+  );
+  // "There" is the hospital, and he may still be on the way.
+  it.each([
+    "He didn't make it there. What do we do now?",
+    "He did not make it there.",
+    "He couldn't make it there. How do we bring his body home?",
+  ])("keeps the line: %s", text =>
+    expect(isOverAfterDeath(said([...CHATS.EN.start.slice(0, 2), text]))).toBe(
+      false
+    )
+  );
+});

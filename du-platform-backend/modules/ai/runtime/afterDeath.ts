@@ -439,7 +439,8 @@ const ALREADY =
 const SAID =
   "(?:the )?(?:doctors?|paramedics?|hospital|nurse|police|they) (?:said|says|say|confirmed|told (?:me|us)) (?:that )?";
 const TELLS_OF_DEATH = all(
-  `(?:i (?:can't|cant|cannot|can not) believe (?:that )?|${SAID})?(?:he|she|${WHO})(?:${ALREADY} (?:died|passed away|passed on|passed|deceased)|(?: sadly| unfortunately)? did(?:n't|nt| not) (?:make it|survive)|(?: has| had|'s)?(?: been| was)(?: sadly)? (?:pronounced|declared) dead)${REST}`,
+  // "He didn't make it there": to the hospital, so he may still be on the way.
+  `(?:i (?:can't|cant|cannot|can not) believe (?:that )?|${SAID})?(?:he|she|${WHO})(?:${ALREADY} (?:died|passed away|passed on|passed|deceased)|(?: sadly| unfortunately)? did(?:n't|nt| not) (?:make it(?!(?: (?:all the way|back|over|up|down|out|in time|alive))? there\\b)|survive)|(?: has| had|'s)?(?: been| was)(?: sadly)? (?:pronounced|declared) dead)${REST}`,
   // "The doctors said she could not be saved" may only tell what they expect.
   `(?:he|she|${WHO})(?: sadly| unfortunately)? could(?:n't|nt| not) (?:survive|be saved)${REST}`,
   // "He is no more in hospital" says that he is somewhere else.
@@ -461,7 +462,7 @@ const SEEMS_DEAD = all(
   `(?:er|sie|${WHO}) ist(?: schon| jetzt| leider)* tot${REST}`,
   `${SAID}(?:he|she|${WHO}) could(?:n't|nt| not) (?:survive|be saved)${REST}`,
   // Also said of a doctor who did not come
-  `(?:he|she|${WHO})(?: sadly| unfortunately| just)? could(?:n't|nt| not) make it${REST}`,
+  `(?:he|she|${WHO})(?: sadly| unfortunately| just)? could(?:n't|nt| not) make it(?!(?: (?:all the way|back|over|up|down|out|in time|alive))? there\\b)${REST}`,
   `(?:er|sie|${WHO}) hat es${REST} nicht geschafft${REST}`
 );
 // Certain in most chats, but each has an everyday meaning too. "He didn't make it today":
