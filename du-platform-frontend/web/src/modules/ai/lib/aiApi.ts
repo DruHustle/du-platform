@@ -110,14 +110,15 @@ export async function sendOnesaChatMessage(input: {
   messages: OnesaChatMessage[];
   language: string;
   /**
-   * Which permission this message needs. "guide-text" is only for the guides'
-   * own fixed prompts, which hold nothing about the visitor.
+   * Which permission this message needs. A typed "chat" needs none. Neither does
+   * "guide-text", which is only for the guides' own fixed prompts and holds
+   * nothing about the visitor.
    */
-  sharing: AiSharingKind | "guide-text";
+  sharing: AiSharingKind | "chat" | "guide-text";
   signal?: AbortSignal;
 }) {
   const signal =
-    input.sharing === "guide-text"
+    input.sharing === "chat" || input.sharing === "guide-text"
       ? input.signal
       : aiSharingSignal(input.sharing, input.signal);
   const response = await api.post(

@@ -18,7 +18,7 @@ vi.mock("react-i18next", () => ({
   }),
 }));
 
-const kinds = ["chat", "planner", "voice"] as const;
+const kinds = ["planner", "voice"] as const;
 const render = (kind: (typeof kinds)[number]) =>
   renderToStaticMarkup(
     <Router ssrPath="/">
@@ -46,7 +46,7 @@ describe("the notice about sharing with the AI companies", () => {
 
   it("says that sharing is on and offers to stop it", () => {
     sharing.allowed = true;
-    const html = render("chat");
+    const html = render("planner");
     expect(html).toContain(en.ai_sharing.on);
     expect(html).toMatch(/<button[^>]*type="button"[^>]*>Stop sharing</);
     expect(html).not.toContain("Allow sharing");

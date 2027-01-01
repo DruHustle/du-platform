@@ -174,7 +174,7 @@ const responsive = async name => {
   }
   pass(`${name} populated view fits 375, 768, and 1440 pixels`);
 };
-// Onesa asks before it shares anything a visitor types, chooses or says.
+// The planner and the guides ask before they share what a visitor chooses or says.
 const allowSharing = () =>
   page.getByRole("button", { name: "Allow sharing", exact: true }).click();
 const chooseVr = async () => {
@@ -273,7 +273,6 @@ try {
   await page
     .getByRole("textbox", { name: "Message to Onesa" })
     .fill("Victoria Falls tourism");
-  await allowSharing();
   await page.getByRole("button", { name: /^send$/i }).click();
   await expectText("Victoria Falls is a strong first stop.");
   pass("mobile chat sends a message to the local mock and renders its reply");

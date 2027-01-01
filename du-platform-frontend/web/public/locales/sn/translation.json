@@ -1686,11 +1686,6 @@
     "checking_text": "Zviri kuongororwa…"
   },
   "ai_sharing": {
-    "chat": {
-      "title": "Kutumirwa kwehurukuro iyi",
-      "text": "Kana ukatumira meseji, tinoitumira kuGoogle Gemini pamwe chete nemameseji achangopfuura muhurukuro iyi, kuti Onesa akwanise kupindura. Kana Gemini isingashande, tinoatumira kuGroq kana Cerebras.\nHapana chinotumirwa usati wabvumira.",
-      "hint": "Tanga wabvumira kutumirwa kwemashoko. Wobva watumira meseji yako."
-    },
     "planner": {
       "title": "Kutumirwa kwemashoko erwendo rwako",
       "text": "Kana ukagadzira hurongwa hwerwendo, tinotumira mashoko erwendo rwako kuGoogle Gemini, kuti Onesa akwanise kunyora hurongwa. Mashoko aya rudzi rwerwendo, maguta, nhandare, mazuva, bhajeti, chiyero chekunyaradza, huwandu hwevafambi nezvaunofarira. Kana Gemini isingashande, tinoatumira kuGroq kana Cerebras.\nHapana chinotumirwa usati wabvumira.",

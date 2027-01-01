@@ -34,7 +34,6 @@ try {
 
   const textarea = page.locator('section.fixed textarea').first();
   await textarea.fill('Give me one Zimbabwe travel tip in one sentence.');
-  await page.getByRole('button', { name: 'Allow sharing', exact: true }).click();
   await page.getByRole('button', { name: /send/i }).last().click();
   await page.waitForTimeout(3000);
 
