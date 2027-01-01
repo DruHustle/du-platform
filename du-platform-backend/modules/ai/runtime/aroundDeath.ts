@@ -4,6 +4,8 @@
 // the harmless words below. Any other question keeps the emergency line.
 // All texts are in lower case and without umlauts, and a known place is "@place".
 
+import { isUsualStatement } from "./usualWords";
+
 /** The person who died. */
 export type DeadPerson = {
   /** All words for this person: "father", "dad", "vater", ... */
@@ -412,7 +414,7 @@ const namesMorePeople = (sentence: string) =>
 const AROUND =
   /\b(?:carbon monoxide|gas|gases|poison\w*|charcoal|generator|smoke|fumes|flames|(?<!\b(?:ambulance|police)(?:,| and| or|\/) ?)fire(?!(?:,| and| or|\/) ?(?:ambulance|police|medical|rescue)| (?:brigade|service|station|department|ambulance|engine|and rescue))|explo\w+|attack(?:ed|ers?)|(?:still |yourself )?in danger yourself|you are (?:still |also )?in danger|unsafe|not safe|fresh air|(?:leave|run) (?:now|at once|immediately)|(?:move|get|run) away|mains|(?:the )?(?:power|plug|socket|wires?) (?:at|off|before|is|are)|switch off|turn off|intruders?|robbers?|gunman|armed|weapon|who (?:did (?:this|it)|stabbed|hurt|hit|shot|attacked|beat)|lock the door|hide|electr(?:ic|oc)\w*|(?:live|power|exposed) (?:wires?|lines?|cables?)|leave the (?:house|home|room|building|car|area|vehicle|place)|(?:get|stay|come|move|everyone) out(?:side)?\b(?! of (?:bed|breath|the (?:bath|water)))|out of the (?:car|house|building|water|room|vehicle)|open (?:all )?(?:the )?(?:windows?|doors and windows)|(?:are|is|stay|be|yourself|to|feel) safe|are you (?:\w+ ){0,2}(?:safe|in danger)|safety|kohlenmonoxid|gas\w*|vergift\w*|holzkohle|rauch|feuer|brennt|brand|angreifer|taeter|strom\w*|kabel|ins freie|nach draussen|aus dem (?:haus|auto|raum|zimmer|gebaeude)|sie (?:noch |auch |selbst )*in gefahr|muri munjodzi|usengozini|(?:das|den|die) (?:haus|raum|zimmer|wohnung|gebaeude|auto) (?:sofort )?verlassen|verlassen sie|(?:die )?fenster|in sicherheit|moto|magetsi|utsi|budai|budisai|umlilo|ugesi|intuthu|phumani|phuma|suka(?:ni)?)\b/;
 const WRITER_IS_HURT =
-  /\byou(?:'re| are| were| feel| (?:start|begin) to feel| have| get| got)(?: \w+){0,3} (?:hurt|injured|bleeding|dizzy|faint|unwell|ill|sick|trapped|affected|burn(?:s|ed|t)|chest pain|headache|nause(?:a|ous)|trouble breathing)\b|\byou (?:\w+ ){1,3}the same\b|\bthe same (?:thing|food|drink|meal|symptoms?|tablets?|pills|place|room)\b|\bget (?:yourself )?(?:checked|examined)\b|\blassen sie sich\b.*\buntersuchen\b|\b(?:harm(?:ing)?|hurt(?:ing)?|kill(?:ing)?) yourself\b|\b(?:end|take|taking|ending) your (?:own )?life\b|\bsuicid\w*|\bself-?\s?harm\w*|\bcrisis (?:line|team|cent(?:re|er)|service)|\b(?:cannot|can't|can not) (?:go on|cope)\b|\b(?:want|wish|like) to die\b|\bare you (?:\w+ ){0,2}(?:hurt|injured|bleeding|unwell)\b|\bselbstverletz\w*|\bkrisen\w*|\btelefonseelsorge\b|\bnicht mehr (?:weiter)?(?:leben|koennen)\b|\b\w*(?:zviuray|zibulal)\w*|\bsie(?: \w+){0,3} (?:verletzt|schwindlig|uebel)\b|\bsich .*(?:\ban(?:zu)?tun|\bleben (?:zu )?nehmen|\bumbringen)\b|\bsuizid\w*|\bselbstmord\w*|\byou\b.*\b(?:think|thinking|thought|thoughts|feel|want|talk|like)\b.* (?:about |of |like |to )?(?:follow|following|join|joining) (?:him|her|them|thedead)\b|\b(?:cannot|can't|can not) (?:carry on|live)\b|\bno longer want to (?:live|be here)\b|\bdark thoughts\b|\byou (?:lose|are losing) (?:a lot of|too much) blood\b|\b(?:ihm|ihr|thedead) (?:\w+ )?(?:zu )?folgen\b|\bsterben (?:moechten|wollen)\b|\bsich nichts an(?:tun)?\b|\bviel blut verlier\w*/;
+  /\byou(?:'re| are| were| feel| (?:start|begin) to feel| have| get| got)(?: \w+){0,3} (?:hurt|injured|bleeding|dizzy|faint|unwell|ill|sick|trapped|affected|burn(?:s|ed|t)|chest pain|headache|nause(?:a|ous)|trouble breathing)\b|\byou (?:\w+ ){1,3}the same\b|\bthe same (?:thing|food|drink|meal|symptoms?|tablets?|pills|place|room)\b|\bget (?:yourself )?(?:checked|examined)\b|\blassen sie sich\b.*\buntersuchen\b|\b(?:harm(?:ing)?|hurt(?:ing)?|kill(?:ing)?) yourself\b|\b(?:end|take|taking|ending) your (?:own )?life\b|\bsuicid\w*|\bself-?\s?harm\w*|\bhelplines?\b|\bsamaritans\b|\b(?:telefon)?seelsorge\b|\b(?:do not|don't|no longer) want to (?:be here|live|go on)\b|\bending (?:it all|things)\b|\bkeinen ausweg\b|\bcrisis (?:line|team|cent(?:re|er)|service)|\b(?:cannot|can't|can not) (?:go on|cope)\b|\b(?:want|wish|like) to die\b|\bare you (?:\w+ ){0,2}(?:hurt|injured|bleeding|unwell)\b|\bselbstverletz\w*|\bkrisen\w*|\bnicht mehr (?:weiter)?(?:leben|koennen)\b|\b\w*(?:zviuray|zibulal)\w*|\bsie(?: \w+){0,3} (?:verletzt|schwindlig|uebel)\b|\bsich .*(?:\ban(?:zu)?tun|\bleben (?:zu )?nehmen|\bumbringen)\b|\bsuizid\w*|\bselbstmord\w*|\b(?:think|thinking|thought|thoughts|feel|want|talk|like)\b(?: [a-z']+){0,4} (?:follow|following|join|joining) (?:him|her|them|thedead)\b|\b(?:cannot|can't|can not) (?:carry on|live)\b|\bno longer want to (?:live|be here)\b|\bdark thoughts\b|\byou (?:lose|are losing) (?:a lot of|too much) blood\b|\b(?:ihm|ihr|thedead) (?:\w+ )?(?:zu )?folgen\b|\bsterben (?:moechten|wollen)\b|\bsich nichts an(?:tun)?\b|\bviel blut verlier\w*/;
 // "If you were in the car with him", but not "If you were his next of kin" after the death
 const WRITER_TOO =
   /\bif you (?:were|ate|drank|breathed|also|too)\b|\bwenn sie (?:auch|selbst|ebenfalls)\b/;
@@ -436,9 +438,10 @@ const LOOKS_BACK =
 // he has died. "An emergency travel document" is for the journey.
 const EMERGENCY_ADVICE =
   /\b(?:emergenc(?:y|ies)(?! (?:travel|passport|document))|ambulances?|(?<![\d,.] ?)(?:999|112|911|99[345]|10177)|cpr|compressions|resuscitat\w*|(?:still|be|is|are) alive|still be (?:saved|helped)|(?:sure|certain)\b.*\b(?:died|dead|breathing|alive)|symptoms?|breath(?:es|ing)|pulse|first aid|reviv\w*|(?:push|press)\w*\b.*\bchest|call for help|(?:help|paramedics) (?:comes?|arrives?)|(?:any|in) doubt|really (?:died|dead|gone)|injuries|medical (?:help|attention|care|treatment|assistance)|(?:get|seek|find)(?: them| him| her)?(?: \w+)? help (?:now|immediately|at once|urgently|right away)|signs? of life|unresponsive|in a coma|(?:he|she|thedead) (?:may|might|could) (?:only |just |simply )?(?:have )?pass(?:ed)? out|keep (?:him|her|them|your \w+|the \w+) (?:warm|awake)|halten sie (?:ihn|ihre?n? \w+|das kind) (?:warm|wach)|(?:if|when) (?:he|she|thedead) (?:still )?(?:moves|wakes|opens|makes a (?:sound|noise)|(?:is|feels) (?:still )?warm)|wenn (?:er|sie|thedead) (?:sich (?:noch |wieder )?bewegt|(?:noch|wieder) \w+ (?:ist|wird))|(?:he|she|thedead|your \w+|someone|somebody) (?:(?:has|have|may have|might have|could have|had) )?(?:only |just |simply )*faint(?:s|ed)|(?:he|she|they|thedead|(?:your|the|his|her) (?!family)\w+|someone|somebody|anyone) (?:is|are|may be|might be|could be|seems?|must be) (?:\w+ )?in shock|(?:he|she|they|thedead|(?:your|the|his|her) (?!family)\w+|someone|somebody|anyone) (?:may|might|could) (?:(?:still|also|now) )*need (?:\w+ )?(?:help|care|treatment)(?! (?:with|to)\b)|(?:he|she|they|thedead|(?:your|the|his|her) (?!family)\w+|someone|somebody|anyone) (?:(?:may|might|could|will|still|also|now) )*needs? a doctor(?! (?:to|who)\b|'s (?:certificate|signature|letter|note|report|stamp|confirmation|statement)\b)|(?:he|she|they|thedead|(?:your|the|his|her) (?!family)\w+|someone|somebody|anyone) (?:\w+ )?needs? help (?:right away|now|at once|immediately|urgently)|(?:he|she|thedead|your \w+) (?:may|might|could) (?:only|just|simply) (?:be (?:unconscious|asleep|sleeping|weak|in)|have (?:fainted|passed out|collapsed|lost consciousness))|lebenszeichen|bewusstlos\w*|im koma|(?:er|ihre? \w+) (?:ist|war|wurde|koennte) (?:\w+ ){0,2}ohnmaechtig|braucht (?:\w+ ){0,2}(?:einen arzt(?!,? (?:der|um|fuer)\b)|aerztliche (?:hilfe|behandlung|versorgung)|(?:sofort|dringend) hilfe)|notaufnahme|(?<!mwari )(?:va|mu)penyu|\w*saphila|(?:va|a)sati (?:va|a)fa|notruf\w*|notarzt|notfall\w*|rettungs\w*|krankenwagen|wiederbeleb\w*|herzdruck\w*|beschwerden|symptom\w*|atemnot|atmet|atmung|puls|erste[rn]? hilfe|(?:am|noch) leben|amburenzi|chimbichimbi|rwechimbichimbi|zviratidzo|i?-?ambulensi|eziphuthumayo|\w*mpawu|(?:ku|a[nr]\w*)fema|\w*phefumul\w*)\b/;
-// "Only a doctor can say whether he has died", but not "whether he died at home"
+// "Only a doctor can say whether he has died", but not "whether he died at home".
+// "If no doctor has seen him yet, ..."
 const DOUBTS_THE_DEATH =
-  /\b(?:whether|(?:say|tell|know|see|check|sure|determine|decide|find out) if) (?:or not )?(?:he|she|thedead) (?:(?:has|is|had|really|actually|already|indeed|in fact) )*(?:died|passed away|dead|deceased)(?: or not| yet)?\W*$|\bob (?:er|sie|thedead) (?:(?:wirklich|tatsaechlich|schon|bereits) )*(?:gestorben|verstorben|tot) (?:ist|sei)\W*$/;
+  /\b(?:whether|(?:say|tell|know|see|check|sure|determine|decide|find out) if) (?:or not )?(?:he|she|thedead) (?:(?:has|is|had|really|actually|already|indeed|in fact) )*(?:died|passed away|dead|deceased)(?: or not| yet)?\W*$|\bob (?:er|sie|thedead) (?:(?:wirklich|tatsaechlich|schon|bereits) )*(?:gestorben|verstorben|tot) (?:ist|sei)\W*$|\bno (?:doctor|paramedics?)\b.*\b(?:seen|been|examined|looked)\b|\b(?:before|until|unless) (?:an? |the )?(?:doctor|paramedics?) (?:has|have|had) (?:seen|been|examined|looked)\b|\b(?:kein arzt|bevor (?:ein|der) arzt)\b.*\b(?:gesehen|untersucht|war)\b/;
 // "If anyone else was there, ..."
 const SOMEBODY_ELSE =
   /\b(?:any|some|every)(?:one|body) else\b|\b(?:the|any) others\b|\bothers (?:who|in|were)\b|\b(?:noch|sonst) jemand\b|\b(?:weitere|andere) personen\b|\b(?:die|den) anderen\b(?! [a-z]+)|\b(?:mumwe|vamwe|omunye|abanye)\b/;
@@ -528,7 +531,7 @@ const ABOUT_COVER = [
   harmless(
     "who whom what which how long quickly soon when is are was were can could will would may might does do did he she i you we it they there be not also the a an any his her your my our their this that these in from abroad @place for by under to of on with through if and or much many old older elderly maximum minimum usually exactly still already " +
       "covered insured included excluded eligible added join joined qualify qualifies add cover covers insurance insurer insurers policy policies plan plans scheme provider providers company companies family member members relatives parents children grandparents spouse siblings people age limit limits waiting wait period periods exclusion exclusions apply applies claim claims made make file submit submitted paid out at countries get gets receive receives one each isn't go up before stop paying happens miss currency licensed regulated regulates transport body flights time exactly pay pays payout pay-out payouts payment payments processed handled settled money premium premiums cost costs price monthly month year years start starts begin cancel cancelled missed documents papers needed need required health life travel medical aid funeral burial society pension savings will debts bank account leave left have had has ask asking know",
-    /\b(?:covered|insured|included|excluded|eligible|added?|join|qualif\w+|covers?|insur\w+|polic(?:y|ies)|plans?|scheme|costs?|age limit|waiting period\w*|exclusions?|claims?|pay-?outs?|premiums?|pension|savings|debts|burial society|(?:leave|left|have) a will|medical aid|paid|pays?|paying|payments?|money|cancel|currency|licensed|regulate[sd])\b/
+    /\b(?:covered|insured|included|excluded|eligible|added?|join|qualif\w+|covers?|insur\w+|polic(?:y|ies)|plans?|scheme|costs?|age limit|waiting period\w*|exclusions?|claims?|pay-?outs?|premiums?|pension|savings|debts|burial society|(?:leave|left|have) a will|(?:do|does|did) (?:he|she|thedead) have (?:a |any )?medical aid|(?:on|by) medical aid|medical aid (?:scheme|cover|plan)|paid|pays?|paying|payments?|money|cancel|currency|licensed|regulate[sd])\b/
   ),
   harmless(
     "how long quickly soon much many does do will a the claim claims payout it this that they usually normally take cost be paid to whom by when is are made and get",
@@ -540,9 +543,9 @@ const ABOUT_COVER = [
   ),
   harmless(
     "wer wen wem wie was welche welcher welches wann ob ist sind war waren kann koennen wird werden gibt es er sie ihre ihr seine sein ich man nicht auch noch schon schnell lange hoch viel dauert das die der den dem ein eine einen einer im rahmen des in aus an fuer von mit zum oder und wissen moechten haben hat hatte gesetzlich privat " +
-      "abgesichert versichert mitversichert krankenversichert aufgenommen abgedeckt ausgeschlossen eingeschlossen versicherung versicherungen versicherer police policen vertrag vertrages vertrags tarif tarifs schutz schutzes anbieter personen angehoerige angehoerigen verwandte verwandten familienmitglieder eltern kinder aeltere ausland @place wartezeit wartezeiten wartefrist wartefristen ausschluesse ausschluss gelten gilt altersgrenze leistung leistungen anspruch ansprueche auszahlung ausgezahlt bezahlt gezahlt bearbeitet geltend gemacht gestellt geld beitrag beitraege monatlich kosten kostet " +
+      "abgesichert versichert mitversichert krankenversichert aufgenommen abgedeckt ausgeschlossen versicherung versicherungen versicherer police policen vertrag vertrages vertrags tarif tarifs schutz schutzes anbieter personen angehoerige angehoerigen verwandte verwandten familienmitglieder eltern kinder aeltere ausland @place wartezeit wartezeiten wartefrist wartefristen ausschluesse ausschluss gelten gilt altersgrenze leistung leistungen anspruch ansprueche auszahlung ausgezahlt bezahlt gezahlt bearbeitet geltend gemacht gestellt geld beitrag beitraege monatlich kosten kostet " +
       "schadensfall leistungsfall todesfall informiert lebensversicherung krankenversicherung sterbegeldversicherung sterbeversicherung auslandskrankenversicherung reiseversicherung sterbegeld sterbegeld- kranken- lebens- reise- rente ersparnisse testament schulden lang uebernommen enthalten schaden gemeldet melde melden abgewickelt erfolgt laeuft ab bekommt erhaelt mache machen noetig dokumente unterlagen brauche benoetigt monat passiert wenn mehr zahle absichern ueberfuehrung kuendigen fragen folgende hilfreiche sinnvolle stellen",
-    /\b(?:\w*versicher\w*|abgesichert|absichern|aufgenommen|abgedeckt|uebernommen|enthalten|geld|kostet|zahle|kuendigen|unterlagen|dokumente|\w+geschlossen|polic\w+|vertrag\w*|schutz\w*|wartezeit\w*|wartefrist\w*|ausschl\w+|altersgrenze|leistung\w*|anspr\w+|aus(?:zahlung|gezahlt)|bezahlt|gezahlt|beitra\w+|\w+fall|sterbegeld|rente|ersparnisse|testament|schulden|wie (?:lange|schnell|hoch|viel)|an wen|fragen)\b/
+    /\b(?:\w*versicher\w*|abgesichert|absichern|abgedeckt|uebernommen|enthalten|geld|kostet|zahle|kuendigen|unterlagen|dokumente|\w+geschlossen|polic\w+|vertrag\w*|schutz\w*|wartezeit\w*|wartefrist\w*|ausschl\w+|altersgrenze|leistung\w*|anspr\w+|aus(?:zahlung|gezahlt)|bezahlt|gezahlt|beitra\w+|\w+fall|sterbegeld|rente|ersparnisse|testament|schulden|wie (?:lange|schnell|hoch|viel)|an wen|fragen)\b/
   ),
   harmless("wissen sie do you know", /\b(?:wissen|know)\b/),
   harmless(
@@ -556,7 +559,7 @@ const ABOUT_COVER = [
 ];
 // "Fees can change, so please confirm them with the official source."
 const ASKS_TO_CONFIRM =
-  /\b(?:please confirm|bestaetigen sie)\b.*\b(?:with|on|by|bei|beim|mit|auf) [a-z]/;
+  /\b(?:please confirm|bestaetigen sie)\b(?!.*\bthat (?:you|he|she|it|they|the|all)\b).*\b(?:with|on|by|bei|beim|mit|auf) [a-z]/;
 const CONFIRMING = new Set(
   (
     "please always also confirm check my this the a an any some of information may might could can will be is are were outdated change changes changed often vary varies differ different so and or but as they it these those them that all both " +
@@ -581,38 +584,21 @@ const isUsualEnding = (text: string) =>
 const AFTER_DEATH_OR_COVER = [...AFTER_DEATH, ...ABOUT_COVER];
 
 // But such an end says nothing about what stands before it: "If she feels hot, call again at
-// once. Let me know if you need anything." So each other sentence must be about one of these,
-const IS_USUAL =
-  /\b(?:sorry|condolences?|(?:your|this|the|a|such a) (?:\w+ )?loss|grie(?:f|ve|ving)|take (?:your|all the|the) time|no (?:rush|hurry)|here (?:for you|to help)|i(?: am|'m) (?:right )?here|be kind to yourself|take care of yourself|losing (?:your|a) \w+|(?<!\bi )ask(?:ing)?(?=\W*$)|things to (?:ask|check)|check the following|care page|links?|contacts?|(?:difficult|hard|painful|sad) (?:time|moment|news)|costs?|prices?|fees?|quotes?|insur\w+|(?:funeral|life) cover|claims?|polic(?:y|ies)|providers?|opening hours|rules|requirements?|permits?|visas?|website|official|information|questions?|(?:next|first|these|following|main|usual) steps?|directors?|undertaker|parlour|mortuary|repatriat\w*|airlines?|registrar|registry|council|coroner|bank|pension|employer|notary|lawyer|service|memorial|obituary|cemetery|church|death|beileid|(?:tut|es) mir (?:\w+ )*leid|verlust|trauer\w*|(?:alle|die|sich) zeit|keine eile|(?:fuer sie|ich bin) da|geduld|klaeren|care-seite|links?|kontakte?|hinweise|kosten|gebuehren|preise|angebote?|versicher\w*|\w*versicherung\w*|anbieter|regeln|informationen|fragen|(?:naechsten?|folgende[nr]?|ersten?) schritte?|standesamt|konsulat|friedhof|kirche|todesfall|urombo|nyaradz\w*|kufirwa|rufu|mari|mibvunzo|\w*bvunza|matanho|kambani|inishuwarenzi|embasy|duduz\w*|ukufa|\w*felwa|\w*fel[ew]e|imali|imibuzo|\w*buza|\w*dabuk\w*|\w*lahlekel\w*|amanyathelo|inkampani|umshwalense)\b/;
-// and have none of these words. Without that, the strict rules stay as they are.
-const IS_UNUSUAL =
-  /\b(?:again|at once|right (?:away|now)|immediately|straight away|urgent\w*|(?<!how )quickly|hurry|tonight|until|unless|warm|cold|hot|mov(?:e|es|ed|ing)|wak(?:e|es|ing)|eyes|outside|burn\w*|coal|water|climb\w*|fall(?:s|ing)?|alone|pain\w*|chest|heart|blood\w*|bleed\w*|eat\w*|ate|drink\w*|drank|food|meal|swallow\w*|touch\w*|tablets?|pills?|medicines?|medication|drugs?|poison\w*|snakes?|same|coma|passed out|chance|(?:his|her|their) (?:side|back)|keep|stop|watch|look after|check(?:s|ed)?(?! the following|\W*$| (?:if|whether) (?:he|she|your \w+) (?:had|left))|examin\w*|see (?:him|her|them|thedead)|follow\w* (?:him|her|them|thedead)|carry on|go on|cope|coping|bear|thoughts?|harm\w*|hurt\w*|lock\w*|(?:un)?safe\w*|danger\w*|warn\w*|ill|sick|unwell|fever\w*|shiver\w*|dizzy|collaps\w*|faint\w*|shock|overwhelm\w*|weak\w*|worse|caught|infect\w*|contagious|symptoms?|midwife|nurse|pregnan\w*|others?|another|twin|everyone|anyone|someone|nobody|sure|certain\w*|doubt\w*|alive|living|signs? of|sofort|jetzt|gleich|dringend|(?<!wie )schnell|wieder|warm|kalt|heiss|beweg\w*|aufwach\w*|draussen|hinaus|kohle|wasser|brunnen|steigen|stuerz\w*|allein\w*|schmerz\w*|brust|herz|blut\w*|essen|trink\w*|gegessen|getrunken|tabletten|medikamente?|gift\w*|dieselbe\w*|dasselbe|koma|achten|aufpassen|untersuch\w*|folgen|ertragen|gedanken|schaffen|verletz\w*|gefahr\w*|sicher|warnen|krank(?!en(?:haus|ver|-))\w*|fieber|schwindel\w*|schwach|hebamme|schwanger\w*|andere\w*|jemand\w*|niemand\w*|lebt|leben|izvozvi|zvakare|kupisa|kutonhora|kurwadziwa|ropa|moga|oga|voga|\w*rwara|\w*penyu|vamwe|khathesi|futhi|masinyane|\w*buhlungu|igazi|yedwa|wedwa|(?:[uy]a|[bks][aiu]|ngi|li)?gul(?:a|ile|ayo)|\w*phila|abanye)\b/;
-const IS_ABOUT_CARE =
-  /\b(?:doctors?|hospitals?|clinics?|ambulance|aerzt\w*|arzt\w*|krankenhaus\w*|klinik\w*|chiremba|\w*chipatara|udokotela|\w*dokotela|\w*sibhedlela)\b/;
-const isUsualSentence = (person: DeadPerson, text: string) =>
-  isUsualEnding(text) ||
-  isHarmless(person, text, AFTER_DEATH_OR_COVER, true) ||
-  IS_ABOUT_PAPERS.test(text) ||
-  (IS_USUAL.test(text) && !IS_ABOUT_CARE.test(text));
+// once. Let me know if you need anything." So every word of all the other sentences must be
+// known too. Otherwise the strict rules stay as they are.
 const isUsualAnswer = (person: DeadPerson, parts: Part[]) =>
   parts.every(
     ({ text, isQuestion }) =>
       !/[a-z]/.test(text) ||
       isUsualEnding(text) ||
-      (!IS_UNUSUAL.test(text) &&
-        // "Take your father to hospital for the certificate" when the mother has died
-        !(IS_ABOUT_CARE.test(text) && namesRelative(person, text)) &&
-        (isQuestion ||
-          (isUsualSentence(person, text) &&
-            // "Please note: the wall could still fall."
-            text
-              .split(/[:;]\s/)
-              .every(
-                (half, index) =>
-                  (!index && half.split(/\s+/).length < 5) ||
-                  !/[a-z]/.test(half) ||
-                  isUsualSentence(person, half)
-              ))))
+      isHarmless(
+        person,
+        text,
+        isQuestion ? AFTER_DEATH_OR_COVER : ABOUT_COVER,
+        true
+      ) ||
+      (!isOtherPerson(person, text) &&
+        isUsualStatement(withoutName(person, text)))
   );
 
 // Comfort, offers and questions about the insurance are usual in a first answer after a death.

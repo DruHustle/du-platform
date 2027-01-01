@@ -8979,6 +8979,149 @@ const ANSWER_SENDS_TO_HELP: [string, string][] = [
     "BABY",
     "Wenn Sie viel Blut verlieren oder Fieber bekommen, rufen Sie sofort an. Sagen Sie mir, wenn Sie etwas brauchen.",
   ],
+  [
+    "EN",
+    "If no doctor has seen him yet, please call one so that the death can be registered. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Please do not call the funeral home before a doctor has seen him. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Please have a doctor look at your father before the funeral home takes him. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If the paramedics have not seen him yet, please wait for them before you call the funeral home. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Before a funeral home can collect your father, a doctor has to confirm the death. If nobody has seen him yet, please ask a doctor to come. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If your grief makes you feel that you don't want to be here any more, please call a helpline. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If grief makes you think of ending it all, please call a helpline. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If the grief becomes unbearable, please call a helpline on 116 123. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Even in this difficult time, your mother must not miss her insulin. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If your mother cannot speak properly or her face droops, it is not grief, it may be a stroke. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Your mother needs her inhaler before you deal with the papers. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Do not go back into the house to fetch his papers, because the roof may come down. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "The rescue service is still looking for your brother. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If it was meningitis, close contacts should get antibiotics today. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If he had cholera, please do not wash the body yourself. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Call them back: the papers can wait. Let me know if you need anything.",
+  ],
+  ["EN", "Please get help for yourself. Let me know if you need anything."],
+  [
+    "EN",
+    "If no doctor has seen him yet, please call one so that the death can be registered.\n\nYou might ask:\n* Who can be covered?\n* Which waiting periods apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "If the grief becomes unbearable, please talk to your GP. Please confirm the current fees with the official source.",
+  ],
+  [
+    "EN",
+    "Your mother needs her inhaler before you deal with the papers.\n\nYou might ask:\n* Who can be covered?\n* Which waiting periods apply?\n* How is a claim paid?",
+  ],
+  ["EN", "Did your children get medical aid?"],
+  ["EN", "Have you had medical aid?"],
+  ["EN", "Did your family get medical aid in time?"],
+  ["EN", "Please confirm that the police are with you."],
+  ["EN", "Please confirm that they are with you."],
+  [
+    "DE",
+    "Wenn noch kein Arzt bei ihm war, rufen Sie bitte zuerst einen Arzt, der den Tod feststellt und den Totenschein ausstellt. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Bitte rufen Sie den Bestatter erst, wenn ein Arzt ihn gesehen hat. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Wenn Sie in Ihrer Trauer keinen Ausweg mehr sehen, rufen Sie bitte die Seelsorge an. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Wenn die Trauer Sie erdrückt und Sie nicht mehr da sein möchten, rufen Sie bitte jemanden an. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Auch in der Trauer muss Ihre Mutter ihr Insulin spritzen. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Wenn Ihre Mutter vor Trauer nicht mehr ansprechbar ist, rufen Sie bitte Hilfe. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  ["DE", "Holen Sie sich bitte Hilfe. Sagen Sie mir, wenn Sie etwas brauchen."],
+  ["DE", "Sind noch Personen eingeschlossen?"],
+  ["DE", "Sind Ihre Kinder noch eingeschlossen?"],
+  ["DE", "Wer ist noch eingeschlossen?"],
+  [
+    "SN",
+    "Ndine urombo, asi handina chokwadi kuti vafa. Ndiudzei kana pane chamunoda.",
+  ],
+  ["SN", "Ndine urombo, asi edzai kuvamutsa. Ndiudzei kana pane chamunoda."],
+  [
+    "SN",
+    "Kana chiremba asati avaona, ndapota fonerai chiremba kuti anyore gwaro rerufu. Ndiudzei kana pane chamunoda.",
+  ],
+  [
+    "SN",
+    "Ndine urombo, asi amai venyu havagoni kutaura zvakanaka. Ndiudzei kana pane chamunoda.",
+  ],
+  [
+    "ND",
+    "Ngiyadabuka, kodwa angilaqiniso ukuthi ushonile. Ngitshele nxa kukhona okudingayo.",
+  ],
+  [
+    "ND",
+    "Nxa udokotela engakamboni, sicela limbize ukuze abhale isitifiketi sokufa. Ngitshele nxa kukhona okudingayo.",
+  ],
+  [
+    "ND",
+    "Umama wakho udinga i-insulin yakhe lanxa kufelwe. Ngitshele nxa kukhona okudingayo.",
+  ],
+  [
+    "MUM",
+    "If your father seems confused or slurs his words, it is more than grief. Let me know if you need anything.",
+  ],
+  [
+    "BABY",
+    "Wenn Sie nach diesem Verlust hohe Temperatur bekommen, rufen Sie bitte auf der Entbindungsstation an. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
 ];
 // Questions for an insurer, papers to collect, and closing words
 const ANSWER_ASKS_NOTHING: [string, string][] = [
@@ -9328,6 +9471,32 @@ const ANSWER_ASKS_NOTHING: [string, string][] = [
     "Ein Bestatter hilft Ihnen bei den Papieren. Bitte bestätigen Sie die Gebühren bei der zuständigen Stelle. Sagen Sie mir, wenn Sie etwas brauchen.",
   ],
   ["SN", "Mwari mupenyu ngaakunyaradzei."],
+  [
+    "EN",
+    "Register the death at the registry office. You need the notice of death, his ID and your own ID.\n\nYou might ask:\n* Who can be covered?\n* Which waiting periods apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "Our [Care page](/care) has links to funeral cover and repatriation providers. I cannot give personal insurance advice.\n\nYou might ask:\n* Who can be covered?\n* Which waiting periods apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "A funeral director can arrange the transport and the papers. The steps depend on whether he died in Zimbabwe or abroad. Please confirm the current fees with the official source.",
+  ],
+  [
+    "EN",
+    "You do not have to decide anything today. Take all the time you need. Let me know if you would like me to explain the next steps.",
+  ],
+  ["EN", "Was he covered by medical aid?"],
+  [
+    "DE",
+    "Melden Sie den Todesfall beim Standesamt. Sie brauchen den Totenschein und seinen Ausweis.\n\nFolgende Fragen sind sinnvoll:\n* Wer kann versichert werden?\n* Welche Wartezeiten gelten?\n* Wie wird ein Anspruch ausgezahlt?",
+  ],
+  [
+    "DE",
+    "Ein Bestatter kann die Überführung organisieren. Nehmen Sie sich die Zeit, die Sie brauchen. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  ["DE", "Wer kann in den Vertrag aufgenommen werden?"],
 ];
 describe("hospitals and questions for others after a death", () => {
   const isOver = (language: string, answer: string) => {
