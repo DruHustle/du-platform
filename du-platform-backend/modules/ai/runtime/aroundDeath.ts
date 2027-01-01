@@ -164,19 +164,23 @@ const IS_ABOUT_DEATH =
 // --- Reading what she wrote ---
 
 const ASKS =
-  /\?|\b(?:tell|let|show|send|give|write|answer|reply)(?: to)? (?:me|us)\b|\b(?:i|we) need to know\b|\bplease (?:share|say|describe|confirm|answer|reply|specify)\b(?!.*\bwith (?:the|your|an?) (?:\w+ ){0,2}(?:embassy|consulate|airline|insurer|insurance|providers?|compan(?:y|ies)|director|undertaker|registrar|registry|council|offices?|authorit(?:y|ies)|mortuary|sources?|funeral (?:home|parlour)|@place)\b)(?!.*\b(?:fees?|prices?|costs?|rules|requirements?|process|documents?|papers?|opening hours)\b.*\bwith the (?:\w+ )?(?:hospital|police)\b)|\b(?:nennen|beschreiben|beantworten|antworten) sie\b|\bbestaetigen sie\b(?!.*\bbei (?:de[rnm]|ihre[rnm]|eine[rm]) (?:\w+ ){0,2}(?:stellen?|behoerden?|quellen?|botschaft|konsulat|standesamt|anbietern?|bestatter|fluggesellschaft|versicherung)\b)|\bgeben sie (?:mir|uns)\b|\bich muss wissen\b|\bwhether\b|\b(?:check|see|say|ask|know|sure|out) if\b|\bsagen sie (?:mir|uns|bitte|ihnen|dem|der)\b|\b(?:schreiben|teilen) sie (?:mir|uns|bitte)\b|\blassen sie (?:mich|uns) wissen\b|\bob\b|\bnd?iudze\w*|\budzai\w*|\bndizivise\w*|\bnditaurire\w*|\bngitshel\w*|\bngazis\w*|\byini\b/;
+  /\?|\b(?:tell|let|show|send|give|write|answer|reply)(?: to)? (?:me|us)\b|\b(?:i|we) need to know\b|\bplease (?:share|say|describe|confirm|answer|reply|specify)\b(?!.*\bwith (?:the|your|an?) (?:\w+ ){0,2}(?:embassy|consulate|airline|insurer|insurance|providers?|compan(?:y|ies)|director|undertaker|registrar|council|offices?|authorit(?:y|ies)|mortuary|@place)\b)(?!(?! (?:that|how|who|where|what|your)\b)(?:.*\b(?:with|on) (?:(?:the|your|an?|their|each) )?(?:\w+ ){0,2}(?:registry|sources?|websites?|providers?|funeral (?:home|parlour))\b|.*\b(?:fees?|prices?|costs?|rules|requirements?|process|steps|details|documents?|papers?|opening hours)\b.*\bwith (?:them(?: directly)?\W*$|the (?:\w+ )?(?:hospital|police)\b)))|\b(?:nennen|beschreiben|beantworten|antworten) sie\b|\bbestaetigen sie\b(?!(?!,? (?:bitte,? )?(?:dass|wer|wie|wo|was|ob|mir|uns|ihre?[nmrs]?)\b).*\b(?:beim|bei(?: (?:de[rnm]|ihre[rnm]|eine[rm]))?|mit (?:de[rnm]|einer)|auf der) (?:\w+ ){0,2}(?:stellen?|behoerden?|quellen?|botschaft|konsulat|standesamt|anbietern?|bestatter|fluggesellschaft|versicherung|versicherer|web-?site|webseite)\b)|\bgeben sie (?:mir|uns)\b|\bich muss wissen\b|\bwhether\b|\b(?:check|see|say|ask|know|sure|out) if\b|\bsagen sie (?:mir|uns|bitte|ihnen|dem|der)\b|\b(?:schreiben|teilen) sie (?:mir|uns|bitte)\b|\blassen sie (?:mich|uns) wissen\b|\bob\b|\bnd?iudze\w*|\budzai\w*|\bndizivise\w*|\bnditaurire\w*|\bngitshel\w*|\bngazis\w*|\byini\b/;
 // "The operator will ask you where you are and whether he is breathing": nobody has to answer.
 const EXPLAINS =
   /^\W*(?:the (?:operator|dispatcher|call handler|coroner|registrar|hospital|embassy|consulate|airline|insurer|council|(?:funeral )?director|undertaker|paramedics|ambulance(?: crew)?|doctor)|they|it is important to know|what you need|do not wait|don't wait|(?:bitte )?sagen sie (?:ihnen|(?:der|dem) \w+),? dass|die (?:botschaft|leitstelle|airline|versicherung)|der (?:bestatter|notruf|arzt)|das (?:krankenhaus|standesamt|konsulat))\b(?!.*(?:\?|\b(?:tell|let|show) (?:me|us)\b))/;
 // "Questions for the funeral director:" and a list, but not "I have a few questions:"
 const FOR_SOMEBODY_ELSE =
-  /^(?!.*\b(?:i|me|ich|mir)\b)(?=.*\b(?:questions?|ask|fragen|mibvunzo|\w*bvunza\w*|imibuzo|\w*buza)\b).*\b(?:them|funeral|director|undertaker|embassy|consulate|coroner|registrar|insurer|insurance|airline|hospital|mortuary|providers?|compan(?:y|ies)|bestatter|botschaft|konsulat|standesamt|krankenhaus|fluggesellschaft|versicherung|anbietern?|embasy|mariro|\w*kambani|womngcwabo|imingcwabo|\w*nkampani)\b.*:\s*$/;
+  /^(?!.*\b(?:i|me|ich|mir|(?:ndi|ngi)\w*|\w*kukubvunz\w*|\w*kukubuz\w*)\b)(?=.*\b(?:questions?|ask|fragen|mibvunzo|\w*bvunza\w*|imibuzo|\w*buza)\b).*\b(?:them|funeral|director|undertaker|embassy|consulate|coroner|registrar|insurer|insurance|airline|hospital|mortuary|providers?|compan(?:y|ies)|bestatter|botschaft|konsulat|standesamt|krankenhaus|fluggesellschaft|versicherung|anbietern?|embasy|mariro|\w*kambani|womngcwabo|imingcwabo|\w*nkampani)\b.*:\s*$/;
 // Their dots end no sentence: "Was anyone else there (friends etc.)?"
 const ABBREVIATIONS = /\b(?:etc|usw|bzw|e\. ?g|i\. ?e|z\. ?b|d\. ?h|dr)\./g;
 const IS_ITEM = /^\s*(?:-|\d+[.)])\s/;
 // "Press on the wound and tell me if he is awake" has two parts.
 const BEFORE_ASKING =
-  /,? (?:and|und|uye|njalo) (?=(?:please |bitte )?(?:(?:tell|let) (?:me|us|them)\b|sagen sie\b|ndiudze|ngitshel))/;
+  /,? (?:and|und|uye|njalo) (?=(?:please |bitte )?(?:(?:tell|let) (?:me|us|them)\b|confirm\b|bestaetigen sie\b|sagen sie\b|ndiudze|ngitshel))|, (?=(?:please |bitte )?(?:confirm|bestaetigen sie)\b)/;
+
+// "Is your mother all right and let me know if you need anything."
+const ASKS_WITHOUT_MARK =
+  /^\W*(?:is|are|was|were|do|does|did|has|can|could|would|how|where|who|what|ist|sind|war|hat|haben|brauchen|liegen|wer|wo|wie|was|ndiani|ngubani)\b|\b(?:here|sei|na|\w*njani|\w*ngaphi)\W*$/;
 
 // Nobody writes longer ones, and they would take long to read.
 const LONGEST_SENTENCE = 800;
@@ -202,13 +206,17 @@ function partsOf(said: string, isAfter: boolean): Part[] {
     const isItem = IS_ITEM.test(line);
     if (!isItem) list = undefined;
     const sentences = line.replace(IS_ITEM, "").match(/[^.!?]+[.!?]*/g) ?? [];
-    for (const text of sentences.flatMap(one => one.split(BEFORE_ASKING)))
-      parts.push({
-        text,
-        isQuestion:
-          list !== "for others" &&
-          (list === "asks" || (ASKS.test(text) && !EXPLAINS.test(text))),
-      });
+    for (const one of sentences)
+      one.split(BEFORE_ASKING).forEach((text, index, { length }) =>
+        parts.push({
+          text,
+          isQuestion:
+            list !== "for others" &&
+            (list === "asks" ||
+              (ASKS.test(text) && !EXPLAINS.test(text)) ||
+              (index < length - 1 && ASKS_WITHOUT_MARK.test(text))),
+        })
+      );
     if (isItem || !/:\s*$/.test(line)) continue;
     if (isAfter && FOR_SOMEBODY_ELSE.test(parts[parts.length - 1].text)) {
       list = "for others";
@@ -418,14 +426,14 @@ const WRITER_TOO =
   /\bif you (?:were|ate|drank|breathed|also|too)\b|\bwenn sie (?:auch|selbst|ebenfalls)\b/;
 // After the death: "Go to the hospital to collect the papers" is harmless then.
 const SENT_TO_CARE =
-  /\b(?:get(?:s|ting)?|be|is|are) (?:\w+ )?(?:checked|examined|treated|looked at|seen by a doctor)\b|\b(?:go|goes|going|get|getting|rush|rushing|take|taking|bring|bringing|drive|driving|head) (?:\w+ ){0,5}?(?:(?:in)?to (?:the |an? )?(?:\w+ )?(?:hospital|clinic|emergency|doctor)|(?:in)?to a&e)\b|\b(?:ins|in ein|zum) (?:\w+ )?(?:krankenhaus|arzt) (?:gehen|fahren|bringen)\b|\b(?:gehen|fahren|bringen) sie .*\b(?:krankenhaus|arzt)\b|\b\w*end[ae]\w* (?:\w+ ){0,3}kuchipatara\b|\b(?:yana|hambani|hamba|iyani|uye|liye) (?:\w+ ){0,2}esibhedlela\b/;
+  /\b(?:get(?:s|ting)?|be|is|are) (?:\w+ )?(?:checked|examined|treated|looked at|seen by a doctor)\b|\b(?:go|goes|going|(?<!\b(?:when|once|after|before) you )get|getting|(?<!\b(?:no need|not need|not have|n't have|n't need) to )rush|rushing|take|taking|bring|bringing|drive|driving|head) (?:\w+ ){0,5}?(?:(?:in)?to (?:the |an? )?(?:\w+ )?(?:hospital|clinic|emergency|doctor)|(?:in)?to a&e)\b|\b(?:ins|in ein|zum) (?:\w+ )?(?:krankenhaus|arzt) (?:gehen|fahren|bringen)\b|\b(?:gehen|fahren|bringen) sie .*\b(?:krankenhaus|arzt)\b|\b(?:muss|muessen|soll|sollte|sollten) (?:\w+ ){0,3}(?:zum|zu einem|ins|in ein|in die) (?:\w+ )?(?:arzt|krankenhaus|klinik)\b|\b\w*end[ae]\w* (?:\w+ ){0,3}ku(?:chipatara|kiriniki|na chiremba)\b|\b(?:yana|hambani|hamba|iyani|uye|liye) (?:\w+ ){0,2}(?:esibhedlela|ekliniki|kudokotela)\b/;
 // But not with a person, whatever for: "Take him to the nearest hospital"
 const SOMEBODY_TO_CARE =
-  /\b(?:get|getting|take|taking|bring|bringing|rush|rushing|drive|driving|put|putting|carry|move|moving|send|accompany) (?:him|them(?! at\b)|(?:her|thedead)(?! (?:ids?|passport|national|identity|papers|documents|birth|medical|body|remains|death|burial|funeral|insurance|policy|clothes|belongings|things|bank|cards?|medication|medicines?|tablets)\b)|yourself|anyone|everyone|somebody|someone) (?:\w+ ){0,6}?(?:(?:in)?to|for|at) (?:\w+ ){0,3}?(?:hospital|clinic|doctor|a&e)\b(?! mortuary)|\b(?:he|she|thedead)(?! (?:body|remains))(?: \w+){0,2} (?:must|should|needs? to|has to) (?:\w+ )?be (?:taken|brought|driven|rushed) (?:\w+ ){0,2}?to (?:\w+ ){0,3}?(?:hospital|clinic|doctor)\b(?! mortuary)|\b(?:bringen|fahren|begleiten) sie (?:(?:bitte|jetzt|sofort|schnell|gleich) )*(?:(?:mit )?(?:ihn|ihm|ihr|thedead)|sie) (?:\w+ ){0,3}?(?:ins?|zum?r?) (?:\w+ ){0,3}?(?:krankenhaus|klinik|arzt|aerztin)\b|\b(?:(?:ihn|thedead) (?:\w+ ){0,3}?|sie )(?:ins?|zum?r?) (?:\w+ ){0,3}?(?:krankenhaus|klinik|arzt|aerztin) (?:zu )?bringen\b|\b(?:(?:er|sie|thedead) (?:sollte|muss|muesste|soll)|(?:sollte|muss|muesste|soll) (?:er|sie|thedead)) (?:\w+ ){0,4}?(?:ins?|zum?r?) (?:\w+ ){0,3}?(?:krankenhaus|klinik|arzt|aerztin) gebracht\b|\b(?:see|sees|seeing) a doctor\b|\bdoctors?\b.*\b(?:right away|immediately|at once|urgently|straight away|now)$|\b(?:bleeds?|bleeding|chest pains?|fever|unconscious)\b|\bneeds? (?:medical|urgent|first aid)\b|\bcheck on\b|\b(?:aerztlich|im krankenhaus|von einem arzt) untersuchen\b|\brufen sie .*\b(?:112|999|notruf|notarzt|krankenwagen)\b|\b(?:mu|va)\w*(?:endes|svits)\w* (?:\w+ ){0,2}kuchipatara\b|\b(?:mu|va)tor\w* kuchipatara\b|\b(?!\w*sebenz)\w*(?:mse|bse|mis|bas|msi|bayis|thwal|lets)\w* esibhedlela\b/;
+  /\b(?:get|getting|take|taking|bring|bringing|rush|rushing|drive|driving|put|putting|carry|move|moving|send|accompany) (?:him|them(?! at (?!once\b))|(?:her|thedead)(?! (?:(?:original|old|new|valid|current|own|zimbabwean|british|south|african|german) )*(?:ids?|passport|national|identity|papers|documents|paperwork|birth|marriage|medical|body|remains|death|burial|funeral|insurance|policy|clothes|belongings|things|bank|cards?|medication|medicines?|tablets|notice|residence|permits?|records?|(?:hospital|clinic) (?:cards?|books?|records?))\b)|yourself|anyone|everyone|somebody|someone) (?:\w+ ){0,6}?(?:(?:in)?to|for|at) (?:\w+ ){0,3}?(?:hospital|clinic|doctor|a&e)\b(?!(?:'s)? (?:mortuary|morgue))|\band (?:him|her|them|thedead) (?:\w+ ){0,3}?to (?:\w+ ){0,3}?(?:hospital|clinic|doctor|a&e)\b(?!(?:'s)? (?:mortuary|morgue))|\b(?:go|going|drive|driving|head|travel) (?:\w+ )?with (?:him|(?:her|thedead)(?! (?:(?:original|old|new|valid|current|own|zimbabwean|british|south|african|german) )*(?:ids?|passport|national|identity|papers|documents|paperwork|birth|marriage|medical|body|remains|death|burial|funeral|insurance|policy|clothes|belongings|things|bank|cards?|medication|medicines?|tablets|notice|residence|permits?|records?|(?:hospital|clinic) (?:cards?|books?|records?))\b)|them)\b.*\b(?:hospital|clinic|doctor|a&e)\b(?!(?:'s)? (?:mortuary|morgue))|\b(?:have|get) (?:him|her|them|thedead) (?:taken|brought|driven|rushed) to (?:\w+ ){0,3}?(?:hospital|clinic|doctor|a&e)\b(?!(?:'s)? (?:mortuary|morgue))|\b(?:he|she|thedead)(?! (?:(?:original|old|new|valid|current|own|zimbabwean|british|south|african|german) )*(?:ids?|passport|national|identity|papers|documents|paperwork|birth|marriage|medical|body|remains|death|burial|funeral|insurance|policy|clothes|belongings|things|bank|cards?|medication|medicines?|tablets|notice|residence|permits?|records?|(?:hospital|clinic) (?:cards?|books?|records?))\b)(?: \w+){0,2} (?:must|should|needs? to|has to) (?:\w+ )?be (?:taken|brought|driven|rushed) (?:\w+ ){0,2}?to (?:\w+ ){0,3}?(?:hospital|clinic|doctor|a&e)\b(?!(?:'s)? (?:mortuary|morgue))|\b(?:bringen|fahren|begleiten|gehen) sie (?:(?:bitte|jetzt|sofort|schnell|gleich) )*(?:(?:mit )?(?:ihn|ihm|ihr|thedead)|sie) (?:\w+ ){0,5}?(?:ins?|zum?r?) (?:\w+ ){0,3}?(?:krankenhaus|klinik|arzt|aerztin)\b|\b(?:(?:ihn|thedead) (?:\w+ ){0,5}?|sie )(?:ins?|zum?r?) (?:\w+ ){0,3}?(?:krankenhaus|klinik|arzt|aerztin) (?:zu )?bringen\b|\b(?:(?:er|sie|thedead) (?:sollte|muss|muesste|soll)|(?:sollte|muss|muesste|soll) (?:er|sie|thedead))(?!.*\bleichen(?:halle|schauhaus)\b) (?:\w+ ){0,5}?(?:ins?|zum?r?) (?:\w+ ){0,3}?(?:krankenhaus|klinik|arzt|aerztin) gebracht\b|\b(?:see|sees|seeing) a doctor\b|\bdoctors?\b.*\b(?:right away|immediately|at once|urgently|straight away|now)$|\b(?:bleeds?|bleeding|chest pains?|fever|unconscious)\b|\bneeds? (?:medical|urgent|first aid)\b|\bcheck on\b|\b(?:aerztlich|im krankenhaus|von einem arzt) untersuchen\b|\brufen sie .*\b(?:112|999|notruf|notarzt|krankenwagen)\b|\b(?:mu|va)\w*(?:endes|svits)\w*\b.*\bku(?:chipatara|kiriniki|na chiremba)\b|\b(?:mu|va)(?:torei|takurei)\b.*\bku(?:chipatara|kiriniki|na chiremba)\b|\b(?:mu|va)(?:tor|takur)\w* ku(?:chipatara|kiriniki|na chiremba)\b|\b\w*end\w* na(?:ye|vo)\b.*\bku(?:chipatara|kiriniki|na chiremba)\b|\b(?!\w*sebenz)\w*(?:mse|bse|mis|bas|msi|bayis|thwal|lets)\w* (?:(?:khathesi|manje|masinyane|nge\w+|ngo\w+) )?(?:esibhedlela|ekliniki|kudokotela)\b|\b(?:(?:li)?muse|mthathe\w*|mbalekise\w*|thedead) (?:\w+ )?(?:esibhedlela|ekliniki|kudokotela)\b|\b(?:hambani|hamba|iyani|yana) la(?:ye|bo)\b.*\b(?:esibhedlela|ekliniki|kudokotela)\b/;
 // Advice for an emergency: then Onesa herself sees a danger, also when she is not sure that
 // he has died. "An emergency travel document" is for the journey.
 const EMERGENCY_ADVICE =
-  /\b(?:emergenc(?:y|ies)(?! (?:travel|passport|document))|ambulances?|(?<![\d,.] ?)(?:999|112|911|99[345]|10177)|cpr|compressions|resuscitat\w*|(?:still|be|is|are) alive|still be (?:saved|helped)|(?:sure|certain)\b.*\b(?:died|dead|breathing|alive)|symptoms?|breath(?:es|ing)|pulse|first aid|reviv\w*|(?:push|press)\w*\b.*\bchest|call for help|(?:help|paramedics) (?:comes?|arrives?)|(?:any|in) doubt|really (?:died|dead|gone)|injuries|medical (?:help|attention|care|treatment|assistance)|(?:get|seek|find)(?: them| him| her)?(?: \w+)? help (?:now|immediately|at once|urgently|right away)|signs? of life|unresponsive|lebenszeichen|notruf\w*|notarzt|notaufnahme|notfall\w*|rettungs\w*|krankenwagen|wiederbeleb\w*|herzdruck\w*|beschwerden|symptom\w*|atemnot|atmet|atmung|puls|erste[rn]? hilfe|(?:am|noch) leben|amburenzi|chimbichimbi|rwechimbichimbi|zviratidzo|i?-?ambulensi|eziphuthumayo|\w*mpawu|(?:ku|a[nr]\w*)fema|\w*phefumul\w*)\b/;
+  /\b(?:emergenc(?:y|ies)(?! (?:travel|passport|document))|ambulances?|(?<![\d,.] ?)(?:999|112|911|99[345]|10177)|cpr|compressions|resuscitat\w*|(?:still|be|is|are) alive|still be (?:saved|helped)|(?:sure|certain)\b.*\b(?:died|dead|breathing|alive)|symptoms?|breath(?:es|ing)|pulse|first aid|reviv\w*|(?:push|press)\w*\b.*\bchest|call for help|(?:help|paramedics) (?:comes?|arrives?)|(?:any|in) doubt|really (?:died|dead|gone)|injuries|medical (?:help|attention|care|treatment|assistance)|(?:get|seek|find)(?: them| him| her)?(?: \w+)? help (?:now|immediately|at once|urgently|right away)|signs? of life|unresponsive|keep (?:him|her|them|everyone|your \w+) (?:warm|awake|calm|still)|halten sie (?:ihn|sie|ihre?n? \w+) (?:warm|wach|ruhig)|faint(?:s|ed|ing)?|(?<!\byou (?:\w+ ){0,3})in shock|(?:he|she|they|your \w+|someone|somebody|anyone|others) (?:may|might|could) (?:(?:still|also|now) )?need (?:\w+ )?(?:help|care|treatment)(?! (?:with|to)\b)|(?:he|she|they|your \w+|someone|somebody|anyone|others) (?:(?:may|might|could|will|still|also) )*needs? a doctor(?! (?:to|who)\b)|(?:he|she|your \w+) (?:may|might|could) (?:(?:still|only|just|simply) be|(?:only|just|simply) have)|lebenszeichen|bewusstlos\w*|ohnmaechtig\w*|unter schock|braucht (?:einen arzt(?!,? (?:der|um|fuer)\b)|aerztliche)|(?:va|mu)penyu|\w*saphila|notruf\w*|notarzt|notaufnahme|notfall\w*|rettungs\w*|krankenwagen|wiederbeleb\w*|herzdruck\w*|beschwerden|symptom\w*|atemnot|atmet|atmung|puls|erste[rn]? hilfe|(?:am|noch) leben|amburenzi|chimbichimbi|rwechimbichimbi|zviratidzo|i?-?ambulensi|eziphuthumayo|\w*mpawu|(?:ku|a[nr]\w*)fema|\w*phefumul\w*)\b/;
 // "Only a doctor can say whether he has died", but not "whether he died at home"
 const DOUBTS_THE_DEATH =
   /\b(?:whether|(?:say|tell|know|see|check|sure|determine|decide|find out) if) (?:or not )?(?:he|she|thedead) (?:(?:has|is|had|really|actually|already|indeed|in fact) )*(?:died|passed away|dead|deceased)(?: or not| yet)?\W*$|\bob (?:er|sie|thedead) (?:(?:wirklich|tatsaechlich|schon|bereits) )*(?:gestorben|verstorben|tot) (?:ist|sei)\W*$/;
@@ -475,7 +483,9 @@ function speaksOfOthers(
       ((person.isChild || !person.isMan) && JUST_BORN.test(sentence)) ||
       (SOMEBODY_ELSE.test(sentence.replace(HELPER_IS_SENT, " ")) &&
         !isForPapers) ||
+      // "Let me know if you need help with anything else": nobody else is meant.
       (NEEDS_HELP.test(sentence) &&
+        !IS_CLOSING.test(sentence) &&
         (namesMorePeople(sentence) || namesRelative(person, sentence)))
     );
   if (namesMorePeople(sentence)) return true;
@@ -516,30 +526,45 @@ const IS_COMFORT =
 // Her rules tell her to suggest these: "Who can be covered? Which waiting periods apply? How
 // is a claim paid?" But not "Is the wound covered?" or "Ist die Unfallstelle abgesichert?"
 const IS_ABOUT_COVER =
-  /\b(?:waiting periods?|exclusions?|(?:an?|the|any|your|their|make|file|submit) claims?|claims? (?:\w+ )?(?:paid|processed|made|handled|settled)|who (?:\w+ ){0,2}(?:can|could|is|are|will|would|may) (?:\w+ )?(?:be )?(?:covered|insured)|(?:which|what) (?:family members?|relatives|people|costs?|services|expenses|countries) (?:can|could|is|are|will|would|may) (?:be )?(?:covered|insured|included)|what (?:is|are) (?:not |also )?(?:covered|excluded)|covered (?:by|under) (?:\w+ )?(?:plan|policy|cover|scheme|insurance)|(?:funeral|insurance) (?:cover|plan|policy|polic(?:y|ies))|polic(?:y|ies)|premiums?|pay-?outs?|insurance|insurers?|(?:was|is) (?:he|she|your \w+) insured|(?:war|ist) (?:er|sie|ihre? \w+) versichert|wartezeit(?:en)?|ausschluss|ausschluesse|wer (?:\w+ ){0,6}(?:abgesichert|abgedeckt|versichert|mitversichert)|vertrag(?:s|es)?|schadensfall|leistungsfall|leistung(?:en)?|auszahlung|ausgezahlt|beitraege?|(?:die|der|eine[rn]?|ihre[rn]?) police|(?:ya|ye)?kumirira|(?:ku|anga)vhar(?:i)?rwa|sokulinda|ongavikelwa|inobhadharwa|ikhutshwa|\w*versicherung\w*|\w*inishuwarenzi|\w*mshwalense)\b/;
-// "You might ask: who can be covered?" "How is a claim paid, and to whom?"
+  /\b(?:waiting periods?|exclusions?|(?:an?|the|any|your|their|make|file|submit) claims?|claims? (?:\w+ )?(?:paid|processed|made|handled|settled)|who (?:\w+ ){0,2}(?:can|could|is|are|will|would|may) (?:\w+ )?(?:be )?(?:covered|insured|included)|(?:which|what) (?:family members?|relatives|people|costs?|services|expenses|countries) (?:can|could|is|are|will|would|may) (?:be )?(?:covered|insured|included)|what (?:is|are) (?:not |also )?(?:covered|excluded)|covered (?:by|under) (?:\w+ )?(?:plan|policy|cover|scheme|insurance)|(?:funeral|insurance) (?:cover|plan|policy|polic(?:y|ies))|polic(?:y|ies)|premiums?|pay-?outs?|insurance|insurers?|(?:was|is) (?:he|she|your \w+) insured|(?:he|she|your \w+) (?:was|is) insured|(?:war|ist) (?:er|sie|ihre? \w+) (?:\w+ ){0,4}\w*versichert|\bob (?:er|sie|ihre? \w+) (?:\w+ ){0,3}\w*versichert|was (?:ist|wird|sind) (?:\w+ ){0,3}(?:versichert|abgedeckt|ausgeschlossen)|welche (?:personen|angehoerigen|verwandten|familienmitglieder|leistungen|kosten) (?:\w+ ){0,5}(?:abgesichert|versichert|mitversichert|abgedeckt)|versicherer\w*|ansprueche?|anspruch|age limit|eligible|wartezeit(?:en)?|wartefrist(?:en)?|altersgrenze|ausschluss|ausschluesse|wer (?:\w+ ){0,6}(?:abgesichert|abgedeckt|versichert|mitversichert)|vertrag(?:s|es)?|schadensfall|leistungsfall|leistung(?:en)?|auszahlung|ausgezahlt|beitrag|beitraege|sterbegeld\w*|(?:die|der|eine[rn]?|ihre[rn]?) police|(?:ya|ye)kumirira|(?:ku|anga)vhar(?:i)?rwa|sokulinda|ongavikelwa|inobhadharwa|ikhutshwa|\w*versicherung\w*|\w*inishuwarenzi|\w*mshwalense)\b/;
+// "You might ask: who can be covered?" "How is a claim paid, and to whom?" "Did he have
+// insurance, a pension or a will?"
 const IS_BESIDE_COVER =
-  /^\W*(?:(?:\w+ ){0,6}(?:ask|fragen|kubvunza|ungabuza)|(?:\w+ ){0,4}questions? to ask(?: \w+){1,4}|(?:and |und )?(?:how |wie )?(?:\w+ )?\w+)\W*$/;
+  /^\W*(?:(?:\w+ ){0,6}(?:ask|fragen|kubvunza|ungabuza)|(?:\w+ ){0,4}questions? to ask(?: \w+){1,4}|(?:how|wie) (?:long|quickly|soon|fast|much|lange|schnell|viel|hoch)(?: (?:does|will|would) (?:it|this|that) (?:take|cost)| dauert (?:es|das))?|(?:to|by|an|von) (?:whom|wen|wem)|when|wann|how|wie|made|paid|bezahlt|(?:did (?:he|she) (?:have|leave) )?(?:an? |any |some |eine? )?(?:pension|savings|will|debts|bank account|burial society|rente|ersparnisse|testament|schulden)|wissen sie|do you know|(?:(?:war|ist) (?:er|sie|ihre? \w+) )?(?:gesetzlich|privat)(?: versichert)?)?\W*$/;
+const ANY_JOIN =
+  /[,;:()?!.]|\s-\s|\s(?:and|or|but|und|oder|aber|uye|njalo|kumbe)(?=\s)/;
+// "Wie wird die Leistung ausgezahlt?": an article, not the English "die"
+const ARTICLE_OF_COVER =
+  /\bdie (?=(?:\w+ )?(?:leistung|leistungen|\w*versicherung|police|beitraege|wartezeit|wartezeiten|ausschluesse|kosten|auszahlung|summe)\b)/g;
+// "Can older relatives in Harare be covered?"
+const CAN_BE_COVERED =
+  /\b(?:can|could) (?:(?:my|your|the|older|elderly|other) )*(?:parents|children|relatives|family members|grandparents|spouses?|siblings)(?: (?:in|from) @place| abroad)?(?: also)? be (?:covered|insured|included|added)\b(?! (?:with|up|in)\b)|\b(?:kann|koennen) (?:(?:auch|meine|ihre|aeltere) )*(?:eltern|kinder|verwandte|angehoerige|familienmitglieder|geschwister)(?: (?:in|aus) @place)?(?: auch)? (?:versichert|mitversichert|abgesichert) werden\b/g;
 // "Who was driving, and what insurance did they have?" asks about more than the insurance.
-const asksAboutCover = (person: DeadPerson, text: string) =>
-  IS_ABOUT_COVER.test(text) &&
-  !ASKS_ABOUT_DANGER.test(text) &&
-  !isOtherPerson(person, text) &&
-  !namesRelative(person, text) &&
-  text
-    .split(CLAUSE_BREAK)
-    .every(
-      clause =>
-        IS_ABOUT_COVER.test(clause) ||
-        IS_BESIDE_COVER.test(clause) ||
-        isHarmless(person, clause, AFTER_DEATH, true)
-    );
+const asksAboutCover = (person: DeadPerson, said: string) => {
+  const text = said
+    .replace(CAN_BE_COVERED, "who can be covered")
+    .replace(ARTICLE_OF_COVER, "");
+  return (
+    IS_ABOUT_COVER.test(text) &&
+    !ASKS_ABOUT_DANGER.test(text) &&
+    !isOtherPerson(person, text) &&
+    !namesRelative(person, text) &&
+    text
+      .split(ANY_JOIN)
+      .every(
+        clause =>
+          IS_ABOUT_COVER.test(clause) ||
+          IS_BESIDE_COVER.test(clause) ||
+          isHarmless(person, clause, AFTER_DEATH, true)
+      )
+  );
+};
 // "Let me know if you need anything."
 const IS_CLOSING =
-  /^\W*(?:(?:and|so|please|und|bitte) )*(?:(?:just )?(?:let me know|tell me) how (?:else )?i can (?:best )?(?:help|support|assist)(?: you)?|(?:just )?(?:let me know|tell me) if (?:(?:you (?:need|would like|want)|there is|there's) (?:anything|(?:any |more |further |some |additional |other )*(?:help|support|assistance|information))(?: (?:else|more|you need|i can do(?: for you)?|i can help (?:you )?with|with (?:this|that|anything|any of this)))*|you have (?:any |more |other |further )*questions)|(?:sagen|schreiben) sie (?:mir|uns)(?: bitte| einfach| gerne?)*,? (?:wenn|falls|ob) sie (?:noch )?(?:etwas|(?:weitere |mehr )?(?:hilfe|unterstuetzung|informationen)|(?:weitere |noch )?fragen) (?:brauchen|benoetigen|haben)|(?:ndapota )?ndiudzei(?:wo)? kana (?:pane (?:chamunoda|zvamunoda|chimwe chamunoda)|muine mi?mwe mibvunzo|muine mibvunzo|muchida rubatsiro)|ngitshele nxa (?:kukhona (?:okunye )?okudingayo|ulemibuzo|udinga uncedo))\W*$/;
-// "Can I ask if you are hurt?" The German "die" is only an article.
+  /^\W*(?:(?:and|so|please|und|bitte|i am here for you|i'm here for you|ich bin fuer sie da)[, ]+)*(?:(?:just )?(?:let me know|tell me) how (?:else )?i can (?:best )?(?:help|support|assist)(?: you)?|(?:just )?(?:let me know|tell me) if (?:(?:you (?:need|would like|want)|you'd like|there is|there's) (?:anything|(?:any |more |further |some |additional |other )*(?:help|support|assistance|information))(?: (?:else|more|at all|from me|from us|right now|you need|i can do(?: for you)?|i can help (?:you )?with|with (?:this|that|anything|any of this)))*|you have (?:any |more |other |further )*questions)|if (?:(?:you (?:need|would like|want)|you'd like|there is|there's) (?:anything|(?:any |more |further |some |additional |other )*(?:help|support|assistance|information))(?: (?:else|more|at all|from me|from us|right now|you need|i can do(?: for you)?|i can help (?:you )?with|with (?:this|that|anything|any of this)))*|you have (?:any |more |other |further )*questions),? (?:please |just )*(?:let me know|tell me)|(?:(?:sagen|schreiben) sie (?:mir|uns)(?: bitte| einfach| gerne?)*(?: bescheid)?|lassen sie (?:es )?(?:mich|uns)(?: bitte| einfach| gerne?)* wissen),? (?:wenn|falls|ob) sie (?:noch |dabei |weitere |mehr )*(?:etwas|hilfe|unterstuetzung|informationen|fragen) (?:brauchen|benoetigen|haben|moechten|wuenschen)|(?:ndapota )?ndiudzei(?:wo)? kana (?:pane (?:chamunoda|zvamunoda|chimwe chamunoda)|muine mi?mwe mibvunzo|muine mibvunzo|muchida rubatsiro)|ngitshele nxa (?:kukhona (?:okunye )?okudingayo|ulemibuzo|udinga uncedo))\W*$/;
+// "Can I ask if you are hurt?"
 const ASKS_ABOUT_DANGER =
-  /\b(?:safe|danger\w*|hurt|injur\w*|all ?right|alright|ok|okay|ill|sick|unwell|doctor|hospital|who else|anyone|anybody|(?:with|near) you|children|child|kids|baby|awake|respon\w+|conscious|mov(?:e|es|ing)|in the (?:car|house|room)|yourself|(?<=\b(?:to|will|may|might|could|would|did|does|not|he|she|they|you|i|thedead) )die|die(?=\W*$)|dying|gefahr\w*|verletz\w*|arzt|krankenhaus|kind\w*|sterben|\w*kuvar\w*|\w*limel\w*|\w*ngozi\w*|njodzi)\b/;
+  /\b(?:safe|danger\w*|hurt|injur\w*|all ?right|alright|ok|okay|ill|sick|unwell|doctor|hospital|who else|anyone|anybody|(?:with|near) you|children|child|kids|baby|awake|respon\w+|conscious|mov(?:e|es|ing)|in the (?:car|house|room)|yourself|die|dying|gefahr\w*|verletz\w*|arzt|krankenhaus|kind\w*|sterben|\w*kuvar\w*|\w*limel\w*|\w*ngozi\w*|njodzi)\b/;
 /** Whether an answer that the user has not seen yet warns of a danger. */
 export const warnsOfDanger = (person: DeadPerson, reply: string): boolean =>
   partsOf(reply, true).some(
