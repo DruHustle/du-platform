@@ -372,7 +372,12 @@ describe("Onesa public chat route", () => {
         language: "en",
         messages: said.flatMap((content, index) => [
           ...(index
-            ? [{ role: "assistant", content: "Get help now. Call for help." }]
+            ? [
+                {
+                  role: "assistant",
+                  content: index > 1 ? sorry : "Get help now. Call for help.",
+                },
+              ]
             : []),
           { role: "user", content },
         ]),
@@ -450,12 +455,23 @@ describe("Onesa public chat route", () => {
     it.each([
       "Call the undertaker on 020 7946 0999.",
       "Nyaradzo Bulawayo: 885 231, Doves Bulawayo: 292 60701",
-      "You can also call 995.",
     ])("still hides numbers that nobody checked: %s", async numbers => {
       const reply = await ask([stroke, died], `${sorry} ${numbers}`);
-      expect(reply).not.toMatch(/7946|885 231|60701|995/);
+      expect(reply).not.toMatch(/7946|885 231|60701/);
       expect(reply).toContain("Please look it up on the official website.");
       expect(reply).not.toContain(line);
+    });
+    it.each([
+      "If anyone else is hurt, call the ambulance on 995 now.",
+      "Is anyone else hurt? If so, call your local emergency number now.",
+      "If a doctor has not confirmed this, call 999 or 112 now and continue CPR.",
+      "Are you thinking of ending your life?",
+    ])("says whom to call when the new answer itself warns: %s", async warning => {
+      const said = ["My brother is bleeding badly in Masvingo. What do I do?", "He died. What do we do now?"];
+      const reply = await ask(said, `${sorry} ${warning}`);
+      expect(reply).toMatch(/999/);
+      expect(reply).not.toContain("995");
+      expect(reply.startsWith(line) || /call 999/.test(reply)).toBe(true);
     });
     it.each([
       ["someone else is unwell", [stroke, "He died and now my mother cannot breathe"]],

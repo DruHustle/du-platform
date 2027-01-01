@@ -1,4 +1,10 @@
-import { mayAnswer, mayConcernOthers, type DeadPerson } from "./aroundDeath";
+import {
+  endsWithOffer,
+  mayAnswer,
+  mayConcernOthers,
+  warnsOfDanger,
+  type DeadPerson,
+} from "./aroundDeath";
 import { mayBeInDanger } from "./catalogueContext";
 import { countriesIn, withoutEmergencyLine } from "./emergencyNumbers";
 import { ownWords } from "./replyPhoneNumbers";
@@ -103,7 +109,7 @@ const isPlace = (name: string) => countriesIn(name).length > 0;
 // "East London", but not "fire Harare"
 const IS_PART =
   /^(?:in|east|west|north|south|central|greater|cape|port|town|africa)$/i;
-const ONLY_PLACE = /^[a-z]+(?: [a-z]+){0,2}$/i;
+const ONLY_PLACE = /^[a-z]+(?:,? [a-z]+){0,3}$/i;
 const SIGNS_OF_GRIEF = new RegExp(
   "[\u{1F62D}\u{1F622}\u{1F494}\u{1F64F}\u{1F54A}\u{1F97A}\u{1F614}\u{1F61E}\u{1F5A4}\u2764\uFE0F]|[\u{1F3FB}-\u{1F3FF}]",
   "gu"
@@ -153,25 +159,29 @@ function simplify(text: string): string {
       );
       return before ? `${before}@place` : word;
     })
-    .replace(/@place,? ([a-z]{3,})\b/gi, (match, name) =>
+    .replace(/@place,? ([a-z]{3,}|uk)\b/gi, (match, name) =>
       isPlace(name) ? "@place" : match
     )
     .trim();
   return (
-    ONLY_PLACE.test(withPlaces) &&
-    // "Who needs help?" "Us"
-    withPlaces !== "Us" &&
-    isPlace(withPlaces) &&
-    withPlaces.split(" ").every(word => isPlace(word) || IS_PART.test(word))
-      ? "in @place"
-      : withPlaces
-  )
-    .toLowerCase()
-    .replace(/ä/g, "ae")
-    .replace(/ö/g, "oe")
-    .replace(/ü/g, "ue")
-    .replace(/ß/g, "ss")
-    .replace(/[^\S\n]+/g, " ");
+    (
+      ONLY_PLACE.test(withPlaces) &&
+      // "Who needs help?" "Us"
+      withPlaces !== "Us" &&
+      isPlace(withPlaces) &&
+      withPlaces.split(/,? /).every(word => isPlace(word) || IS_PART.test(word))
+        ? "in @place"
+        : withPlaces
+    )
+      .toLowerCase()
+      .replace(/ä/g, "ae")
+      .replace(/ö/g, "oe")
+      .replace(/ü/g, "ue")
+      .replace(/ß/g, "ss")
+      .replace(/[^\S\n]+/g, " ")
+      // "in London, UK"
+      .replace(/@place, (?:the )?@place/g, "@place")
+  );
 }
 
 const all = (...words: string[]) => new RegExp(`^(?:${words.join("|")})$`);
@@ -751,7 +761,12 @@ const HAD_ILLNESS = all(
  * "My father died of a stroke". Then a question about the funeral, the papers or the way
  * home is needed, there or later.
  */
-function isToldAtOnce([message, ...later]: string[], onesa: string): boolean {
+function isToldAtOnce(
+  [message, ...later]: string[],
+  onesa: string,
+  /** The new answer */
+  next: string
+): boolean {
   const [first, ...rest] = message
     .replace(GREETING, "")
     .replace(/ - /g, ". ")
@@ -781,7 +796,9 @@ function isToldAtOnce([message, ...later]: string[], onesa: string): boolean {
       return false;
   }
   if (!patient || later.some(text => ONLY_HELP.test(text))) return false;
-  if (mayConcernOthers(personIn(patient), onesa, true)) return false;
+  const person = personIn(patient);
+  if (mayConcernOthers(person, onesa, true) || warnsOfDanger(person, next))
+    return false;
   const inFirst = meaningsOf(rest.join(" "), patient);
   if (!inFirst || !(isDead || (inFirst[0] && isDeath(inFirst[0]))))
     return false;
@@ -878,6 +895,9 @@ const MAY_ANSWER =
 const IS_LOST_ANYWHERE =
   /\blost (?:him|her)\b(?!.*\b(?:last night|yesterday|this morning|sleep|hospital|clinic|icu)\b)|\blost\b.*\bnear\b|\b(?:ihn|sie)\b(?!.*\b(?:gestern|nacht|krankenhaus)\b).*\bverloren\b/;
 
+const IS_YES_OR_NO =
+  /^(?:yes|no|ja|nein|ehe|hongu|aiwa|yebo|hatshi)\b(?:,? (?:please|thank you|thanks|bitte|danke))*[.,!]*\s*/;
+
 // Before the emergency only a greeting or a question about travel, money or the shop is
 // harmless. "We are four in the car", "I can't go on" or "Tell me how to do it" is not.
 const wordSet = (words: string) => new Set(words.split(" "));
@@ -935,7 +955,11 @@ const isEarlierDeath = (emergency: string, text: string) =>
  * understood can be a new danger ("my mother fell down", "I want to follow him", "wait, he
  * is moving"), so then this is false and the answer keeps that line.
  */
-export function isOverAfterDeath(messages: ChatMessage[]): boolean {
+export function isOverAfterDeath(
+  messages: ChatMessage[],
+  /** The new answer, when Onesa has already written it */
+  reply = ""
+): boolean {
   // The apps send the last 20 messages, so the start of a longer chat is missing.
   if (messages.length >= 20) return false;
   const said = messages
@@ -949,11 +973,19 @@ export function isOverAfterDeath(messages: ChatMessage[]): boolean {
   const since = texts.slice(first);
   if (since.slice(1).some(text => isEarlierDeath(since[0], text))) return false;
   const onesa = answersBefore(messages).slice(first);
-  if (isToldAtOnce(since, onesa.slice(1).join("\n"))) return true;
+  const next = simplify(withoutEmergencyLine(reply.slice(0, 4000)));
+  if (isToldAtOnce(since, onesa.slice(1).join("\n"), next)) return true;
   for (let last = since.length - 2; last >= 0; last -= 1) {
     const patient = patientIn(since.slice(0, last + 1).join("\n"));
     if (!patient) continue;
-    const later = since.slice(last + 1);
+    const later = since
+      .slice(last + 1)
+      .map((text, index) =>
+        IS_YES_OR_NO.test(text) &&
+        endsWithOffer(personIn(patient), onesa[last + 1 + index])
+          ? text.replace(IS_YES_OR_NO, "") || "ok"
+          : text
+      );
     if (!isAbout(patient, later.join("\n"))) continue;
     const deaths: string[] = [];
     const meanings = later.map(text => meaningsOf(text, patient, deaths));
@@ -972,6 +1004,7 @@ export function isOverAfterDeath(messages: ChatMessage[]): boolean {
     }
     if (mayConcernOthers(person, before, false)) continue;
     if (mayConcernOthers(person, after, true)) continue;
+    if (warnsOfDanger(person, next)) continue;
     const found = meanings.flatMap(meaning => meaning ?? []);
     const isDoubted = deaths.some(
       death =>

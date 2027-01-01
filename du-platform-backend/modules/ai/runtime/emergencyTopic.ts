@@ -315,11 +315,15 @@ const IS_ABOUT_ONESA =
 // "Regarding costs, I cannot ..., but the embassy can tell you which papers you need"
 const IS_ABOUT_MONEY =
   /^(?:regarding|concerning|about|on|for|as for|with regard to|when it comes to)\b/i;
+const NAMES_MONEY =
+  /\b(?:costs?|insur\w*|polic(?:y|ies)|cover|money|financ\w*|prices?|pay\w*|advice)\b/i;
 const belongsToRefusal = (opening: string, after: string) =>
   /^i\b/i.test(after)
     ? false
     : IS_ABOUT_ONESA.test(opening) ||
-      (IS_ABOUT_MONEY.test(opening) && !/^(?:you|we|here)\b/i.test(after));
+      (IS_ABOUT_MONEY.test(opening) &&
+        NAMES_MONEY.test(opening) &&
+        !/^(?:you|we|here)\b/i.test(after));
 // "There is one thing I should tell you: I cannot ..."
 const ANNOUNCES =
   /\b(?:tell you|say|mention|note|honest(?: with you)?|open with you|clear|know|sagen|wissen|beachten|ehrlich(?: sein)?)$/i;
@@ -382,9 +386,21 @@ function withoutRefusal(
     !IS_CONDOLENCE.test(before) &&
     ANNOUNCES.test(plain(before));
   if (isAnnounced && SEVERAL_THINGS.test(before)) return sentence;
+  // "Our Care page links to providers, but please note: I cannot ..."
+  const useful = isAnnounced
+    ? /^(.*\S)\s*[,;\u2013\u2014]/.exec(before)?.[1]
+    : "";
+  if (useful) {
+    if (!isSentence(plain(useful))) return sentence;
+    before = useful;
+  }
   const opening = isHalf ? before : "";
   const isDropped =
-    isLabel || isAnnounced || isHalf || isStump || isOpening(plain(before));
+    isLabel ||
+    (isAnnounced && !useful) ||
+    isHalf ||
+    isStump ||
+    isOpening(plain(before));
   // "First, I cannot ...", "A quick note on insurance: I cannot ..."
   if (!isDropped && !IS_CONDOLENCE.test(before) && !isSentence(plain(before)))
     return sentence;
@@ -415,7 +431,9 @@ function withoutRefusal(
   const isLast = !/[a-z]/i.test(next);
   if (
     (isLast
-      ? NEEDS_REFUSAL.some(pattern => pattern.test(withoutMarks(following)))
+      ? [following, withoutHowever(following)].some(text =>
+          NEEDS_REFUSAL.some(pattern => pattern.test(withoutMarks(text)))
+        )
       : STARTS_WITH_REFERENCE.test(withoutMarks(next))) ||
     (referred &&
       !IS_CONDOLENCE.test(referred) &&
@@ -455,7 +473,8 @@ const withoutLooseStars = (line: string): string =>
 // "**Please register the death within five days.**" is no heading.
 const IS_HEADING = /^\s*(?:#{1,6}\s.*|\*\*[^*]*[^*.!?]\*\*:?\s*)$/;
 // "**A note on money:**" belongs only to what stood directly below it.
-const IS_NOTE = /^\W*(?:an? )?(?:\w+ )?(?:note|notice|disclaimer|hinweis)\b/i;
+const IS_NOTE =
+  /^\W*(?:an? )?(?:\w+ )?(?:note|notice|disclaimer|hinweis)(?: (?:on|about|regarding|zu|zum|zur) (?:\w+ ){0,3}\w+)?\W*$/i;
 const hasText = (line: string) => /[a-z0-9]/i.test(line);
 /** 1 for "# Title", and 7 for a bold line, which stands below all of them */
 const levelOf = (line: string) => /^\s*(#{1,6})\s/.exec(line)?.[1].length ?? 7;

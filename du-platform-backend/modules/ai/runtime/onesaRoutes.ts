@@ -535,6 +535,9 @@ export function registerOnesaAIRoutes(
       }
       if (result.truncated || (inDanger && result.unanswered))
         throw new IncompleteOnesaReplyError();
+      // "Is anyone else hurt?" in the new answer: then the line must stand above it.
+      if (hadEmergency && !inDanger)
+        inDanger = !isOverAfterDeath(messages, result.reply);
       const guardLanguage = deps.normalizeOnesaLanguage(
         requestedLanguage ?? ""
       );

@@ -242,8 +242,12 @@ export const withoutEmergencyLine = (answer: string): string =>
   Object.values(callForHelp).reduce((text, line) => {
     const start = text.indexOf(line);
     if (start < 0) return text;
-    const end = text.indexOf("\n", start);
-    return text.slice(0, start) + (end < 0 ? "" : text.slice(end));
+    const rest = text.slice(start + line.length);
+    // "Zimbabwe: 112 (mobile), 114 (NetOne), 999."
+    return (
+      text.slice(0, start) +
+      rest.replace(/^(?: [^.:\n]{2,40}: \d[^.\n]*\.)+/, "")
+    );
   }, answer);
 
 /** Tells people in danger to call for help, with the checked numbers of each country. */

@@ -661,6 +661,71 @@ describe("a reply to someone who has lost a person", () => {
     expect(removeRefusal(reply!)).toBe(expected ?? reply)
   );
 
+  it.each([
+    [
+      "I am so sorry for your loss. You will need the death certificate and a permit from the embassy. I cannot give personal financial or insurance advice. However, a licensed adviser can.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. You will need the death certificate and a permit from the embassy. I cannot give personal financial or insurance advice. However, these questions are best answered by the insurer.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. You will need the death certificate and a permit from the embassy. I cannot give personal financial or insurance advice. However, for such questions please contact a licensed adviser.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. You will need the death certificate and a permit from the embassy. I cannot give personal financial or insurance advice. However, in that case, call the insurer.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. You will need the death certificate and a permit from the embassy. I cannot give personal financial or insurance advice. However, the insurer can.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. You will need the death certificate and a permit from the embassy. I cannot give personal financial or insurance advice. That said, a licensed adviser can.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. Our [Care page](/care) links to providers who can bring him home, but please note: I cannot give personal financial or insurance advice.",
+      "I am so sorry for your loss. Our [Care page](/care) links to providers who can bring him home.",
+    ],
+    [
+      "I am so sorry for your loss. Please register his death within five days, and please note: I cannot give personal financial or insurance advice.",
+      "I am so sorry for your loss. Please register his death within five days.",
+    ],
+    [
+      "I am so sorry for your loss. You need the death certificate, his passport and a permit from the embassy; please note: I cannot give personal financial or insurance advice.",
+      "I am so sorry for your loss. You need the death certificate, his passport and a permit from the embassy.",
+    ],
+    [
+      "I am so sorry for your loss. A funeral director can arrange the flight and the papers, but please note: I cannot give personal financial or insurance advice.",
+      "I am so sorry for your loss. A funeral director can arrange the flight and the papers.",
+    ],
+    [
+      "Mein herzliches Beileid. Ich helfe Ihnen gern bei den Papieren, aber ich muss ehrlich sein: Ich kann Ihnen keine persönliche Finanz- oder Versicherungsberatung geben.",
+      "Mein herzliches Beileid. Ich helfe Ihnen gern bei den Papieren.",
+    ],
+    [
+      "I am so sorry for your loss. For a cremation, I cannot give personal financial or insurance advice, but two doctors must sign the forms.",
+      "I am so sorry for your loss. For a cremation, two doctors must sign the forms.",
+    ],
+    [
+      "I am so sorry for your loss. For deaths in the UK, I cannot give personal financial or insurance advice, but the registrar must be told within five days.",
+      "I am so sorry for your loss. For deaths in the UK, the registrar must be told within five days.",
+    ],
+    [
+      "I am so sorry for your loss. \n\n**Note the five-day deadline**\nI cannot give personal financial or insurance advice.\n\nRegister the death at the local office.",
+      "I am so sorry for your loss. \n\n**Note the five-day deadline**\n\nRegister the death at the local office.",
+    ],
+    [
+      "I am so sorry for your loss. You will need the death certificate and a permit from the embassy. I cannot give personal financial or insurance advice. However, a licensed adviser can help you with the costs of the flight.",
+      "I am so sorry for your loss. You will need the death certificate and a permit from the embassy. A licensed adviser can help you with the costs of the flight.",
+    ],
+  ])("keeps everything that is useful: %s", (reply, expected) =>
+    expect(removeRefusal(reply!)).toBe(expected ?? reply)
+  );
+
   it("is fast for long replies", () => {
     const start = workTime();
     for (const part of [
