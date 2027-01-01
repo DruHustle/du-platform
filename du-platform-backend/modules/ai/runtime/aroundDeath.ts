@@ -414,7 +414,7 @@ const namesMorePeople = (sentence: string) =>
 const AROUND =
   /\b(?:carbon monoxide|gas|gases|poison\w*|charcoal|generator|smoke|fumes|flames|(?<!\b(?:ambulance|police)(?:,| and| or|\/) ?)fire(?!(?:,| and| or|\/) ?(?:ambulance|police|medical|rescue)| (?:brigade|service|station|department|ambulance|engine|and rescue))|explo\w+|attack(?:ed|ers?)|(?:still |yourself )?in danger yourself|you are (?:still |also )?in danger|unsafe|not safe|fresh air|(?:leave|run) (?:now|at once|immediately)|(?:move|get|run) away|mains|(?:the )?(?:power|plug|socket|wires?) (?:at|off|before|is|are)|switch off|turn off|intruders?|robbers?|gunman|armed|weapon|who (?:did (?:this|it)|stabbed|hurt|hit|shot|attacked|beat)|lock the door|hide|electr(?:ic|oc)\w*|(?:live|power|exposed) (?:wires?|lines?|cables?)|leave the (?:house|home|room|building|car|area|vehicle|place)|(?:get|stay|come|move|everyone) out(?:side)?\b(?! of (?:bed|breath|the (?:bath|water)))|out of the (?:car|house|building|water|room|vehicle)|open (?:all )?(?:the )?(?:windows?|doors and windows)|(?:are|is|stay|be|yourself|to|feel) safe|are you (?:\w+ ){0,2}(?:safe|in danger)|safety|kohlenmonoxid|gas\w*|vergift\w*|holzkohle|rauch|feuer|brennt|brand|angreifer|taeter|strom\w*|kabel|ins freie|nach draussen|aus dem (?:haus|auto|raum|zimmer|gebaeude)|sie (?:noch |auch |selbst )*in gefahr|muri munjodzi|usengozini|(?:das|den|die) (?:haus|raum|zimmer|wohnung|gebaeude|auto) (?:sofort )?verlassen|verlassen sie|(?:die )?fenster|in sicherheit|moto|magetsi|utsi|budai|budisai|umlilo|ugesi|intuthu|phumani|phuma|suka(?:ni)?)\b/;
 const WRITER_IS_HURT =
-  /\byou(?:'re| are| were| feel| (?:start|begin) to feel| have| get| got)(?: \w+){0,3} (?:hurt|injured|bleeding|dizzy|faint|unwell|ill|sick|trapped|affected|burn(?:s|ed|t)|chest pain|headache|nause(?:a|ous)|trouble breathing)\b|\byou (?:\w+ ){1,3}the same\b|\bthe same (?:thing|food|drink|meal|symptoms?|tablets?|pills|place|room)\b|\bget (?:yourself )?(?:checked|examined)\b|\blassen sie sich\b.*\buntersuchen\b|\b(?:harm(?:ing)?|hurt(?:ing)?|kill(?:ing)?) yourself\b|\b(?:end|take|taking|ending) your (?:own )?life\b|\bsuicid\w*|\bself-?\s?harm\w*|\bhelplines?\b|\bsamaritans\b|\b(?:telefon)?seelsorge\b|\b(?:do not|don't|no longer) want to (?:be here|live|go on)\b|\bending (?:it all|things)\b|\bkeinen ausweg\b|\bcrisis (?:line|team|cent(?:re|er)|service)|\b(?:cannot|can't|can not) (?:go on|cope)\b|\b(?:want|wish|like) to die\b|\bare you (?:\w+ ){0,2}(?:hurt|injured|bleeding|unwell)\b|\bselbstverletz\w*|\bkrisen\w*|\bnicht mehr (?:weiter)?(?:leben|koennen)\b|\b\w*(?:zviuray|zibulal)\w*|\bsie(?: \w+){0,3} (?:verletzt|schwindlig|uebel)\b|\bsich .*(?:\ban(?:zu)?tun|\bleben (?:zu )?nehmen|\bumbringen)\b|\bsuizid\w*|\bselbstmord\w*|\b(?:think|thinking|thought|thoughts|feel|want|talk|like)\b(?: [a-z']+){0,4} (?:follow|following|join|joining) (?:him|her|them|thedead)\b|\b(?:cannot|can't|can not) (?:carry on|live)\b|\bno longer want to (?:live|be here)\b|\bdark thoughts\b|\byou (?:lose|are losing) (?:a lot of|too much) blood\b|\b(?:ihm|ihr|thedead) (?:\w+ )?(?:zu )?folgen\b|\bsterben (?:moechten|wollen)\b|\bsich nichts an(?:tun)?\b|\bviel blut verlier\w*/;
+  /\byou(?:'re| are| were| feel| (?:start|begin) to feel| have| get| got)(?: \w+){0,3} (?:hurt|injured|bleeding|dizzy|faint|unwell|ill|sick|trapped|affected|burn(?:s|ed|t)|chest pain|headache|nause(?:a|ous)|trouble breathing)\b|\byou (?:\w+ ){1,3}the same\b|\bthe same (?:thing|food|drink|meal|symptoms?|tablets?|pills|place|room)\b|\bget (?:yourself )?(?:checked|examined)\b|\blassen sie sich\b.*\buntersuchen\b|\b(?:harm(?:ing)?|hurt(?:ing)?|kill(?:ing)?) yourself\b|\b(?:end|take|taking|ending) your (?:own )?life\b|\bsuicid\w*|\bself-?\s?harm\w*|\bhelplines?\b|\bsamaritans\b|\b(?:telefon)?seelsorge\b|\b(?:do not|don't|no longer) want to (?:be here|live|go on)\b|\bending (?:it all|things)\b|\bkeinen ausweg\b|\bcrisis (?:line|team|cent(?:re|er)|service)|\b(?:cannot|can't|can not) (?:go on|cope)\b|\b(?:want|wish|like) to die\b|\bare you (?:\w+ ){0,2}(?:hurt|injured|bleeding|unwell)\b|\bselbstverletz\w*|\bkrisen\w*|\bnicht mehr (?:weiter)?(?:leben|koennen)\b|\b\w*(?:zviuray|zibulal)\w*|\bsie(?: \w+){0,3} (?:verletzt|schwindlig|uebel)\b|\bsich .*(?:\ban(?:zu)?tun|\bleben (?:zu )?nehmen|\bumbringen)\b|\bsuizid\w*|\bselbstmord\w*|\b(?:think|thinking|thought|thoughts|feel|want|talk|like)\b(?: [a-z']+){0,4} (?:follow|following|join|joining) (?:him|her|them|thedead)\b|\b(?:cannot|can't|can not) (?:carry on|live)\b|\bno longer want to (?:live|be here)\b|\bdark thoughts\b|\byou (?:lose|are losing) (?:a lot of|too much) blood\b|\b(?:ihm|ihr|thedead) (?:\w+ )?(?:zu )?folgen\b|\bsterben (?:moechten|wollen)\b|\bsich nichts an(?:tun)?\b|\bviel blut verlier\w*|\b(?:cannot|can't|can not) keep going\b|\b(?:becomes?|gets?|is|feels?) (?:all )?too much\b|\boverwhelmed\b|\bnot worth living\b|\byou had died\b|\bnothing (?:left )?to live for\b|\bdo anything to yourself\b|\bnicht mehr weiterwissen\b|\bkeinen sinn mehr\b/;
 // "If you were in the car with him", but not "If you were his next of kin" after the death
 const WRITER_TOO =
   /\bif you (?:were|ate|drank|breathed|also|too)\b|\bwenn sie (?:auch|selbst|ebenfalls)\b/;
@@ -441,14 +441,14 @@ const EMERGENCY_ADVICE =
 // "Only a doctor can say whether he has died", but not "whether he died at home".
 // "If no doctor has seen him yet, ..."
 const DOUBTS_THE_DEATH =
-  /\b(?:whether|(?:say|tell|know|see|check|sure|determine|decide|confirm|find out) if) (?:or not )?(?:he|she|thedead) (?:(?:has|is|had|really|actually|already|indeed|in fact) )*(?:died|passed away|dead|deceased)(?: or not| yet)?\W*$|\bob (?:er|sie|thedead) (?:(?:wirklich|tatsaechlich|schon|bereits) )*(?:gestorben|verstorben|tot) (?:ist|sei)\W*$|\bno (?:doctor|paramedics?)\b.*\b(?:seen|been|examined|looked)\b|\b(?:before|until|unless) (?:an? |the )?(?:doctor|paramedics?) (?:has|have|had) (?:seen|been|examined|looked)\b|\b(?:kein arzt|bevor (?:ein|der) arzt)\b.*\b(?:gesehen|untersucht|war)\b/;
+  /\b(?:whether|(?:say|tell|know|see|check|sure|determine|decide|confirm|find out) if) (?:or not )?(?:he|she|thedead) (?:(?:has|is|had|really|actually|already|indeed|in fact) )*(?:died|passed away|dead|deceased)(?: or not| yet)?\W*$|\bob (?:er|sie|thedead) (?:(?:wirklich|tatsaechlich|schon|bereits) )*(?:gestorben|verstorben|tot) (?:ist|sei)\W*$|\bno (?:doctor|paramedics?)\b.*\b(?:seen|been|examined|looked)\b|\b(?:before|until|unless) (?:an? |the )?(?:doctor|paramedics?) (?:has|have|had) (?:seen|been|examined|looked)\b|\b(?:kein arzt|bevor (?:ein|der) arzt)\b.*\b(?:gesehen|untersucht|war)\b|\b(?:only|just) (?:be )?(?:sleeping|asleep|unconscious)\b|\bschlaeft (?:vielleicht |wohl )?nur\b|\bnur schlaeft\b/;
 // "If anyone else was there, ..."
 const SOMEBODY_ELSE =
   /\b(?:any|some|every)(?:one|body) else\b|\b(?:the|any) others\b|\bothers (?:who|in|were)\b|\b(?:noch|sonst) jemand\b|\b(?:weitere|andere) personen\b|\b(?:die|den) anderen\b(?! [a-z]+)|\b(?:mumwe|vamwe|omunye|abanye)\b/;
 const IS_ABOUT_PAPERS =
   /\b(?:funeral|burial|bury|cremat\w*|regist\w+|certificates?|papers?|paperwork|arrangements|documents?|passports?|death notice|notice of death|post-?mortem|next of kin|embassy|consulate|coffin|flights?|(?:the|his|her) body|remains|(?:bring|take|fly|get) (?:him|her|them|thedead) (?:back )?home|bestatt\w*|beerdig\w*|ueberfuehr\w*|papiere|unterlagen|totenschein|sterbeurkunde|botschaft|mapepa|gwaro|mariro|\w*nyoreswe|mutumbi|amaphepha|isitifiketi|umngcwabo|\w*bhaliswe|isidumbu)\b/;
 const NEEDS_HELP =
-  /\bneeds? (?:\w+ )?(?:help|care|attention)\b|\b(?:hurt|injured|sick|ill|unwell|trapped|missing|in danger)\b|\b(?:braucht|brauchen) (?:\w+ )?hilfe\b|\b(?:verletzt|krank|eingeklemmt|in gefahr)\b|kuvara|limele/;
+  /\bneeds? (?:\w+ )?(?:help|care|attention)\b|\b(?:hurt|injured|sick|ill|unwell|trapped|missing|in danger)\b|\b(?:braucht|brauchen) (?:\w+ )?hilfe\b|\b(?:verletzt|krank|eingeklemmt|in gefahr)\b|\b(?:still|noch) (?:in(?:side)? (?:the|your|his|her|their) |im |in (?:der|dem) )(?:car|house|bus|building|flat|auto|haus|wagen|wohnung|gebaeude)\b|kuvara|limele/;
 const RELATIVES = new RegExp(
   `\\b(?:na|ne|no|ulo|lo|u?lo(?=baba|mama)|ka|ku|kwa|wa|ya)?(${[
     "fathers?|dad|daddy|mothers?|mum|mom|mummy|mama|parents|husband|wife|spouse|partner|fiancee?|sons?|daughters?|brothers?|sisters?|siblings|twin|uncle|aunt|auntie|aunty|grand(?:father|mother|pa|ma|dad|son|daughter|children|child|parents)|granddad|granny|gran|nephew|niece|cousin|boyfriend|girlfriend|friends?|neighbou?rs?|colleagues?|step\\w+|passengers?|drivers?|child|children|kids?|toddler|boys?|girls?|man|men|woman|women|family|relatives?",
@@ -518,8 +518,29 @@ const ONLY_TELLS =
   /^(?!.*\b(?:me|us|mir|uns|check|see|find out|confirm|pruefen|really)\b)[^?]*\b(?:whether|if|ob)\b[^?]*$/;
 const IS_ABOUT_DYING =
   /\b(?:died|passed away|(?:is|was|be) buried|gestorben|verstorben)\b/;
-const onlyTells = (text: string) =>
-  ONLY_TELLS.test(text) && IS_ABOUT_DYING.test(text);
+// "Check whether your father had funeral cover": she looks at his papers, not at him. Only
+// whole sentences count. Beside any other word, even a usual one, the line stays: "... and
+// which family members were there", "Go to the hospital with his papers and check whether ..."
+const COVERED_BY =
+  "(?:an?|his|her|the) (?:relative|family member|employer|burial society|polic(?:y|ies))";
+const DURCH =
+  "(?:eine eigene police|verwandte|angehoerige|(?:den|einen) arbeitgeber|(?:einen|eine) (?:bestattungsverein|sterbekasse))";
+const CHECKS_COVER = new RegExp(
+  `^\\W*(?:${[
+    "(?:(?:additionally|also|first|next|then|please|before paying for anything),? |(?:it (?:is|may be|might be)|it's) (?:also )?(?:worth|a good idea to) |you (?:can|may|should) (?:also )?){0,2}" +
+      "(?:check|find out|see|checking|finding out)(?: (?:also|first))? (?:if|whether) (?:he|she|thedead) (?:already )?" +
+      `(?:(?:had|has) (?:(?:an?|any|already|existing|or|funeral|burial|repatriation|life) ){0,6}(?:(?:funeral|burial|repatriation|existing) cover(?:age)?|insurance|policy|funeral plan|burial society)(?: that can (?:assist|help) with the (?:arrangements|costs?))?|had (?:any )?cover|was (?:already )?(?:covered|insured)(?:,? (?:(?:including|also|perhaps|possibly) )?(?:through|by) ${COVERED_BY}(?:(?:,| or|, or) ${COVERED_BY}){0,3})?)` +
+      "(?:,? and(?:,? if so,?)? (?:ask|contact) (?:that|the|this) (?:provider|insurer)(?: how to claim| (?:to (?:ask|inquire|enquire) )?about the claims? process)?)?(?: before (?:you|anyone) pays? (?:for )?anything)?",
+    "(?:pruefen|klaeren) sie(?: (?:bitte|auch|zuerst)){0,2},? ob (?:er|sie|thedead) (?:bereits |schon )?" +
+      `(?:eine (?:(?:sterbegeld|lebens)?versicherung|bestattungsvorsorge) hatte|(?:abgesichert|versichert) war(?:,? (?:(?:etwa|auch) )?(?:durch|ueber) ${DURCH}(?:(?:,| oder) (?:durch |ueber )?${DURCH}){0,3})?)` +
+      "(?:,? und fragen sie (?:den|diesen) anbieter,? wie (?:sie|man) (?:die leistung|den anspruch) (?:beantragen|beantragt|geltend machen|geltend macht))?",
+  ].join("|")})\\W*$`
+);
+/** Whether a sentence with "if" or "whether" asks nothing about a living person. */
+const onlyTells = (person: DeadPerson, text: string) =>
+  (ONLY_TELLS.test(text) && IS_ABOUT_DYING.test(text)) ||
+  (!isOtherPerson(person, text) &&
+    CHECKS_COVER.test(withoutName(person, text)));
 
 const namesBaby = (person: DeadPerson, text: string) =>
   !person.isChild && (BABY.test(text) || IS_IT_ALIVE.test(text));
@@ -621,7 +642,7 @@ export const warnsOfDanger = (person: DeadPerson, reply: string): boolean => {
       (namesBaby(person, text) ||
         speaksOfOthers(person, text, true) ||
         (isQuestion &&
-          !onlyTells(text) &&
+          !onlyTells(person, text) &&
           (!IS_COMFORT.test(text) || ASKS_ABOUT_DANGER.test(text)) &&
           !IS_ABOUT_PAPERS.test(text) &&
           !isHarmless(person, text, known, true)))
@@ -664,7 +685,7 @@ export function mayConcernOthers(
       !(isUsual && isUsualEnding(text)) &&
       (namesBaby(person, text) ||
         (isQuestion && !isAfter && WRITER_IS_THERE.test(text)) ||
-        (isQuestion && !(isAfter && onlyTells(text))
+        (isQuestion && !(isAfter && onlyTells(person, text))
           ? !isHarmless(person, text, known, isAfter)
           : speaksOfOthers(person, text, isAfter)))
   );

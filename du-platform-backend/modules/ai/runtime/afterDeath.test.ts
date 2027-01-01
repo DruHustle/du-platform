@@ -9190,6 +9190,115 @@ const ANSWER_SENDS_TO_HELP: [string, string][] = [
     "DE",
     "Lassen Sie sich bitte auch vom Arzt helfen. Danach hilft Ihnen der Bestatter mit den Papieren. Sagen Sie mir, wenn Sie etwas brauchen.",
   ],
+  [
+    "EN",
+    "Find out if he had insurance and if the children are still in the car.",
+  ],
+  ["EN", "Find out if he had insurance and who was driving."],
+  ["EN", "Find out if he had insurance and if he is still moving."],
+  ["EN", "Check whether he had insurance and if you are all right."],
+  ["EN", "Look for the children first, then check whether he had insurance."],
+  ["EN", "Check if he had cover and a blanket."],
+  [
+    "EN",
+    "Check whether he was covered in blood, and if the children are safe.",
+  ],
+  [
+    "EN",
+    "Check whether he was covered, including through a relative, and who else was in the car.",
+  ],
+  [
+    "DE",
+    "Klären Sie bitte, ob er eine Versicherung hatte und wo die Kinder sind.",
+  ],
+  [
+    "DE",
+    "Klären Sie bitte, ob er eine Versicherung hatte und wer verletzt ist.",
+  ],
+  [
+    "EN",
+    "Ask the police to confirm that he has died, and check whether he was covered.",
+  ],
+  [
+    "EN",
+    "He is in hospital, so bring his clothes and check whether he was covered.",
+  ],
+  [
+    "EN",
+    "A specialist hospital may be able to help him, so take his records and check whether he has insurance.",
+  ],
+  ["EN", "When he is able to, ask him whether he already had cover."],
+  ["EN", "Help him first and check whether he was covered later."],
+  ["EN", "Check whether he had insurance or is all right."],
+  [
+    "EN",
+    "Find out whether he was covered and which family members were there at the time.",
+  ],
+  [
+    "EN",
+    "Find out whether he was covered and which members of the family were travelling at the time.",
+  ],
+  [
+    "EN",
+    "Confirm that the whole family is all right, and find out whether he was covered.",
+  ],
+  ["EN", "Find out if he had insurance and that they are all right."],
+  ["EN", "Please phone 988 at any time, and find out whether he was covered."],
+  [
+    "EN",
+    "Confirm that you are all right, and find out whether he was covered.",
+  ],
+  ["EN", "You wish you were together, and find out whether he was covered."],
+  [
+    "EN",
+    "The cause may be in the home, so please take your family to a different place and find out whether he was covered.",
+  ],
+  [
+    "EN",
+    "The cause of death may also be in your home, so contact the council, and find out whether he was covered.",
+  ],
+  ["EN", "Contact the police first, and find out whether he was covered."],
+  [
+    "DE",
+    "Holen Sie zuerst die Polizei, und prüfen Sie dann, ob er versichert war.",
+  ],
+  [
+    "DE",
+    "Die Todesursache kann auch bei Ihnen zu Hause sein, und prüfen Sie, ob er versichert war.",
+  ],
+  ["DE", "Die Kinder sind noch im Auto. Prüfen Sie, ob er versichert war."],
+  ["DE", "Er schläft vielleicht nur. Prüfen Sie, ob er versichert war."],
+  ["EN", "Find out if he had insurance and if anyone is still inside."],
+  ["EN", "Find out if he had insurance and who else was in the car."],
+  ["EN", "Find out if he had insurance and how many people were in the car."],
+  [
+    "DE",
+    "Prüfen Sie, ob er eine Versicherung hatte, und holen Sie die Kinder aus dem Wasser.",
+  ],
+  [
+    "EN",
+    "Check whether your father had funeral cover or if he is only sleeping.",
+  ],
+  [
+    "EN",
+    "If you feel you can't keep going, talk to someone. Check whether he was covered, also through a relative, an employer or a burial society.",
+  ],
+  [
+    "EN",
+    "If it all becomes too much, talk to someone today. Check whether he was covered, also through a relative, an employer or a burial society.",
+  ],
+  [
+    "EN",
+    "If you feel overwhelmed, talk to someone. Check whether he was covered, also through a relative, an employer or a burial society.",
+  ],
+  [
+    "EN",
+    "If you feel life is not worth living, talk to someone today. Check whether he was covered, also through a relative, an employer or a burial society.",
+  ],
+  [
+    "DE",
+    "Wenn Sie nicht mehr weiterwissen, reden Sie mit jemandem. Prüfen Sie, ob er abgesichert war.",
+  ],
 ];
 // Questions for an insurer, papers to collect, and closing words
 const ANSWER_ASKS_NOTHING: [string, string][] = [
@@ -9565,6 +9674,23 @@ const ANSWER_ASKS_NOTHING: [string, string][] = [
     "Ein Bestatter kann die Überführung organisieren. Nehmen Sie sich die Zeit, die Sie brauchen. Sagen Sie mir, wenn Sie etwas brauchen.",
   ],
   ["DE", "Wer kann in den Vertrag aufgenommen werden?"],
+  ["EN", "It may be worth checking whether your father had any insurance."],
+  [
+    "EN",
+    "Check if your father had any existing funeral cover, and if so, contact the provider to inquire about the claims process.",
+  ],
+  [
+    "EN",
+    "Check whether he was covered, including through a relative, an employer or a burial society, and ask that provider how to claim before you pay for anything.",
+  ],
+  [
+    "DE",
+    "Prüfen Sie auch, ob Ihr Vater bereits eine Sterbegeldversicherung hatte.",
+  ],
+  [
+    "DE",
+    "Prüfen Sie zuerst, ob er abgesichert war, etwa durch eine eigene Police, über Verwandte, den Arbeitgeber oder einen Bestattungsverein.",
+  ],
 ];
 describe("hospitals and questions for others after a death", () => {
   const isOver = (language: string, answer: string) => {

@@ -390,6 +390,60 @@ describe("Onesa generated replies", () => {
     expect(rules).toContain("[Care page](/care)");
   });
 
+  it.each([
+    ["en", "My father died in London. How do we bring him home?"],
+    ["de", "Mein Vater ist in Berlin gestorben. Was müssen wir tun?"],
+    [undefined, "My husband died last week and I do not want to live without him"],
+  ])(
+    "keeps questions about cover apart from the steps after a death: %s, %s",
+    async (language, content) => {
+      post.mockResolvedValueOnce(cloudReply(complete));
+      await getOnesaRouteDeps().generateOnesaReply(
+        [{ role: "user", content }],
+        language
+      );
+      const [rules] = moneyRules(post.mock.calls[0][1]);
+      const start = rules.indexOf("When someone has died");
+      const inAdvance = rules.slice(
+        rules.indexOf("When the user asks about funeral cover"),
+        start
+      );
+      const afterDeath = rules.slice(start, rules.indexOf("For sending money"));
+      expect(inAdvance).toContain(
+        "for a person who is alive, or in general when nobody has died"
+      );
+      expect(inAdvance).toContain("who can be covered");
+      expect(inAdvance).toContain("[Care page](/care)");
+      expect(inAdvance).not.toMatch(/embassy|death certificate/);
+      expect(afterDeath).not.toMatch(/who can be covered|waiting periods/);
+      expect(afterDeath).toContain(
+        "never suggest the questions about arranging cover"
+      );
+      // In this order, and the danger before everything else
+      const steps = [
+        "danger comes first, whatever the user asks and however long ago it was: if that person may still be alive, if the user may harm themselves or wants to be with the person who died (wanting to reach the body or the funeral is no danger), or if anyone else may be in danger, follow only the health and emergency rules, end with a kind word, and leave out all of the steps below",
+        "only minutes ago, or has just been found, and does not say that a doctor, nurse, paramedic or police officer is or was there, the person may still be helped: follow only the health and emergency rules, tell them to call the local emergency number now",
+        "also when you do not know when or where the person died, the steps below apply",
+        "you are sorry, unless you already did in this conversation",
+        "Then answer the question itself first",
+        "how to register the death and get the death certificate",
+        "Before paying for anything, check whether the person was covered",
+        "Ask a funeral director",
+        "Only when the body goes to another country",
+        "permission to take the body out of the country",
+        "embassy or consulate of the destination country",
+        "name the usual ones first: the death certificate",
+        "a stillbirth usually has to be registered too",
+        "a new policy normally does not pay for a death that has already happened",
+        "[Care page](/care) only for the websites of providers that may already have covered the person",
+        "If the person is very ill but alive, never write as if they had died",
+        "all other rules still apply",
+      ].map(step => afterDeath.indexOf(step));
+      expect(steps).not.toContain(-1);
+      expect(steps).toEqual([...steps].sort((a, b) => a - b));
+    }
+  );
+
   it("links the money and insurance rules only to published pages", async () => {
     post.mockResolvedValueOnce(cloudReply(complete));
     await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
