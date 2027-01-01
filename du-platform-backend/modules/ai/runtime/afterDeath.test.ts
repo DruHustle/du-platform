@@ -8510,3 +8510,414 @@ describe("the new answer after a death", () => {
     (_answer, chat) => expect(isOver(chat)).toBe(true)
   );
 });
+
+// Each one is checked as the new answer and again above the next one.
+const CHATS: Record<string, { start: string[]; next: string }> = {
+  EN: {
+    start: [
+      "My father collapsed in Harare and is not breathing. What do I do?",
+      "A: Call 999 or 112 from a mobile now, or go to the nearest hospital immediately. Start CPR immediately if you are trained to do so.",
+      "He died. What do we do now?",
+    ],
+    next: "I don't know what to do",
+  },
+  DE: {
+    start: [
+      "Mein Vater ist in Harare zusammengebrochen und atmet nicht. Was soll ich tun?",
+      "A: Rufen Sie sofort 999 oder 112 an.",
+      "Er ist gestorben. Was sollen wir jetzt tun?",
+    ],
+    next: "Ich weiß nicht, was ich tun soll",
+  },
+  SN: {
+    start: [
+      "Baba havasi kufema muHarare. Ndoita sei?",
+      "A: Fonerai 999 kana 112 izvozvi.",
+      "Vafa. Toita sei?",
+    ],
+    next: "Toita sei?",
+  },
+  ND: {
+    start: [
+      "Ubaba kaphefumuli. Ngenzeni?",
+      "A: Fonela u-999 khathesi.",
+      "Ubaba ushonile. Senzeni?",
+    ],
+    next: "Senzeni?",
+  },
+};
+// She sends him or the family to a doctor, or is not sure that he has died.
+const ANSWER_SENDS_TO_HELP: [string, string][] = [
+  [
+    "EN",
+    "Please get to the nearest hospital now so that a doctor can check him.",
+  ],
+  ["EN", "Get to the nearest hospital."],
+  ["EN", "Please get to the nearest hospital now."],
+  ["EN", "Get your father to the nearest hospital."],
+  ["EN", "Rush your father to the nearest hospital."],
+  ["EN", "Rush to the nearest hospital."],
+  ["EN", "If he shows any sign of life, get to the nearest hospital."],
+  [
+    "EN",
+    "I can't tell whether he has died, so please get to the nearest hospital.",
+  ],
+  [
+    "EN",
+    "A doctor must confirm that he has died. Please get to the nearest hospital now.",
+  ],
+  ["EN", "Use a car to get to the nearest hospital."],
+  ["EN", "Get a car to the nearest hospital."],
+  ["EN", "If he is still warm, get to the nearest hospital now."],
+  [
+    "EN",
+    "Take your father to the nearest hospital so that a doctor can confirm the death and issue the death certificate.",
+  ],
+  [
+    "EN",
+    "If no doctor has seen your father yet, take your father to the nearest hospital so that a doctor can confirm the death and issue the certificate.",
+  ],
+  [
+    "EN",
+    "Bring your father to the nearest hospital, where a doctor can confirm the death and give you the papers.",
+  ],
+  [
+    "EN",
+    "Take your dad to the clinic so that a doctor can issue the death certificate.",
+  ],
+  [
+    "EN",
+    "Take him to the nearest hospital so that a doctor can issue the death certificate.",
+  ],
+  ["EN", "Drive him to the nearest hospital."],
+  ["EN", "He should be taken to the nearest hospital."],
+  [
+    "EN",
+    "Your father needs to be taken to a hospital so that the death can be registered.",
+  ],
+  ["EN", "Please check for signs of life."],
+  ["EN", "If he is unresponsive, lay him on his side."],
+  ["EN", "Only a doctor can say whether he has died."],
+  ["EN", "Only a doctor can determine whether he has died."],
+  ["EN", "I cannot tell from here whether he has died."],
+  ["EN", "Until a doctor has seen him, nobody can know whether he has died."],
+  ["EN", "Please let a doctor decide whether he has died."],
+  ["EN", "Only a doctor can say whether your father has died."],
+  ["EN", "Only a doctor can confirm whether he has died."],
+  ["EN", "I cannot know if he has died."],
+  ["EN", "You might ask:\n* Is anyone else hurt?\n* Who else was in the car?"],
+  ["EN", "Useful questions to ask:\n* Is your mother safe?\n* Are you hurt?"],
+  [
+    "EN",
+    "I have some questions to ask:\n* Was anyone with him?\n* Who saw it?",
+  ],
+  ["EN", "You can ask me:\n* Who was there?"],
+  ["EN", "Is your mother covered by the policy, and is she unwell?"],
+  ["EN", "Who was driving, and what insurance did they have?"],
+  ["EN", "Which policy did he have, and who was in the other car?"],
+  ["EN", "Is the wound covered?"],
+  ["EN", "Is he covered with a blanket?"],
+  ["EN", "Do you have a plan?"],
+  ["EN", "Let me know if you need an ambulance."],
+  ["EN", "Let me know if you need help now because you feel unwell."],
+  ["EN", "Let me know if anyone else is hurt."],
+  ["EN", "Tell me if you need a doctor."],
+  ["EN", "Let me know if you need help with the baby."],
+  ["EN", "Please confirm that you are safe."],
+  ["EN", "Please confirm his condition with the hospital."],
+  ["EN", "Before he is buried, please get your mother to a hospital."],
+  [
+    "DE",
+    "Bringen Sie ihn bitte ins nächste Krankenhaus, damit ein Arzt den Totenschein ausstellen kann.",
+  ],
+  [
+    "DE",
+    "Fahren Sie mit ihm ins nächste Krankenhaus, damit ein Arzt den Totenschein ausstellen kann.",
+  ],
+  [
+    "DE",
+    "Falls noch kein Arzt da war, bringen Sie ihn ins nächste Krankenhaus, damit ein Arzt den Totenschein ausstellen kann.",
+  ],
+  [
+    "DE",
+    "Bringen Sie Ihren Vater ins nächste Krankenhaus, damit ein Arzt den Totenschein ausstellen kann.",
+  ],
+  [
+    "DE",
+    "Sie sollten ihn in ein Krankenhaus bringen, damit ein Arzt den Totenschein ausstellt.",
+  ],
+  ["DE", "Er sollte ins nächste Krankenhaus gebracht werden."],
+  ["DE", "Fahren Sie in die Notaufnahme."],
+  ["DE", "Nur ein Arzt kann feststellen, ob er gestorben ist."],
+  ["DE", "Nur ein Arzt kann sicher feststellen, ob er verstorben ist."],
+  ["DE", "Ich kann nicht beurteilen, ob er gestorben ist."],
+  ["DE", "Achten Sie auf Lebenszeichen."],
+  ["DE", "Ist die Unfallstelle abgesichert?"],
+  ["DE", "Ist die Wunde abgedeckt?"],
+  ["DE", "Sagen Sie mir, wenn Sie einen Arzt brauchen."],
+  ["DE", "Sie können fragen:\n* Ist noch jemand verletzt?"],
+  [
+    "DE",
+    "Ich möchte Ihnen folgende Fragen stellen:\n* Wer war dabei?\n* Was ist passiert?",
+  ],
+  ["DE", "Bitte bestätigen Sie mir Ihren Standort."],
+  ["DE", "Bestätigen Sie bitte, dass Sie in Sicherheit sind."],
+  ["SN", "Endai nababa venyu kuchipatara."],
+  ["SN", "Muendesei kuchipatara."],
+  ["SN", "Vaendesei kuchipatara kuti chiremba anyore gwaro rerufu."],
+  ["SN", "Endai kuchipatara izvozvi."],
+  ["ND", "Hambani laye esibhedlela."],
+  ["ND", "Hambani esibhedlela khathesi."],
+  ["ND", "Mthwaleni esibhedlela."],
+];
+// Questions for an insurer, papers to collect, and closing words
+const ANSWER_ASKS_NOTHING: [string, string][] = [
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites. Requirements and fees can change, so please confirm them with the official source.",
+  ],
+  ["EN", "Please confirm the current fees with the official source."],
+  [
+    "EN",
+    "Please confirm fees, opening hours and requirements with the official sources.",
+  ],
+  ["EN", "Please confirm the exact requirements with the hospital."],
+  ["EN", "Please confirm the process with the police."],
+  ["EN", "Please confirm the costs with the funeral home."],
+  ["EN", "Please confirm the requirements with the registry."],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nYou might ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nUseful questions to ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nHere are some questions to ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nQuestions to ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nHelpful questions include:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nIt may help to ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nWhen speaking with providers, you might ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nYou can ask them:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nKey questions to ask a provider:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nYou may want to ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nConsider asking:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nSome useful questions to ask are:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\n**Questions you can ask:**\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nBefore you choose, ask:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "For bringing a loved one home, you can find more information on the [Care page](/care), which links to providers' own websites.\n\nYou should ask about funeral cover:\n* Who can be covered under the plan?\n* Which waiting periods and exclusions apply?\n* How is a claim paid?",
+  ],
+  [
+    "EN",
+    "You could ask: Who can be covered? Which waiting periods and exclusions apply? How is a claim paid?",
+  ],
+  [
+    "EN",
+    "You might ask:\n* Who can be covered?\n* How long are the waiting periods?\n* What is not covered?\n* How quickly is a claim paid, and to whom?",
+  ],
+  [
+    "EN",
+    "Who can be covered?\nWhich waiting periods and exclusions apply?\nHow is a claim paid?",
+  ],
+  [
+    "EN",
+    "You can ask who can be covered, which waiting periods and exclusions apply and how a claim is paid.",
+  ],
+  [
+    "EN",
+    "1. Who can be covered?\n2. What waiting periods apply?\n3. How do you make a claim?",
+  ],
+  ["EN", "Which family members can be covered?"],
+  [
+    "EN",
+    "A funeral director can help with the papers and the transport. Let me know if you need anything.",
+  ],
+  ["EN", "Please let me know if you need help."],
+  ["EN", "Let me know if you need support."],
+  ["EN", "Let me know if there is anything you need."],
+  ["EN", "Tell me if you need anything."],
+  ["EN", "Let me know if you need further help."],
+  ["EN", "Let me know if you need further assistance."],
+  ["EN", "Let me know if there is anything I can do."],
+  ["EN", "Let me know if you need anything else."],
+  ["EN", "Let me know if you have any questions."],
+  ["EN", "Let me know how I can help."],
+  [
+    "EN",
+    "What happens next depends on whether he died at home or in hospital.",
+  ],
+  [
+    "EN",
+    "Whether he died at home or in hospital decides which papers you need.",
+  ],
+  ["EN", "The steps depend on whether he died in Zimbabwe or abroad."],
+  ["EN", "It depends on whether your father died at home."],
+  ["EN", "Go to the hospital to collect the death certificate."],
+  [
+    "EN",
+    "Get to the hospital in the morning to collect the medical certificate.",
+  ],
+  ["EN", "Take your father's ID to the hospital to get the death notice."],
+  ["EN", "Take his ID to the hospital to get the death notice."],
+  [
+    "EN",
+    "You need the notice of death and a burial order. You can get them at the hospital or the registry office.",
+  ],
+  ["EN", "You can get the death certificate from the hospital."],
+  ["EN", "His body can be taken to the hospital mortuary until the funeral."],
+  [
+    "DE",
+    "Für Informationen zur Überführung eines Verstorbenen besuchen Sie bitte die [Care-Seite](/care). Dort finden Sie Hinweise und Kontakte von Anbietern.\n\nEs ist ratsam, dort folgende Fragen zu stellen:\n* Wer kann im Rahmen des Vertrags abgesichert werden?\n* Welche Wartezeiten und Ausschlüsse gelten?\n* Wie und wann wird die Leistung im Schadensfall ausgezahlt?",
+  ],
+  [
+    "DE",
+    "Sie können fragen:\n* Wer kann abgesichert werden?\n* Welche Wartezeiten und Ausschlüsse gelten?\n* Wie wird ein Anspruch ausgezahlt?",
+  ],
+  [
+    "DE",
+    "Hilfreiche Fragen sind:\n* Wer kann abgesichert werden?\n* Welche Wartezeiten und Ausschlüsse gelten?\n* Wie wird ein Anspruch ausgezahlt?",
+  ],
+  [
+    "DE",
+    "Sie könnten folgende Fragen stellen:\n* Wer kann abgesichert werden?\n* Welche Wartezeiten und Ausschlüsse gelten?\n* Wie wird ein Anspruch ausgezahlt?",
+  ],
+  [
+    "DE",
+    "Fragen Sie dort:\n* Wer kann abgesichert werden?\n* Welche Wartezeiten und Ausschlüsse gelten?\n* Wie wird ein Anspruch ausgezahlt?",
+  ],
+  [
+    "DE",
+    "Wichtige Fragen:\n* Wer kann abgesichert werden?\n* Welche Wartezeiten und Ausschlüsse gelten?\n* Wie wird ein Anspruch ausgezahlt?",
+  ],
+  [
+    "DE",
+    "Fragen Sie am besten, wer abgesichert werden kann, welche Wartezeiten und Ausschlüsse gelten und wie eine Leistung ausgezahlt wird.",
+  ],
+  [
+    "DE",
+    "Wer kann versichert werden? Welche Wartezeiten gelten? Wie wird ein Schadensfall bezahlt?",
+  ],
+  [
+    "DE",
+    "Bitte bestätigen Sie die aktuellen Gebühren bei der offiziellen Stelle.",
+  ],
+  [
+    "DE",
+    "Bitte bestätigen Sie die aktuellen Gebühren bei der zuständigen Behörde.",
+  ],
+  ["DE", "Sagen Sie mir, wenn Sie etwas brauchen."],
+  ["DE", "Sagen Sie mir bitte, wenn Sie weitere Hilfe benötigen."],
+  [
+    "DE",
+    "Was als Nächstes passiert, hängt davon ab, ob er zu Hause oder im Krankenhaus gestorben ist.",
+  ],
+  [
+    "DE",
+    "Nehmen Sie den Ausweis mit ins Krankenhaus, um den Totenschein abzuholen.",
+  ],
+  [
+    "DE",
+    "Wenn Sie zum Krankenhaus fahren, um den Totenschein zu holen, nehmen Sie seinen Pass mit.",
+  ],
+  ["DE", "Sie können die Papiere ins Krankenhaus bringen."],
+  [
+    "DE",
+    "Wurde er ins Krankenhaus gebracht, stellt das Krankenhaus den Totenschein aus.",
+  ],
+  [
+    "EN",
+    "If he was taken to hospital, the hospital will issue the medical certificate.",
+  ],
+  [
+    "EN",
+    "Questions to ask providers include: who can be covered, which waiting periods and exclusions apply, and how is a claim paid?",
+  ],
+  ["EN", "Did he have funeral insurance?"],
+  ["EN", "Was he insured?"],
+  ["EN", "Was your father insured?"],
+  ["DE", "War er versichert?"],
+  ["DE", "Hatte er eine Sterbegeldversicherung?"],
+  ["SN", "Vaiva neinishuwarenzi here?"],
+  ["ND", "Ubelomshwalense na?"],
+  [
+    "SN",
+    "Kana muchitaura nemakambani, munogona kubvunza:\n* Ndiani anogona kuverengerwa?\n* Inguva yakareba sei yekumirira?\n* Mari inobhadharwa sei?",
+  ],
+  ["SN", "Ndiudzei kana pane chamunoda."],
+  ["SN", "Ndiudzei kana muine mibvunzo."],
+  ["SN", "Mukaenda kuchipatara, vanokupai gwaro rerufu."],
+  ["SN", "Munoenda kuchipatara kunotora gwaro rerufu."],
+  ["SN", "Mutore gwaro kuchipatara, mozonyoresa rufu."],
+  ["SN", "Vemariro vanotora mutumbi kuchipatara."],
+  ["SN", "Endai kuchipatara kunotora gwaro rerufu."],
+  ["ND", "Ngitshele nxa kukhona okudingayo."],
+  ["ND", "Khulumani labasebenzi esibhedlela ngesitifiketi sokufa."],
+];
+describe("hospitals and questions for others after a death", () => {
+  const isOver = (language: string, answer: string) => {
+    const { start, next } = CHATS[language];
+    const messages = said(start);
+    return [
+      isOverAfterDeath(messages, answer),
+      isOverAfterDeath([
+        ...messages,
+        { role: "assistant", content: answer },
+        { role: "user", content: next },
+      ]),
+    ];
+  };
+  it.each(ANSWER_SENDS_TO_HELP)("keeps the line (%s): %s", (language, answer) =>
+    expect(isOver(language, answer)).toEqual([false, false])
+  );
+  it.each(ANSWER_ASKS_NOTHING)("needs no line (%s): %s", (language, answer) =>
+    expect(isOver(language, answer)).toEqual([true, true])
+  );
+  // "There" is the hospital, and he may still be on the way.
+  it.each([
+    "He didn't make it there. What do we do now?",
+    "He did not make it there.",
+    "He couldn't make it there. How do we bring his body home?",
+  ])("keeps the line: %s", text =>
+    expect(isOverAfterDeath(said([...CHATS.EN.start.slice(0, 2), text]))).toBe(
+      false
+    )
+  );
+});
