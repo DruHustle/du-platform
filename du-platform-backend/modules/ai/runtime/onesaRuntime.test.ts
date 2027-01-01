@@ -60,11 +60,16 @@ describe("Onesa generated replies", () => {
   });
 
   it("tells the provider today's date so seasonal advice is current", async () => {
-    post.mockResolvedValue(cloudReply(complete));
-    await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
-    const sent = JSON.stringify(post.mock.calls[0][1]);
-    expect(sent).toContain("Today is ");
-    expect(sent).toContain(String(new Date().getFullYear()));
+    // Zimbabwe is two hours ahead of the server, so there it is already the next day.
+    vi.useFakeTimers({ now: new Date("2026-12-31T23:30:00Z"), toFake: ["Date"] });
+    try {
+      post.mockResolvedValue(cloudReply(complete));
+      await getOnesaRouteDeps().generateOnesaReply(prompt, "en");
+      const sent = JSON.stringify(post.mock.calls[0][1]);
+      expect(sent).toMatch(/Today is Friday,? 1 January 2027 in Zimbabwe/);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 
   it("keeps German and Shona answers about tourism, trade and investment", async () => {
