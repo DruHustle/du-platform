@@ -231,7 +231,7 @@ const REFERS_BACK = new RegExp(
 const NEEDS_REFUSAL = [
   REFERS_BACK,
   ENDS_OPEN,
-  /\b(?:do|does|answer|advise|say|know) (?:that|this|so|those|these)\b|\b(?:confirm|explain|provide|give|offer) (?:that|this|those|these|it)(?=\W*$)|^(?:only|instead|nor|neither|aber|jedoch|allerdings|nur)\b|\b(?:kann|können|macht|darf) (?:das|dies)\b/i,
+  /\b(?:do|does|answer|advise|say|know) (?:that|this|so|those|these)\b|\b(?:confirm|explain|provide|give|offer) (?:that|this|those|these|it)(?=\W*$)|^(?:only|instead|nor|neither|aber|jedoch|allerdings|nur)\b|^(?:(?:for |f(?:ü|ue)r )?(?:such|these|those|this kind of|solche|diese) (?:questions?|advice|matters|topics|fragen|themen)|therefore|so,|in that case|eine solche|deshalb|daher|ebenso wenig|the same (?:goes|applies)|das gleiche gilt|i also can(?:not|['’]t)|here,? (?:a|an) |hier ist)\b|^(?:for|on) (?:specific|personal|detailed|individual|financial) (?:questions|advice|guidance)\b|\b(?:diese|die) (?:bekommen|erhalten|finden) sie\b|\b(?:get|leave|ask|find|need) (?:that|one)\b(?! (?:of|which|who|call|form|step|day)\b)|\binstead\W*$|\b(?:kann|können|macht|darf) (?:das|dies)\b/i,
 ];
 const withoutMarks = (text: string) =>
   text
@@ -309,6 +309,22 @@ const upperFirst = (part: string) =>
 // "On costs," is no sentence, "For the flight you need a permit," is one.
 const MAY_BE_WHOLE =
   /^(?:before|after|to|in|on|here|for|at|about|with|without|as (?:his|her|the|a|next)|als|zu[mr]?|bei[m]?|um|ohne|mit|f(?:ü|ue)r)\b.*\b(?:is|are|has|have|can|could|will|would|may|might|must|should|needs?|helps?|ist|sind|hat|kann|k(?:ö|oe)nnen|hilft|brauchen|braucht|ben(?:ö|oe)tigen|muss|m(?:ü|ue)ssen|kostet|dauert|melden|fragen|wenden)\b/i;
+// "As an assistant, I cannot ..., but the embassy can help": only Onesa is an assistant.
+const IS_ABOUT_ONESA =
+  /^(?:as|since|because|for (?:legal|your|this|these|safety)|to (?:protect|be)|in my)\b/i;
+// "Regarding costs, I cannot ..., but the embassy can tell you which papers you need"
+const IS_ABOUT_MONEY =
+  /^(?:regarding|concerning|about|on|for|as for|with regard to|when it comes to)\b/i;
+const belongsToRefusal = (opening: string, after: string) =>
+  /^i\b/i.test(after)
+    ? false
+    : IS_ABOUT_ONESA.test(opening) ||
+      (IS_ABOUT_MONEY.test(opening) && !/^(?:you|we|here)\b/i.test(after));
+// "There is one thing I should tell you: I cannot ..."
+const ANNOUNCES =
+  /\b(?:tell you|say|mention|note|honest(?: with you)?|open with you|clear|know|sagen|wissen|beachten|ehrlich(?: sein)?)$/i;
+const SEVERAL_THINGS =
+  /\b(?:two|three|four|some|several|a few|things|points|zwei|drei|einige|punkte)\b/i;
 const IS_CONDOLENCE =
   /\b(?:sorry|condolences?|loss|beileid|leid|nematambudziko|ngiyadabuka|siyadabuka|duduza\w*)\b/i;
 
@@ -360,8 +376,15 @@ function withoutRefusal(
   // "Bitte haben Sie Verständnis dafür, dass"
   const isStump = /^dass$/i.test(plain(lead));
   if (isStump && breaks.length > 1) return sentence;
+  const isAnnounced =
+    last?.[0] === ":" &&
+    !isLabel &&
+    !IS_CONDOLENCE.test(before) &&
+    ANNOUNCES.test(plain(before));
+  if (isAnnounced && SEVERAL_THINGS.test(before)) return sentence;
   const opening = isHalf ? before : "";
-  const isDropped = isLabel || isHalf || isStump || isOpening(plain(before));
+  const isDropped =
+    isLabel || isAnnounced || isHalf || isStump || isOpening(plain(before));
   // "First, I cannot ...", "A quick note on insurance: I cannot ..."
   if (!isDropped && !IS_CONDOLENCE.test(before) && !isSentence(plain(before)))
     return sentence;
@@ -406,7 +429,11 @@ function withoutRefusal(
     // "If he had no insurance, I cannot ..., but the council can help."
     if (!/^i\b/i.test(refusal[0]) || /^ich\b/i.test(refusal[0]))
       return IS_CONDITION.test(plain(opening)) ? sentence : upperFirst(after);
-    return upperFirst(`${opening}, ${after}`);
+    return upperFirst(
+      belongsToRefusal(plain(opening), plain(after))
+        ? after
+        : `${opening}, ${after}`
+    );
   }
   const end = /[.!?…]*[)"'”*_]*\s*$/.exec(text)![0];
   const parts = [
@@ -427,19 +454,23 @@ const withoutLooseStars = (line: string): string =>
 
 // "**Please register the death within five days.**" is no heading.
 const IS_HEADING = /^\s*(?:#{1,6}\s.*|\*\*[^*]*[^*.!?]\*\*:?\s*)$/;
+// "**A note on money:**" belongs only to what stood directly below it.
+const IS_NOTE = /^\W*(?:an? )?(?:\w+ )?(?:note|notice|disclaimer|hinweis)\b/i;
+const hasText = (line: string) => /[a-z0-9]/i.test(line);
 /** 1 for "# Title", and 7 for a bold line, which stands below all of them */
 const levelOf = (line: string) => /^\s*(#{1,6})\s/.exec(line)?.[1].length ?? 7;
 /** "### Insurance" has lost its only text. "## Next steps" before "### Papers" has not. */
 function dropHeading(lines: string[], next?: string): void {
-  const index = lines.findLastIndex(line => line.trim());
+  const index = lines.findLastIndex(line => IS_HEADING.test(line));
   if (next === undefined || levelOf(next) <= levelOf(lines[index]))
     lines.splice(index);
 }
 
 // "I cannot give advice. However, I can explain the steps."
+// "However you decide to say goodbye, ..." stays.
 const withoutHowever = (text: string) =>
   text.replace(
-    /^(\s*)(?:however|but|that said|having said that),?\s+(\S)/i,
+    /^(\s*)(?:(?:however|that said|having said that),|but,?)\s+(\S)/i,
     (_match, space, first) => space + first.toUpperCase()
   );
 
@@ -464,9 +495,10 @@ export function removeRefusal(reply: string): string {
     const first = position;
     position += sentences.length;
     if (!ANY_REFUSAL.test(line)) {
-      // "### Insurance" has lost its only text.
-      if (line.trim() && isHeadingEmpty) {
-        if (IS_HEADING.test(line)) dropHeading(kept, line);
+      // "### Insurance" has lost its only text. A divider "---" is none.
+      if (/[a-z0-9]/i.test(line) && isHeadingEmpty) {
+        if (IS_HEADING.test(line) || IS_NOTE.test(kept.filter(hasText).at(-1)!))
+          dropHeading(kept, IS_HEADING.test(line) ? line : undefined);
         isHeadingEmpty = false;
       }
       kept.push(isAfterCut ? withoutHowever(line) : line);
@@ -480,6 +512,8 @@ export function removeRefusal(reply: string): string {
           all[first + at - 1],
           all[first + at + 1]
         );
+        // "2. I cannot ..." in the middle of a line would leave the "2."
+        if (!rest && /^\d+[.)]$/.test(sentences[at - 1] ?? "")) return sentence;
         const shown = isAfterCut && rest ? withoutHowever(rest) : rest;
         isAfterCut =
           rest !== sentence &&

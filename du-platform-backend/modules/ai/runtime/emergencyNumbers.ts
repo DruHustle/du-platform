@@ -237,6 +237,15 @@ const callForHelp: Record<ReplyLanguage, string> = {
   nd: "Nxa kulomuntu osengozini, fonela inombolo yezimo eziphuthumayo yendawo yakho kumbe uye esibhedlela esiseduze khathesi.",
 };
 
+/** An answer without the line that `emergencyLine` has put above it */
+export const withoutEmergencyLine = (answer: string): string =>
+  Object.values(callForHelp).reduce((text, line) => {
+    const start = text.indexOf(line);
+    if (start < 0) return text;
+    const end = text.indexOf("\n", start);
+    return text.slice(0, start) + (end < 0 ? "" : text.slice(end));
+  }, answer);
+
 /** Tells people in danger to call for help, with the checked numbers of each country. */
 export function emergencyLine(
   language: ReplyLanguage,

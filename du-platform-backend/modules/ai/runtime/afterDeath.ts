@@ -1,6 +1,6 @@
 import { mayAnswer, mayConcernOthers, type DeadPerson } from "./aroundDeath";
 import { mayBeInDanger } from "./catalogueContext";
-import { countriesIn } from "./emergencyNumbers";
+import { countriesIn, withoutEmergencyLine } from "./emergencyNumbers";
 import { ownWords } from "./replyPhoneNumbers";
 
 type ChatMessage = { role: string; content: string };
@@ -874,6 +874,10 @@ function personIn(patient: Patient): DeadPerson {
 const MAY_ANSWER =
   /\b(?:make it|gone|passed(?! (?:away|on)\b)|geschafft|lost|verloren|\w*tisiya|\w*sishiyile|\w*shaya)\b/;
 
+// "We lost him": perhaps only on the phone, whatever Onesa said before.
+const IS_LOST_ANYWHERE =
+  /\blost (?:him|her)\b(?!.*\b(?:last night|yesterday|this morning|sleep|hospital|clinic|icu)\b)|\blost\b.*\bnear\b|\b(?:ihn|sie)\b(?!.*\b(?:gestern|nacht|krankenhaus)\b).*\bverloren\b/;
+
 // Before the emergency only a greeting or a question about travel, money or the shop is
 // harmless. "We are four in the car", "I can't go on" or "Tell me how to do it" is not.
 const wordSet = (words: string) => new Set(words.split(" "));
@@ -961,13 +965,19 @@ export function isOverAfterDeath(messages: ChatMessage[]): boolean {
     const before = onesa.slice(1, last + told + 2).join("\n");
     const after = onesa.slice(last + told + 2).join("\n");
     const person = personIn(patient);
+    // "Our baby is not breathing" does not tell it, but "He died" does.
+    if (!person.isMan && !person.isWoman) {
+      person.isMan = MALE.test(deaths.join("\n"));
+      person.isWoman = !person.isMan && FEMALE.test(deaths.join("\n"));
+    }
     if (mayConcernOthers(person, before, false)) continue;
     if (mayConcernOthers(person, after, true)) continue;
     const found = meanings.flatMap(meaning => meaning ?? []);
     const isDoubted = deaths.some(
       death =>
         MAY_ANSWER.test(death) &&
-        (mayAnswer(person, before) ||
+        (IS_LOST_ANYWHERE.test(death) ||
+          mayAnswer(person, before) ||
           // "My father didn't make it" does not speak of the doctor.
           (!mentionsIn(death).length &&
             ((patient.hasDoctor && DID_NOT_COME.test(death)) ||
@@ -986,7 +996,8 @@ function answersBefore(messages: ChatMessage[]): string[] {
     if (role === "user") {
       found.push(said);
       said = "";
-    } else said += `\n${simplify(content.slice(0, 4000))}`;
+    } else
+      said += `\n${simplify(withoutEmergencyLine(content.slice(0, 4000)))}`;
   }
   return found;
 }
