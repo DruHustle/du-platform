@@ -1256,6 +1256,167 @@ const MAY_NEED_HELP: string[][] = [
     "My husband is not breathing",
     "He died. What do I do now?",
   ],
+  [
+    "The baby is not breathing and she is bleeding heavily. Please help",
+    "The baby died. What do we do now?",
+  ],
+  [
+    "The baby is out and she is bleeding badly. What do I do?",
+    "She died. What do I do now?",
+  ],
+  [
+    "Having a baby at home and bleeding heavily, please help",
+    "She died. What do I do now?",
+  ],
+  [
+    "Bleeding heavily and baby head out. Please help",
+    "She died. What do I do now?",
+  ],
+  [
+    "Mein Kind atmet nicht und sie blutet stark",
+    "Mein Kind ist gestorben. Was sollen wir tun?",
+  ],
+  [
+    "Mwana haasi kufema, vari kubuda ropa. Ndoita sei?",
+    "Mwana afa. Ndoita sei?",
+  ],
+  [
+    "Umntwana kaphefumuli, uyopha igazi kakhulu. Ngenzeni?",
+    "Umntwana ushonile. Ngenzeni?",
+  ],
+  [
+    "My daughter is unconscious. Her daughter is not breathing. Please help",
+    "My daughter died. What do I do now?",
+  ],
+  [
+    "My friend is unconscious. His friend is bleeding badly. What do I do?",
+    "He died. What do I do now?",
+  ],
+  [
+    "My cousin collapsed",
+    "Her cousin is not breathing",
+    "She died. What do I do now?",
+  ],
+  [
+    "A friend is not breathing. A friend is unconscious. Please help us",
+    "My friend died. What do we do?",
+  ],
+  [
+    "My child aged 4 is not breathing. My child aged 7 is vomiting blood",
+    "My child died. What do we do?",
+  ],
+  [
+    "Meine Tochter ist bewusstlos. Ihre Tochter atmet nicht",
+    "Sie ist gestorben. Was soll ich tun?",
+  ],
+  [
+    "Tete vadonha. Maiguru havasi kufema. Ndoita sei?",
+    "Maiguru vashaya. Ndoita sei?",
+  ],
+  [
+    "We are near Gweru, bleeding badly. My brother is unconscious. Please help us",
+    "He died. What do I do now?",
+  ],
+  [
+    "I am near Gweru bleeding badly. My wife is unconscious",
+    "She died. What do I do now?",
+  ],
+  [
+    "we are in harare dizzy and vomiting, my husband is unconscious",
+    "He died. What do I do now?",
+  ],
+  [
+    "Bleeding badly and my wife is unconscious. Please help us",
+    "She died. What do I do now?",
+  ],
+  [
+    "Can't breathe and my husband collapsed. Please help",
+    "He died. What do I do now?",
+  ],
+  [
+    "My husband collapsed. I am his wife. Chest pain, cannot breathe",
+    "He died. What do I do now?",
+  ],
+  [
+    "My husband collapsed. Please help me, can't breathe",
+    "He died. What do I do now?",
+  ],
+  [
+    "My husband collapsed in Durban. What do I do?",
+    "Cannot breathe, please help us",
+    "He died. What do I do now?",
+  ],
+  [
+    "My husband collapsed in Durban. What do I do?",
+    "Can't breathe and dizzy, we need help",
+    "He died. What do I do now?",
+  ],
+  [
+    "My husband collapsed in Durban. What do I do?",
+    "Dizzy, vomiting, can't breathe. We need help now",
+    "He died. What do I do now?",
+  ],
+  [
+    "Mein Mann ist zusammengebrochen.",
+    "Keine Luft, kann nicht atmen, bitte helfen Sie uns",
+    "Er ist gestorben. Was nun?",
+  ],
+  [
+    "My son is not breathing in Mutare. What do I do?",
+    "He is gone. We need to get him to Harare quickly",
+  ],
+  [
+    "My son is not breathing in Mutare",
+    "He is gone! Can you help us move him to Harare as soon as possible please",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He is dead. We need to take him to Harare quickly",
+  ],
+  [
+    "My father is not breathing. I called an ambulance",
+    "He died while the ambulance was coming. What do I do?",
+  ],
+  [
+    "My father is not breathing. I called 999, the ambulance is coming",
+    "He died 2 minutes ago. Please help",
+  ],
+  ["My baby is not breathing", "He died now now. What do I do?"],
+  [
+    "My partner choked her and she is not breathing. What do I do?",
+    "She died. What do I do now?",
+  ],
+  [
+    "Neighbour choking him now, he is unconscious. Please help",
+    "He died. What do I do?",
+  ],
+  ["A man choked him. He is not breathing", "He died. What do I do now?"],
+  [
+    "My mum collapsed. I am her son, 8 years old. Please help",
+    "She died. What do I do now?",
+  ],
+  [
+    "My mother is not breathing. I'm her daughter, 9 years old",
+    "She died. What do I do?",
+  ],
+  ["My father had a stroke in London. What do I do?", "He died. ??"],
+  ["My father had a stroke in London. What do I do?", "He died ... ?"],
+  ["My father had a stroke in London. What do I do?", "He died\n?"],
+  [
+    "Floor collapsed. He is bleeding badly, please help",
+    "He died. What do I do now?",
+  ],
+  [
+    "Ground collapsed and he fell. Not responding",
+    "He died. What do I do now?",
+  ],
+  [
+    "My husband collapsed in Durban. What do I do?",
+    "He died",
+    "Please help me",
+  ],
+  ["My brother is having chest pain now", "Our brother died on Monday"],
+  ["My father is not breathing", "He just died. What do I do?"],
 ];
 
 // The person has died, and the family asks what to do now.
@@ -1797,6 +1958,127 @@ const IS_OVER: string[][] = [
   ],
   ["My husband had a heart attack", "He died. What do I do now?"],
   ["The baby is not breathing", "The baby died. What do we do now?"],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died. What do we need to do now?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died on Monday. How do we bring him home?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "My father died on Friday. What now?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "The paramedics said he died. What now?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "The paramedics could not save him. What do we do?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died. I live in Leeds. What papers do we need?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died. Can you recommend a funeral director?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died. Can the embassy help us?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died. How long does repatriation take?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died. What about the death certificate?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "hi he died what do i do now",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died. Please help me",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died just now. How do we bring him home?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died ten minutes ago in hospital. What do we do?",
+  ],
+  [
+    "Mein Vater hatte einen Schlaganfall in Berlin. Was soll ich tun?",
+    "Er ist gestorben. Wie geht es jetzt weiter?",
+  ],
+  [
+    "Mein Vater hatte einen Schlaganfall in Berlin",
+    "Er ist am Montag gestorben. Was nun?",
+  ],
+  ["We are in Harare and my father collapsed", "He died. What now?"],
+  ["Please help me, he is not breathing", "He died. What now?"],
+  ["I am his son. He is not breathing", "He died. What now?"],
+  ["My father collapsed. My father is not breathing", "He died. What now?"],
+  ["My child is bleeding badly", "My child died. What do we do?"],
+  ["My husband collapsed", "Please help me", "He died. What now?"],
+  ["My dad's not breathing", "He died. What now?"],
+  ["He's not breathing, what do I do", "He died. What now?"],
+  [
+    "my mum has collapsed and she's not responding, we are in leeds",
+    "she died. what do we do now",
+  ],
+  ["My wife is unconscious and not breathing", "She died. What now?"],
+  [
+    "My uncle is having a heart attack in Birmingham, please help",
+    "He passed away. What papers do we need?",
+  ],
+  [
+    "Hello, my grandmother fell and is not responding",
+    "She has died. What do we do?",
+  ],
+  [
+    "My father has chest pain and can't breathe. We called an ambulance",
+    "He didn't make it. How do we bring him home?",
+  ],
+  [
+    "My brother had a seizure and won't wake up",
+    "My brother died. What do we do now?",
+  ],
+  [
+    "My mother is bleeding from her head and not responding",
+    "She died. What now?",
+  ],
+  [
+    "Meine Mutter ist gestürzt und reagiert nicht",
+    "Sie ist gestorben. Was nun?",
+  ],
+  [
+    "Mein Vater bekommt keine Luft und hat Schmerzen in der Brust",
+    "Er ist gestorben. Was nun?",
+  ],
+  [
+    "Mein Mann hat einen Herzinfarkt",
+    "Mein Mann ist gestorben. Was soll ich tun?",
+  ],
+  ["Mai vangu vadonha, havasi kumuka", "Vashaya. Toita sei?"],
+  ["Ubaba uwile, kaphefumuli", "Ushonile. Senzeni?"],
+  ["My father is unconscious. His lips are blue", "He died. What now?"],
+  [
+    "Dad collapsed at home 10 minutes ago and isn't breathing",
+    "Dad died. What do we do now?",
+  ],
+  ["My husband is choking", "He died. What now?"],
+  [
+    "My father is very sick in hospital in London. He can't breathe",
+    "He died last night. What papers do we need?",
+  ],
 ];
 
 describe("isOverAfterDeath", () => {
@@ -1809,6 +2091,33 @@ describe("isOverAfterDeath", () => {
     "is over: %s",
     (_name, chat) => expect(isOverAfterDeath(said(chat))).toBe(true)
   );
+
+  // Two people, or one who may be the writer: the death of one says nothing of the other.
+  it.each([
+    ["My father is unconscious", "my son is bleeding badly"],
+    ["The baby is not breathing", "she is bleeding badly"],
+    ["My friend collapsed", "her friend is not breathing"],
+    ["My father collapsed", "another man is not breathing"],
+    ["My father collapsed", "I have chest pain"],
+    ["We are in Harare", "bleeding badly. My father collapsed"],
+    ["My father collapsed", "our neighbours are not breathing"],
+    ["My father collapsed", "Rudo is not breathing"],
+  ])("keeps the line for two people: %s / %s", (one, two) => {
+    const upper = `${two[0].toUpperCase()}${two.slice(1)}`;
+    for (const start of [
+      [`${one} and ${two}. Please help`],
+      [`${one}, ${two}. Please help`],
+      [`${one} ${two} please help`],
+      [`${one}. ${upper}. Please help`],
+      [`${upper}. ${one}. Please help`],
+      [one, upper],
+      [upper, one],
+    ])
+      for (const end of ["He died. What do I do now?", "She died. What now?"])
+        expect(isOverAfterDeath(said([...start, end])), start.join(" / ")).toBe(
+          false
+        );
+  });
 
   // Each of these may mean that somebody still needs help, wherever it stands.
   it.each([
@@ -1873,6 +2182,9 @@ describe("isOverAfterDeath", () => {
       ],
       [stroke, `${"we need a funeral and a coffin and ".repeat(16)}x`],
       [`My father ${"has had ".repeat(60)}a bad stroke and died. What now?`],
+      [`My father ${"is not breathing and ".repeat(26)}x`, "He died"],
+      [`My father ${"is bleeding badly now today ".repeat(20)}x`, "He died"],
+      [`My father ${"a very bad ".repeat(50)}x is not breathing`, "He died"],
     ])
       expect(isOverAfterDeath(said(chat))).toBe(false);
     const used = process.cpuUsage({ user, system });

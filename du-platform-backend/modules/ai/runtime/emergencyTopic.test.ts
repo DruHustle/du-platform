@@ -320,6 +320,8 @@ describe("a reply to someone who has lost a person", () => {
       "but ",
       "please note that ",
       "ich kein finanz berat ",
+      "note that ",
+      "an ai so ",
     ])
       removeRefusal(`${part.repeat(400)}${no}${part.repeat(400)}`);
     expect(workTime() - start).toBeLessThan(500);

@@ -207,6 +207,8 @@ const IS_OPENING = new RegExp(
     "|leider|allerdings|jedoch|aber|dass|bitte (?:beachten|bedenken) sie(?: dass)?|als ki\\S*(?: [\\w-]+)?|zvisinei|ndine urombo|ndapota|asi|kodwa|ngiyaxolisa)[\\s,:]*)*$",
   "i"
 );
+// A longer text is no opening, and a repeated one would take the pattern very long.
+const isOpening = (text: string) => text.length <= 120 && IS_OPENING.test(text);
 const IS_HALF_SENTENCE =
   /^(?:in terms of|with regards? to|on the|as|while|although|though|if|when|for|at|about|regarding|because|since|als|wenn|auch wenn|obwohl|da|weil|zu|bei|was)\b/i;
 
@@ -222,7 +224,7 @@ function withoutRefusal(sentence: string): string | null {
   const last = breaks.at(-1);
   const lead = last ? beforeIt.slice(last.index! + last[0].length) : beforeIt;
   const plain = (part: string) => part.replace(/[*_]/g, "").trim();
-  if (!IS_OPENING.test(plain(lead))) return sentence;
+  if (!isOpening(plain(lead))) return sentence;
   let before = (last ? beforeIt.slice(0, last.index) : "").replace(
     JOINS_AT_END,
     ""
@@ -236,8 +238,7 @@ function withoutRefusal(sentence: string): string | null {
   // "Bitte haben Sie Verständnis dafür, dass"
   const isStump = /^dass$/i.test(plain(lead));
   if (isStump && breaks.length > 1) return sentence;
-  if (isLabel || isHalf || isStump || IS_OPENING.test(plain(before)))
-    before = "";
+  if (isLabel || isHalf || isStump || isOpening(plain(before))) before = "";
   const afterIt = text.slice(refusal.index + refusal[0].length);
   const rest = afterIt.slice(REST_OF_REFUSAL.exec(afterIt)![0].length);
   if (NO_SENTENCE.test(rest)) return sentence;
