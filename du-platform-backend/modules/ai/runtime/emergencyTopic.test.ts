@@ -253,6 +253,31 @@ describe("a reply to someone who has lost a person", () => {
     ],
     [`Mein Beileid. Bitte beachten Sie, dass ${nein}.`, "Mein Beileid."],
     [
+      `${no}, but to take him home you usually need these papers:\n- Passport`,
+      "To take him home you usually need these papers:\n- Passport",
+    ],
+    [
+      `${no}, but many families start with the embassy.`,
+      "Many families start with the embassy.",
+    ],
+    [
+      `${no.replace("personal financial or insurance advice", "**personal financial or insurance advice**")}, but our page can help.`,
+      "Our page can help.",
+    ],
+    [
+      "I am so sorry. I can't help with personal financial advice.",
+      "I am so sorry.",
+    ],
+    [`On costs, ${no}, but our page can help.`, "Our page can help."],
+    [
+      "Ich kann Ihnen zwar keine persönliche Finanz- oder Versicherungsberatung geben, aber unsere Seite hilft Ihnen.",
+      "Unsere Seite hilft Ihnen.",
+    ],
+    [
+      "Mein Beileid. Ich kann als KI keine persönliche Finanz- oder Versicherungsberatung erteilen.",
+      "Mein Beileid.",
+    ],
+    [
       `Mein Beileid. Falls er versichert war, ${nein.replace(/^ich (.*) kann$/, "kann ich $1")}, aber der Anbieter erklärt Ihnen, welche Unterlagen nötig sind.`,
       "Mein Beileid. Der Anbieter erklärt Ihnen, welche Unterlagen nötig sind.",
     ],
@@ -313,6 +338,11 @@ describe("a reply to someone who has lost a person", () => {
     `${no}, e.g. on which cover to choose.`,
     `When it comes to funeral cover, repatriation and costs, ${no}, but our [Care page](/care) can help.`,
     `If he had travel insurance, call the insurer first, ${no}.`,
+    `Before the flight you need a coffin permit, please note that ${no}.`,
+    `For the flight you need a permit, please note that ${no}.`,
+    `${no}, but a licensed adviser can.`,
+    `${no}, if that is what you need.`,
+    `${no} about his policy, the funeral costs or the repatriation.`,
     `Auch wenn ${nein}, hilft Ihnen unsere Seite.`,
     `Da ${nein}, sollten Sie den Anbieter fragen.`,
     "Handikwanisi kupa mazano emari uye einishuwarenzi, asi [Care page](/care) inogona kubatsira.",

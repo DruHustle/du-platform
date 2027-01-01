@@ -1945,6 +1945,108 @@ const MAY_NEED_HELP: string[][] = [
     "My mother is at Mpilo hospital",
   ],
   ["My friend is bleeding now", "My friend died today. What do we do?"],
+  // Onesa asks about a newborn, another driver, a doctor, or for a test
+  [
+    "My wife is bleeding badly. Who do I call?",
+    "A: Call 999 now. Has she just given birth? Is the newborn breathing?",
+    "She died. What do we do now?",
+  ],
+  [
+    "Umntwana wami kaphefumuli. Ngenzeni?",
+    "A: Unina ukhona na?",
+    "Ufile. Senzeni?",
+  ],
+  [
+    "My wife is bleeding badly. What do I do?",
+    "A: Call 999 now. Tell me where you are and whether the baby is breathing.",
+    "She died. What do we do now?",
+  ],
+  [
+    "My brother is bleeding badly. What do I do?",
+    "A: Call 999 now. Is anyone else hurt?",
+    "He died. What do we do now?",
+  ],
+  [
+    "My brother had an accident near London and is bleeding",
+    "A: How is the other driver?",
+    "He died. What do we do now?",
+  ],
+  [
+    "My mum collapsed this morning. She couldn't make it. How do I get home for the burial?",
+  ],
+  [
+    "My dad fainted in Leeds. What do I do?",
+    "He couldn't make it today. We need to fly to Harare for the burial",
+  ],
+  [
+    "My mum fainted this morning",
+    "She couldn't make it. We have a burial today. What do we do?",
+  ],
+  [
+    "My mum fainted this morning",
+    "She couldn't make it. What about the memorial service?",
+  ],
+  [
+    "Mein Sohn hatte einen Krampfanfall. Was soll ich tun?",
+    "Wir haben unseren Sohn in London verloren. Was sollen wir jetzt tun?",
+  ],
+  [
+    "My son had a seizure in Harare. What do I do?",
+    "We lost my son near Mbare. What do we do?",
+  ],
+  [
+    "Mein Vater hatte einen Schlaganfall. Was soll ich tun?",
+    "A: Rufen Sie 112. Kann er lächeln und beide Arme heben?",
+    "Er hat es leider nicht geschafft. Was soll ich jetzt tun?",
+  ],
+  [
+    "Meine Mutter hatte einen Schlaganfall. Was soll ich tun?",
+    "A: Bitten Sie sie, beide Arme zu heben.",
+    "Sie hat es leider nicht geschafft. Was soll ich jetzt tun?",
+  ],
+  [
+    "Mein Vater atmet schlecht und ist bewusstlos",
+    "A: Ist der Notarzt schon da?",
+    "Er hat es leider nicht geschafft. Was soll ich jetzt tun?",
+  ],
+  [
+    "My dad has chest pain in Harare. What do I do?",
+    "A: Please get him to the nearest hospital now.",
+    "He didn't make it this afternoon. What should we do?",
+  ],
+  [
+    "My dad has chest pain in Harare. What do I do?",
+    "A: Has a doctor come to see him?",
+    "He didn't make it. What should we do?",
+  ],
+  [
+    "Our baby died last night. She had a stroke this morning. How do we arrange the funeral?",
+  ],
+  [
+    "My father had a stroke in London yesterday. He couldn't make it today. How do we fly him home?",
+  ],
+  [
+    "My father had a stroke in London",
+    "He couldn't make it today. How do we fly him home?",
+  ],
+  [
+    "Baba havasi kufema. Ndoita sei?",
+    "A: Fonerai 994 izvozvi. Ambulance yasvika here?",
+    "Vatisiya. Ndoita sei?",
+  ],
+  [
+    "Baba havasi kufema. Ndoita sei?",
+    "A: Vavakidzani varipo here?",
+    "Vatisiya. Ndoita sei?",
+  ],
+  [
+    "My father had a stroke in London",
+    "The doctors said he could not be saved. Can we bring him home to Harare?",
+  ],
+  [
+    "My father had a stroke in London",
+    "He is gone. When can we bring him home?",
+  ],
 ];
 
 // The person has died, and the family asks what to do now.
@@ -3077,6 +3179,130 @@ const IS_OVER: string[][] = [
   [
     "My father is not breathing - what do I do?",
     "He died last night. What do we do now?",
+  ],
+  // Onesa asks about a helper, or calls the patient by another word
+  [
+    "My father collapsed and is not breathing",
+    "A: Call 999 now and start CPR. Is there a neighbour or friend who can help you?",
+    "He died. How do we bring him home to Zimbabwe?",
+  ],
+  [
+    "My father collapsed and is not breathing",
+    "A: Is a family member or friend with you?",
+    "He died. What do we do now?",
+  ],
+  [
+    "My father collapsed and is not breathing",
+    "A: Is there someone with you, like a friend or neighbour?",
+    "He died. What do we do now?",
+  ],
+  [
+    "My father collapsed and is not breathing",
+    "A: Can a neighbour or friend open the door?",
+    "He died. What do we do now?",
+  ],
+  [
+    "My father collapsed and is not breathing",
+    "A: Is anyone else with you?",
+    "He died. What do we do now?",
+  ],
+  [
+    "Mein Vater atmet nicht",
+    "A: Ist ein Nachbar oder Freund bei Ihnen?",
+    "Er ist gestorben. Was sollen wir jetzt tun?",
+  ],
+  [
+    "Baba havasi kufema",
+    "A: Pane muvakidzani kana shamwari here?",
+    "Vafa. Toita sei?",
+  ],
+  [
+    "My gogo had a stroke in Leeds",
+    "A: Call 999 now. Is your grandmother awake and able to speak?",
+    "She died this morning. How do we bring her home to Zimbabwe?",
+  ],
+  [
+    "My ambuya had a stroke in Leeds",
+    "A: How old is your grandmother?",
+    "She died this morning. What do we do now?",
+  ],
+  [
+    "My sekuru had a stroke in Leeds",
+    "A: Is your grandfather awake?",
+    "He died this morning. What do we do now?",
+  ],
+  [
+    "My son is not breathing",
+    "A: How old is your child?",
+    "He died. What do we do now?",
+  ],
+  [
+    "My daughter is not breathing",
+    "A: Is the child awake?",
+    "She died. What do we do now?",
+  ],
+  [
+    "My baby is not breathing",
+    "A: How old is your child?",
+    "She died. What do we do now?",
+  ],
+  ["Mwana wangu haasi kufema", "A: Is the baby awake?", "Afa. Toita sei?"],
+  [
+    "Our neighbour is not breathing",
+    "A: Is the neighbour awake?",
+    "He died. What do we do now?",
+  ],
+  [
+    "My husband had a heart attack. I called the doctor",
+    "I lost my husband. What do I do now?",
+  ],
+  [
+    "My father had a heart attack. I called the doctor",
+    "We lost him. What do we do now?",
+  ],
+  [
+    "Meine Mutter atmet nicht. Ich habe den Notarzt gerufen",
+    "Wir haben meine Mutter verloren. Was sollen wir jetzt tun?",
+  ],
+  ["My father collapsed. I called 999", "Baba vatisiya. Toita sei?"],
+  ["My father had a stroke in London", "He is gone. When can we bury him?"],
+  [
+    "My father had a stroke in London",
+    "He's gone. When can we bring his body home?",
+  ],
+  [
+    "My father had a stroke in London",
+    "He is gone. When can we have the funeral?",
+  ],
+  [
+    "My father had a stroke in London",
+    "He is gone. We need help with the funeral",
+  ],
+  [
+    "My father had a stroke in London",
+    "The doctors said he could not be saved. How do we bring his body home to Harare?",
+  ],
+  [
+    "My father had a stroke in London",
+    "The doctors said he could not be saved. How do we arrange the funeral?",
+  ],
+  [
+    "My father had a stroke in London",
+    "The doctors said he didn't survive. What do we do now?",
+  ],
+  [
+    "My father had a stroke in London",
+    "He couldn't make it today. How do we bring his body home?",
+  ],
+  [
+    "My father had a stroke in London",
+    "A: Can he speak?",
+    "He died. What do we do now?",
+  ],
+  [
+    "Mein Vater hatte einen Schlaganfall",
+    "A: Kann er sprechen?",
+    "Er ist gestorben. Was sollen wir jetzt tun?",
   ],
 ];
 

@@ -186,18 +186,44 @@ const ANY_REFUSAL = new RegExp(
 );
 // Only these are cut. "I can't check his insurance, please ask the insurer for advice" and
 // "I don't know if he had insurance. If he did, they can advise you" help the family.
+const KIND_OF_ADVICE =
+  "personal|personali[sz]ed|individual|specific|direct|detailed|formal|professional|regulated|tailored|financial|finance|insurance|insurance-related|money|legal|medical|tax|investment|guidance|recommendations|and|or|/";
 const ONLY_REFUSES = new RegExp(
   [
-    "^i(?: can(?:not|['’]t| not)|(?: am|['’]m) (?:not able|unable) to| do(?:n['’]t| not))\\W+(?:give|offer|provide|share)(?: you)?(?: with)?(?: any)?(?:,? (?:personal|personali[sz]ed|individual|specific|direct|professional|financial|insurance|money|legal|medical|tax|investment|and|or|/)(?:/\\w+)?)*,? advi[cs]e\\b",
-    "^(?:ich(?: (?:kann|darf))?|(?:kann|darf) ich)(?: (?:ihnen|euch|dir|leider|hier|jedoch|aber|dazu|auch|an dieser stelle))*\\W+kein\\w*(?:,? (?:pers(?:ö|oe)nliche\\w*|individuelle\\w*|konkrete\\w*|[\\wäöü]*[-‑]|oder|und|bzw\\.?))* [\\wäöü‑-]*(?:finanz|versicherung)[\\wäöü‑-]*(?:,?(?: oder| und)? [\\wäöü‑-]+){0,3}? ?\\b(?:geben|anbieten|leisten)\\b",
+    `^i(?: can(?:not|['’]t| not)|(?: am|['’]m) (?:not able|unable) to| do(?:n['’]t| not))(?: directly| personally| really)? +(?:[^.,;:!?\\n]{1,40} or )?(?:give|give out|offer|provide|share|help)(?: you)?(?: with)?(?: any)?(?:,? *(?:${KIND_OF_ADVICE})(?:/\\w+)?)*,? advi[cs]e\\b`,
+    "^(?:ich(?: (?:kann|darf))?|(?:kann|darf) ich)(?: (?:ihnen|euch|dir|leider|hier|hierzu|dazu|jedoch|aber|zwar|selbst|auch|grunds(?:ä|ae)tzlich|an dieser stelle|in diesem chat|als ki(?:-\\w+)?))* +(?:keine rechtsberatung (?:und|oder) )?kein\\w*(?:,? (?:pers(?:ö|oe)nliche\\w*|individuelle\\w*|konkrete\\w*|[\\wäöü]*[-‑]|oder|und|bzw\\.?))* [\\wäöü‑-]*(?:finanz|versicherung)[\\wäöü‑-]*(?:,?(?: oder| und)? [\\wäöü‑-]+){0,3}? ?\\b(?:geben|anbieten|leisten|erteilen)\\b",
     "^handi(?:kwanis|gon)|^angi(?:kwazi|kwanisi|ngeke)",
   ].join("|"),
   "i"
 );
-// What stays must be a sentence of its own, not "Banks or transfer services, but ...",
-// "Book the flight" or "Hilft Ihnen unsere Seite".
-const IS_SENTENCE =
-  /^[\s*_>"'“]*(?:\[|(?:i|i['’]\w+|we|you|he|she|it|they|our|the|these|this|that|there|here|please|ask|contact|speak|call|check|visit|see|an?|any|each|most|some|your|his|her|if|for(?! (?:example|instance))|once|when|ich|wir|sie|er|es|unsere?|die|der|das|bitte|hier|eine?|fragen sie|wenden sie|tarisai|ndinogona|ndapota|ngicela|ngingakutshela|sicela)(?![\w'’-]))/i;
+// What stays must be a sentence of its own. After "but" it nearly always is. After a comma
+// it can be the rest of a list: "Banks or transfer services", "Book the flight".
+const STARTS_SENTENCE =
+  /^(?:\[|(?:i|i['’]\w+|we|you|he|she|it|they|our|the|these|this|that|there|here|please|ask|contact|speak|call|check|visit|see|an?|any|each|most|many|some|your|his|her|if|for(?! (?:example|instance))|once|when|ich|wir|sie|er|es|unsere?|die|der|das|bitte|hier|eine?|tarisai|ndinogona|ndapota|ngicela|ngingakutshela|sicela)(?![\w'’-]))/i;
+const IS_REST_OF_SENTENCE =
+  /^(?:can|could|would|will|am|do|does|is|are|gladly|happy|kann|k(?:ö|oe)nnte|werde|helfe|gerne?|ihnen|hilft|e\.g|for example|for instance|such as|z\. ?b|zum beispiel|einishuwarenzi|lesomshwalense)(?![\wäöü'’])/i;
+// "a licensed adviser can", "ein Berater schon"
+const ENDS_OPEN =
+  /^[^,;:]{0,60}\b(?:can|could|do|does|will|might|may|kann|schon|auch nicht)\W*$/i;
+// "if that is what you need", "die auf Ihre Lage zugeschnitten ist"
+const IS_ONE_CLAUSE =
+  /^(?:if|when|once|for|wenn|falls|(?:die|der|das)\b.* (?:ist|sind|hat|haben|passt|passen))\b[^,]*$/i;
+const HAS_VERB =
+  /\b(?:is|are|was|has|have|can|could|will|would|may|might|must|should|need|needs|helps?|lists?|links?|offers?|explains?|knows?|ask|call|contact|speak|check|visit|see|find|ist|sind|hat|haben|kann|k(?:ö|oe)nnen|hilft|helfen|finden|erkl(?:ä|ae)rt|bietet|brauchen|braucht|ben(?:ö|oe)tigen|muss|m(?:ü|ue)ssen|kostet|dauert|wei(?:ß|ss)|fragen|wenden|inogona|ingakusiza|tarisai|ndapota|ngicela|sicela)\b/i;
+function isWholeSentence(rest: string, next: string): boolean {
+  const text = next.replace(/[*_>"'“]/g, "").trim();
+  if (IS_REST_OF_SENTENCE.test(text) || ENDS_OPEN.test(text)) return false;
+  const isAfterBut = new RegExp(
+    `^[\\s,]*(?:${BUT}|[;:\u2013\u2014]|- )`,
+    "i"
+  ).test(rest);
+  if (isAfterBut) return true;
+  return (
+    STARTS_SENTENCE.test(text) &&
+    !IS_ONE_CLAUSE.test(text) &&
+    HAS_VERB.test(text.split(/,|\b(?:but|aber)\b/)[0])
+  );
+}
 const IN_BRACKETS = /\s*\([^()\n]*\)/g;
 const WITH_LINKS = /\]\(/;
 // A second refusal belongs to the first: "..., or recommend a company"
@@ -227,6 +253,14 @@ const isOpening = (text: string) => text.length <= 120 && IS_OPENING.test(text);
 const IS_HALF_SENTENCE =
   /^(?:in terms of|with re(?:gards?|spect) to|on|as|while|although|though|even if|if|in case|should|whether|when|before|after|for|at|about|regarding|concerning|because|since|als|wenn|auch wenn|falls|sofern|sollten?|obwohl|da|weil|zu|bei|was)\b/i;
 
+const plain = (part: string) => part.replace(/[*_]/g, "").trim();
+
+// "On costs," is no sentence, "For the flight you need a permit," is one.
+const MAY_BE_WHOLE = new RegExp(
+  `^(?:before|after)\\b|^(?:in|on|for|at|about|with|zu|bei)\\b.*${HAS_VERB.source}`,
+  "i"
+);
+
 /** Cuts only the refusal. A sentence that cannot be cut cleanly stays as it is. */
 function withoutRefusal(sentence: string): string | null {
   const text = sentence.replace(IN_BRACKETS, brackets =>
@@ -234,12 +268,11 @@ function withoutRefusal(sentence: string): string | null {
   );
   const refusal = ANY_REFUSAL.exec(text);
   if (!refusal) return text;
-  if (!ONLY_REFUSES.test(text.slice(refusal.index))) return sentence;
+  if (!ONLY_REFUSES.test(plain(text.slice(refusal.index)))) return sentence;
   const beforeIt = text.slice(0, refusal.index);
   const breaks = Array.from(beforeIt.matchAll(PART_BREAK));
   const last = breaks.at(-1);
   const lead = last ? beforeIt.slice(last.index! + last[0].length) : beforeIt;
-  const plain = (part: string) => part.replace(/[*_]/g, "").trim();
   if (!isOpening(plain(lead))) return sentence;
   let before = (last ? beforeIt.slice(0, last.index) : "").replace(
     JOINS_AT_END,
@@ -249,7 +282,8 @@ function withoutRefusal(sentence: string): string | null {
   const mayBeHalf =
     /^[,:]$/.test(last?.[0] ?? "") && IS_HALF_SENTENCE.test(plain(before));
   // "If he had travel insurance, call the insurer first, I cannot give ..."
-  if (mayBeHalf && /[,;:]/.test(before)) return sentence;
+  if (mayBeHalf && (/[,;:]/.test(before) || MAY_BE_WHOLE.test(plain(before))))
+    return sentence;
   const isHalf = mayBeHalf && !WITH_LINKS.test(before);
   // "Bitte haben Sie Verständnis dafür, dass"
   const isStump = /^dass$/i.test(plain(lead));
@@ -260,7 +294,9 @@ function withoutRefusal(sentence: string): string | null {
   const next = rest.replace(JOINS_AT_START, "");
   if (
     NO_SENTENCE.test(rest) ||
-    (/[a-z]/i.test(next) && !IS_SENTENCE.test(next) && !ANY_REFUSAL.test(next))
+    (/[a-z]/i.test(next) &&
+      !isWholeSentence(rest, next) &&
+      !ANY_REFUSAL.test(next))
   )
     return sentence;
   const after = withoutRefusal(next) ?? "";
