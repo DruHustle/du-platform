@@ -180,6 +180,31 @@ describe("Onesa public chat route", () => {
     }
   );
 
+  it.each([
+    ["1", "in about 1 second", 1000],
+    ["12", "in about 12 seconds", 12_000],
+    ["90", "in about 90 seconds", 90_000],
+    ["91", "in about 2 minutes", 91_000],
+    ["1800", "in about 30 minutes", 1_800_000],
+    ["0", "shortly", undefined],
+  ])(
+    "tells visitors when to try again after a limit of %s seconds",
+    async (retryAfter, wait, retryAfterMs) => {
+      generateOnesaReply.mockRejectedValue({
+        response: { status: 429, headers: { "retry-after": retryAfter } },
+      });
+      const res = await chat({
+        messages: [{ role: "user", content: "Hello" }],
+      });
+      expect(res.status).toHaveBeenCalledWith(429);
+      expect(res.json).toHaveBeenCalledWith({
+        message: `Onesa is receiving too many requests right now. Please try again ${wait}.`,
+        retryAfterMs,
+      });
+      expect(onChatSuccess).not.toHaveBeenCalled();
+    }
+  );
+
   it("blocks a truncated runtime reply at the public API boundary", async () => {
     generateOnesaReply.mockResolvedValue({
       reply: "An incomplete answer",
