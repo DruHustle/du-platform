@@ -531,7 +531,7 @@ const ABOUT_COVER = [
   harmless(
     "who whom what which how long quickly soon when is are was were can could will would may might does do did he she i you we it they there be not also the a an any his her your my our their this that these in from abroad @place for by under to of on with through if and or much many old older elderly maximum minimum usually exactly still already " +
       "covered insured included excluded eligible added join joined qualify qualifies add cover covers insurance insurer insurers policy policies plan plans scheme provider providers company companies family member members relatives parents children grandparents spouse siblings people age limit limits waiting wait period periods exclusion exclusions apply applies claim claims made make file submit submitted paid out at countries get gets receive receives one each isn't go up before stop paying happens miss currency licensed regulated regulates transport body flights time exactly pay pays payout pay-out payouts payment payments processed handled settled money premium premiums cost costs price monthly month year years start starts begin cancel cancelled missed documents papers needed need required health life travel medical aid funeral burial society pension savings will debts bank account leave left have had has ask asking know",
-    /\b(?:covered|insured|included|excluded|eligible|added?|join|qualif\w+|covers?|insur\w+|polic(?:y|ies)|plans?|scheme|costs?|age limit|waiting period\w*|exclusions?|claims?|pay-?outs?|premiums?|pension|savings|debts|burial society|(?:leave|left|have) a will|(?:do|does|did) (?:he|she|thedead) have (?:a |any )?medical aid|(?:on|by) medical aid|medical aid (?:scheme|cover|plan)|paid|pays?|paying|payments?|money|cancel|currency|licensed|regulate[sd])\b/
+    /\b(?:covered|insured|included|excluded|eligible|added?|join|qualif\w+|covers?|insur\w+|polic(?:y|ies)|(?:the|this|a|funeral) plans?|scheme|costs?|age limit|waiting period\w*|exclusions?|claims?|pay-?outs?|premiums?|pension|savings|debts|burial society|(?:leave|left|have) a will|(?:do|does|did) (?:he|she|thedead) have (?:a |any )?medical aid|(?:on|by) medical aid|medical aid (?:scheme|cover|plan)|paid|pays?|paying|payments?|money|cancel|currency|licensed|regulate[sd])\b/
   ),
   harmless(
     "how long quickly soon much many does do will a the claim claims payout it this that they usually normally take cost be paid to whom by when is are made and get",
@@ -598,6 +598,7 @@ const isUsualAnswer = (person: DeadPerson, parts: Part[]) =>
         true
       ) ||
       (!isOtherPerson(person, text) &&
+        !STILL_MEANS_DANGER.test(withoutName(person, text)) &&
         isUsualStatement(withoutName(person, text)))
   );
 

@@ -56,7 +56,7 @@ const ENGLISH = words(
     "i i'm i've we you you'd your yours my our he him his she her it its they their thedead am is are was were be been being has have had do does did can could may might will would shall should must need needs needed want wanted wish wishes like would " +
     "sorry so very deeply truly terribly incredibly loss losing hard painful difficult sad heartfelt deepest sincere condolences accept family families entire whole time times moment take taking peace soul rest may grieve grieving strength thinking " +
     "help helps helping support guide explain explains tell share show list lists find finding prepare plan planning arrange arranges arranging arranged arrangements organise organize choose choosing decide decides depend depends depending ask asking ask provide provides offer offers give gives given get getting receive receives collect collects collected bring bringing brought send sent transport transported transfer issue issues issued register registers registered registering registration report confirm confirms confirmed sign signs signed release releases released complete write written draft request apply applies claim claims contact contacts contacting inform informs informed informing notify visit include includes including included cover covers covered compare book booking pay pays paid paying cost costs " +
-    "death dead body funeral funerals burial burials buried bury cremation cremated ashes coffin mortuary home homes director directors parlour undertaker service church pastor priest memorial obituary eulogy repatriation repatriate fly flown flight flights airline airlines airport journey travel travelling cargo " +
+    "death body funeral funerals burial burials buried bury cremation cremated ashes coffin mortuary home homes director directors parlour undertaker service church pastor priest memorial obituary eulogy repatriation repatriate fly flown flight flights airline airlines airport journey travel travelling cargo " +
     "paper papers paperwork document documents form forms certificate certificates permit permits permission order notice letter letters copy copies original passport id identity national birth marriage number numbers details proof name names date reference translation certified cause post-mortem embalming coroner police registrar registrar's general general's registry office offices authority authorities government council embassy consulate hospital hospital's bereavement " +
     "insurance insurer insurers policy policies plan provider providers providers' provider's company companies society societies bank employer employers pension benefits benefit will employer's nssa scheme medical-aid period periods exclusion exclusions price prices fee fees quote quotes money amount expenses rules requirements current official source sources relevant local nearest own specialist website websites link links page information questions question following consider speaking talking go goes everything staff card me change changes happens worth here's signature part fare fares exact processing civil message expensive cheaper flying premises sealed language translate statements payment payments monthly sudden morning handle handles records make makes identity much long useful helpful general key some good things thing step steps process checklist options overview different several many more most other another both each every any all few two three five days weeks hours working " +
     "country countries city town village area abroad place @place zimbabwean british german citizen nationality resident lived based member members belonged left hospital address phone email online person's kin belongings clothes wishes specific personal practical particular further available possible important necessary required valid ready able just because while once wherever whenever open own full simple best right"
@@ -80,12 +80,21 @@ const NDEBELE = words(
   "ngiyadabuka ngiyaxolisa kakhulu ngokulahlekelwa kwenu kwakho ngokufelwa unkulunkulu alinike amandla uphumule ngokuthula isitifiketi sokufa amaphepha ngamaphepha umngcwabo ngomngcwabo womngcwabo yomngcwabo inkampani isidumbu ekhaya i-embassy umshwalense ngingalisiza ngingakusiza ngikuchazele ngikuchasisele okulandelayo"
 );
 
+const NAMES_CARE =
+  /\b(?:hospitals?|doctors?|clinic|krankenhaus|klinik|arzt|hausarzt)\b/;
+const NAMES_PAPERS =
+  /\b(?:papers?|paperwork|documents?|certificates?|notice|records?|order|letter|note|signature|body|mortuary|belongings|clothes|papieren?|unterlagen|dokumente|totenschein|sterbeurkunde|bescheinigung|leichnam|leichenhalle)\b/;
+
 /** Every word is known from comfort, papers, the funeral or the insurance. */
 export const isUsualStatement = (text: string): boolean => {
+  // "Please visit a hospital", but not "the hospital will give you the papers"
+  if (NAMES_CARE.test(text) && !NAMES_PAPERS.test(text)) return false;
+  // A phone number may be a helpline.
+  if (/\d[\d ()-]{4,}/.test(text)) return false;
   if (/\b(?:get|find|needs?) help\b(?! with\b)/.test(text)) return false;
   // "Who was with him and let me know if you need anything" has no question mark.
   if (
-    /^\W*(?:who (?:was|were|is)|what did|did|was|were|is|are|has|have|wer (?:war|ist))\b(?!.*\?)/.test(
+    /^\W*(?:(?:so|also|and|then|und|auch),? )*(?:how many|waren|who (?:was|were|is)|what did|did|was|were|is|are|has|have|wer (?:war|ist))\b(?!.*\?)/.test(
       text
     )
   )
