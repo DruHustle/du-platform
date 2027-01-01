@@ -409,7 +409,8 @@ try {
 
     const box = popup.getByRole("textbox", { name: "Message to Onesa" });
     waiting = Promise.withResolvers();
-    await box.fill("My first question");
+    const question = `My first question ${"is long ".repeat(60)}`.trim();
+    await box.fill(question);
     await popup.getByRole("button", { name: "Send", exact: true }).tap();
     await popup.getByRole("button", { name: /thinking/i }).waitFor();
     await box.fill("My next one");
@@ -417,7 +418,7 @@ try {
     await popup.getByRole("alert").waitFor();
     assert.equal(
       await box.inputValue(),
-      "My first question\nMy next one",
+      `${question}\nMy next one`,
       "A question that failed must not be lost"
     );
     const edge = await popup.boundingBox();

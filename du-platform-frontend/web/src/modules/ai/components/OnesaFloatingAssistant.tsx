@@ -118,6 +118,8 @@ export default function OnesaFloatingAssistant() {
   const attachBubble = useCallback((node: HTMLDivElement | null) => {
     bubbleRef.current = node;
     setBubbleNode(node);
+    // A button dragged behind the edge is gone before the drag ends.
+    if (!node) dragStateRef.current = null;
   }, []);
   const bubblePositionRef = useRef<{ x: number; y: number } | null>(null);
   const onesaMessagesEndRef = useRef<HTMLDivElement | null>(null);
@@ -638,8 +640,6 @@ export default function OnesaFloatingAssistant() {
   };
 
   const restoreBubbleIntoView = () => {
-    // A button dragged behind the edge is gone before the drag ends.
-    dragStateRef.current = null;
     const bubbleWidth = bubbleDimensions.width || 180;
     const bubbleHeight = bubbleDimensions.height || 64;
     const restored = clampBubblePosition(
@@ -973,7 +973,7 @@ export default function OnesaFloatingAssistant() {
                                   "Ask about Zimbabwe or Southern Africa…",
                               })
                         }
-                        className="min-h-[96px] border-white/20 bg-white/[0.02] text-white placeholder:text-white/70 [@media(max-height:500px)]:min-h-[52px]"
+                        className="min-h-[96px] border-white/20 bg-white/[0.02] text-white placeholder:text-white/70 max-h-40 [@media(max-height:500px)]:max-h-16 [@media(max-height:500px)]:min-h-[52px]"
                       />
                       {onesaError ? (
                         <p role="alert" className="text-xs text-red-400">
