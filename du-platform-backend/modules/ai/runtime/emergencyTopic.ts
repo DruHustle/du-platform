@@ -24,7 +24,7 @@ const DEATH = new RegExp(
     // Shona. "Vashaya mweya" is no death: she cannot breathe.
     "\\b(?:mariro|kuvig\\w*|chitunha|mutumbi|rufu|(?:a|v|y)?afa|(?:a|va|ya)kafa|\\w*afirwa|v?a(?:ka)?tisiya|va(?:ka)?shaya(?! (?:mweya|simba|mafemo|kufema)\\b))\\b",
     // Ndebele
-    "\\b(?:\\w*ngcwab\\w*|isidumbu|(?:use|se|u|ba)?shonile|[wb]ashona|(?:use|se|u|ba)?file|wafa|(?:si|ngi)felwe|(?:u|ba|use)sishiyile|udlul(?:ile|e emhlabeni)|u?bhubhile)\\b",
+    "\\b(?:\\w*ngcwab\\w*|isidumbu|(?:use|se|u|ba)?t?shonile|[wb]at?shona|(?:use|se|u|ba)?file|wafa|(?:si|ngi)felwe|(?:u|ba|use)sishiyile|udlul(?:ile|e emhlabeni)|u?bhubhile)\\b",
   ].join("|"),
   "i"
 );
