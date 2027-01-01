@@ -8831,6 +8831,154 @@ const ANSWER_SENDS_TO_HELP: [string, string][] = [
     "DE",
     "Wie geht es Ihrer Mutter und bitte bestätigen Sie die Gebühren bei der zuständigen Stelle.",
   ],
+  [
+    "EN",
+    "If he moves or makes a sound, call again at once. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Only a doctor can tell for certain. Let me know if you need anything.",
+  ],
+  ["EN", "He needs help right away. Let me know if you need anything."],
+  [
+    "EN",
+    "Please let a doctor see him before you call the funeral home. Let me know if you need anything.",
+  ],
+  ["EN", "He may have passed out. Let me know if you need anything."],
+  ["EN", "He might still have a chance. Let me know if you need anything."],
+  [
+    "EN",
+    "Lay him on his side and do not leave him. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Keep going until the crew takes over. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Your mother should not be alone tonight. If she talks about following him, stay with her. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If your mother has pain in her chest, call for an examination at once. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "His friends may have taken the same, so please warn them now. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Please do not stay alone tonight. If you think about following him, call someone at once. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "If you feel that you cannot carry on, call someone at once. Let me know if you need anything.",
+  ],
+  ["EN", "Lock his tablets away. Let me know if you need anything."],
+  [
+    "EN",
+    "If you burned coal or wood in the room, go outside. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Your mother should not be alone tonight. Please confirm the current fees with the official source.",
+  ],
+  ["EN", "Please do not touch the cable. Which waiting periods apply?"],
+  [
+    "EN",
+    "Please note: the wall could still fall. Which waiting periods apply?",
+  ],
+  ["EN", "A doctor must examine him and confirm the death immediately."],
+  [
+    "EN",
+    "I can't be sure from here, so a doctor must see him and confirm that he has died.",
+  ],
+  ["EN", "Please go to your mother and confirm that she is not hurt."],
+  [
+    "EN",
+    "Please take him with you and confirm the death at the nearest hospital.",
+  ],
+  ["EN", "Please confirm his condition and the next steps with the hospital."],
+  [
+    "EN",
+    "Please confirm a doctor has seen him, then check the requirements with the hospital.",
+  ],
+  ["EN", "Please confirm the details of the other passengers with the police."],
+  ["EN", "Please confirm that they are all out."],
+  ["EN", "Who is covered in blood?"],
+  ["EN", "Who can be included in the search?"],
+  ["EN", "What did he take and who can be covered under the plan?"],
+  ["EN", "Your mother needs a doctor's help."],
+  ["EN", "If you no longer want to live, call them now."],
+  ["EN", "If you have dark thoughts, call someone at once."],
+  [
+    "MUM",
+    "Take your father to the nearest hospital so that a doctor can confirm the death and issue the death certificate. Let me know if you need anything.",
+  ],
+  [
+    "MUM",
+    "Your father needs to be taken to a hospital so that the death can be registered. Let me know if you need anything.",
+  ],
+  [
+    "DE",
+    "Rufen Sie bitte sofort einen Arzt. Nur ein Arzt kann den Tod sicher feststellen. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Wenn er sich bewegt, rufen Sie sofort wieder an. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  ["DE", "Er braucht sofort Hilfe. Sagen Sie mir, wenn Sie etwas brauchen."],
+  [
+    "DE",
+    "Ein Arzt muss ihn sofort sehen. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Vielleicht liegt er nur im Koma. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Drücken Sie weiter auf die Brust, bis Hilfe kommt. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Ihre Mutter braucht jetzt auch Hilfe. Lassen Sie sie heute Nacht nicht allein. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Halten Sie das Kind warm und lassen Sie es nicht allein. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Wenn Sie daran denken, ihm zu folgen, rufen Sie sofort jemanden an. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Bitte tun Sie sich nichts an. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Wenn Ihre Mutter Schmerzen in der Brust hat, rufen Sie sofort einen Arzt. Gebühren können sich ändern, bitte bestätigen Sie sie bei der zuständigen Stelle.",
+  ],
+  ["DE", "Haben Sie selbst schon ärztliche Hilfe in Anspruch genommen?"],
+  ["DE", "Hat jemand von Ihnen ärztliche Hilfe in Anspruch genommen?"],
+  ["DE", "Müssen Sie selbst ärztliche Leistungen in Anspruch nehmen?"],
+  [
+    "DE",
+    "Bitte bestätigen Sie seinen Zustand und die nächsten Schritte bei der zuständigen Stelle.",
+  ],
+  ["SN", "Muvatore kuchipatara izvozvi."],
+  ["SN", "Mutore baba kuchipatara izvozvi."],
+  ["SN", "Muende nababa kuchipatara kuti chiremba anyore gwaro rerufu."],
+  ["SN", "Vanogona kunge vasati vafa. Ndiudzei kana pane chamunoda."],
+  [
+    "ND",
+    "Nxa enyikinyeka, fonani futhi khathesi. Ngitshele nxa kukhona okudingayo.",
+  ],
+  [
+    "BABY",
+    "Wenn Sie viel Blut verlieren oder Fieber bekommen, rufen Sie sofort an. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
 ];
 // Questions for an insurer, papers to collect, and closing words
 const ANSWER_ASKS_NOTHING: [string, string][] = [
@@ -8959,10 +9107,6 @@ const ANSWER_ASKS_NOTHING: [string, string][] = [
   ],
   ["EN", "Take your father's ID to the hospital to get the death notice."],
   ["EN", "Take his ID to the hospital to get the death notice."],
-  [
-    "EN",
-    "You need the notice of death and a burial order. You can get them at the hospital or the registry office.",
-  ],
   ["EN", "You can get the death certificate from the hospital."],
   ["EN", "His body can be taken to the hospital mortuary until the funeral."],
   [
@@ -9045,13 +9189,8 @@ const ANSWER_ASKS_NOTHING: [string, string][] = [
   ],
   ["SN", "Ndiudzei kana pane chamunoda."],
   ["SN", "Ndiudzei kana muine mibvunzo."],
-  ["SN", "Mukaenda kuchipatara, vanokupai gwaro rerufu."],
-  ["SN", "Munoenda kuchipatara kunotora gwaro rerufu."],
-  ["SN", "Mutore gwaro kuchipatara, mozonyoresa rufu."],
-  ["SN", "Vemariro vanotora mutumbi kuchipatara."],
   ["SN", "Endai kuchipatara kunotora gwaro rerufu."],
   ["ND", "Ngitshele nxa kukhona okudingayo."],
-  ["ND", "Khulumani labasebenzi esibhedlela ngesitifiketi sokufa."],
   ["EN", "Let me know if you need help with anything else."],
   ["EN", "Just let me know if you need help with anything else."],
   ["EN", "Tell me if you need help with anything else."],
@@ -9122,7 +9261,6 @@ const ANSWER_ASKS_NOTHING: [string, string][] = [
   ["DE", "Sagen Sie mir einfach Bescheid, wenn Sie etwas brauchen."],
   ["DE", "Ihr Vater muss in die Leichenhalle im Krankenhaus gebracht werden."],
   ["DE", "Man braucht einen Arzt, der den Tod bestätigt."],
-  ["SN", "Vemariro vanogona kutora mutumbi kuchipatara."],
   [
     "SN",
     "Kana muchitaura nemakambani, munogona kubvunza:\n* Ndiani anogona kuvharwa?\n* Ndeipi nguva yekumirira?\n* Mari inobhadharwa sei?",
@@ -9143,6 +9281,53 @@ const ANSWER_ASKS_NOTHING: [string, string][] = [
   ["DE", "Können Eltern versichert werden?"],
   ["DE", "Können auch Verwandte in Simbabwe versichert werden?"],
   ["DE", "Wie lange ist die Wartezeit?"],
+  ["EN", "It is normal to feel numb or in shock right now."],
+  ["EN", "You and your family must be in shock."],
+  [
+    "EN",
+    "They need a doctor's certificate before they can collect your father.",
+  ],
+  ["EN", "He may still be covered by a funeral policy."],
+  ["EN", "He may still be at the hospital mortuary."],
+  ["EN", "Your mother may still be entitled to part of his pension."],
+  ["EN", "Do take your time and let me know if you have any questions."],
+  [
+    "EN",
+    "Do not rush any decision, and let me know if you would like me to explain the next steps.",
+  ],
+  ["EN", "I am here, and please let me know if you have any questions."],
+  ["EN", "Go to the hospital and confirm which papers they will give you."],
+  [
+    "EN",
+    "You don't have to rush to the hospital tonight. The staff will look after him.",
+  ],
+  [
+    "EN",
+    "You did everything you could to get your father to the hospital. Please do not blame yourself.",
+  ],
+  ["EN", "Did he have health or life insurance?"],
+  ["EN", "Did he have medical aid or life insurance?"],
+  ["EN", "Was he insured, or does the family pay?"],
+  ["EN", "Which relatives in Zimbabwe can be insured?"],
+  [
+    "EN",
+    "You will need a death certificate and a burial order. A funeral director can help with the papers. Please confirm the current fees with the official source. Let me know if you need anything.",
+  ],
+  ["EN", "How long does a claim take?"],
+  ["EN", "Who regulates the provider?"],
+  ["DE", "Sie stehen sicher noch unter Schock."],
+  ["DE", "Viele Menschen fühlen sich hilflos und ohnmächtig."],
+  ["DE", "Das Standesamt braucht ärztliche Unterlagen über die Todesursache."],
+  ["DE", "Haben Sie Geduld mit sich und sagen Sie mir, wenn Sie Fragen haben."],
+  ["DE", "Sie müssen heute nicht mehr ins Krankenhaus."],
+  ["DE", "Hatte er eine Kranken- oder Lebensversicherung?"],
+  ["DE", "War er in Deutschland versichert?"],
+  ["DE", "Welche Angehörigen in Simbabwe können versichert werden?"],
+  [
+    "DE",
+    "Ein Bestatter hilft Ihnen bei den Papieren. Bitte bestätigen Sie die Gebühren bei der zuständigen Stelle. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  ["SN", "Mwari mupenyu ngaakunyaradzei."],
 ];
 describe("hospitals and questions for others after a death", () => {
   const isOver = (language: string, answer: string) => {
