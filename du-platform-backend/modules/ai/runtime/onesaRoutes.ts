@@ -5,10 +5,13 @@ import {
   catalogueReply,
   isCatalogueMiss,
 } from "./catalogueContext";
+import { isOverAfterDeath } from "./afterDeath";
 import { emergencyLine } from "./emergencyNumbers";
 import {
+  isOnlyBereaved,
   isOnlyEmergency,
   removeMoneyTalk,
+  removeRefusal,
   tellsToGetHelp,
 } from "./emergencyTopic";
 import {
@@ -482,7 +485,11 @@ export function registerOnesaAIRoutes(
           .json({ message: "The conversation must end with a user message." });
       }
 
-      inDanger = mayBeInDanger(messages.at(-1)!.content, messages.slice(0, -1));
+      const hadEmergency = mayBeInDanger(
+        messages.at(-1)!.content,
+        messages.slice(0, -1)
+      );
+      inDanger = hadEmergency && !isOverAfterDeath(messages);
       const onlyEmergency = isOnlyEmergency(messages);
       if (asksAboutCatalogue(messages.at(-1)!.content, messages.slice(0, -1))) {
         const language = deps.normalizeOnesaLanguage(requestedLanguage);
@@ -528,6 +535,9 @@ export function registerOnesaAIRoutes(
       }
       if (result.truncated || (inDanger && result.unanswered))
         throw new IncompleteOnesaReplyError();
+      // "Is anyone else hurt?" in the new answer: then the line must stand above it.
+      if (hadEmergency && !inDanger)
+        inDanger = !isOverAfterDeath(messages, result.reply);
       const guardLanguage = deps.normalizeOnesaLanguage(
         requestedLanguage ?? ""
       );
@@ -540,18 +550,25 @@ export function registerOnesaAIRoutes(
             guardedReply,
             mayBeInDanger(ownWords(messages.at(-1)!.content), [])
           )
-        : guardedReply;
+        : isOnlyBereaved(messages)
+          ? // Nobody asked for advice, so only the refusal goes. The Care page can help.
+            removeRefusal(guardedReply) || guardedReply
+          : guardedReply;
       // Nothing about the emergency is left.
       if (!safeReply) throw new IncompleteOnesaReplyError();
       deps.onChatSuccess();
       return res.json({
         reply: hideUncheckedPhoneNumbers(safeReply, {
           messages,
-          inDanger,
+          // Numbers stay checked as strictly after a death.
+          inDanger: hadEmergency,
+          withoutEmergencyLine: !inDanger,
           language: requestedLanguage ? guardLanguage : undefined,
           // "I am so sorry" must not be the only answer to an emergency.
           withoutHelp:
-            safeReply !== guardedReply && !tellsToGetHelp(safeReply),
+            onlyEmergency &&
+            safeReply !== guardedReply &&
+            !tellsToGetHelp(safeReply),
         }),
         truncated: Boolean(result.truncated),
       });

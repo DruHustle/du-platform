@@ -352,8 +352,151 @@ describe("Onesa public chat route", () => {
     const [funeral, sentLater] = await ask(
       "My mum collapsed and died in Harare. What now?"
     );
-    expect(funeral).toContain(reply);
+    // Nobody asked for advice, so it is not refused. The funeral page stays.
+    expect(funeral).toBe(
+      "Call 999 now.\n\nPlease visit the [Care page](/care)."
+    );
     expect(sentLater).toContain("/care");
+  });
+  describe("after a death", () => {
+    const line = "If someone is in danger, call";
+    const refusal = "I cannot give personal financial or insurance advice.";
+    const sorry = "I am so sorry for your loss.";
+    const care = "Our [Care page](/care) can help you bring him home.";
+    const ask = async (
+      said: string[],
+      reply = `${sorry} ${refusal} ${care}`
+    ) => {
+      generateOnesaReply.mockResolvedValueOnce({ reply, truncated: false });
+      const res = await chat({
+        language: "en",
+        messages: said.flatMap((content, index) => [
+          ...(index
+            ? [
+                {
+                  role: "assistant",
+                  content: index > 1 ? sorry : "Get help now. Call for help.",
+                },
+              ]
+            : []),
+          { role: "user", content },
+        ]),
+      });
+      return res.json.mock.calls[0][0].reply as string;
+    };
+    const stroke = "My father had a stroke in London. What do I do?";
+    const died = "He didn't make it. How do we bring him home to Bulawayo?";
+
+    it("starts with the condolences and refuses nothing", async () => {
+      expect(await ask([stroke, died])).toBe(`${sorry} ${care}`);
+    });
+    it("keeps it that way in the next question", async () => {
+      expect(
+        await ask([stroke, "He passed away.", "Which papers do we need?"])
+      ).toBe(`${sorry} ${care}`);
+    });
+    it("does not add the line because the refusal was cut", async () => {
+      expect(
+        await ask([
+          "We had an accident and my husband is unconscious",
+          "He died. How do we bring him home?",
+        ])
+      ).toBe(`${sorry} ${care}`);
+    });
+    it.each([
+      `${sorry} Our [Care page](/care) lists people who can help, but I cannot give personal financial or insurance advice.`,
+      `${sorry} Our [Care page](/care) lists people who can help; please note that I cannot give personal financial or insurance advice.`,
+      `${sorry} I cannot give personal financial or insurance advice, or recommend a company. Our [Care page](/care) lists people who can help.`,
+      `${sorry} I cannot give personal financial or insurance advice, but our [Care page](/care) lists people who can help.`,
+    ])("cuts only the refusal: %s", async reply => {
+      expect((await ask([stroke, died], reply)).toLowerCase()).toBe(
+        `${sorry} Our [Care page](/care) lists people who can help.`.toLowerCase()
+      );
+    });
+    it("keeps the line when the start of a long chat is missing", async () => {
+      // 21 messages, and only the last 20 are read.
+      const said = [
+        "My husband and my son collapsed",
+        ...Array(8).fill("What is the weather in Harare?"),
+        "He is not breathing. We are in Durban",
+        "He died. What do I do now?",
+      ];
+      expect(await ask(said)).toContain(line);
+      expect(await ask(said.slice(-2))).not.toContain(line);
+    });
+    it("keeps the help for somebody else who is in danger now", async () => {
+      const help =
+        "I cannot say whether her insurance covers an ambulance, call for one now and they will advise you what to do until it comes.";
+      const said = ["My father collapsed", "He died and now my mother cannot breathe"];
+      expect(await ask(said, `${sorry} ${help}`)).toContain(help);
+    });
+    it("keeps first aid in an answer to someone who is still in danger", async () => {
+      const reply = await ask(
+        [stroke, "I am alone with him. What now?"],
+        "Call 999 now; I cannot give personal financial or insurance advice, but if he stops breathing push hard and fast on his chest."
+      );
+      expect(reply).toContain("push hard and fast on his chest");
+      expect(reply).not.toContain("financial");
+    });
+    it.each([
+      "He died. Which insurance should I buy for my mother?",
+      "He died. What should I do with his house and land?",
+      "He died and left debts. Am I responsible for them?",
+      "He died. I inherited his house in Harare. Should I sell it?",
+      "He died. How should I manage my finances now?",
+    ])("still refuses advice to someone who asks for it: %s", async said => {
+      expect(await ask([stroke, said])).toContain(refusal);
+    });
+    it("still refuses advice when there was no emergency", async () => {
+      expect(
+        await ask(["My father died and left me 50000. What should I do with it?"])
+      ).toContain(refusal);
+    });
+    it.each([
+      "Call the undertaker on 020 7946 0999.",
+      "Nyaradzo Bulawayo: 885 231, Doves Bulawayo: 292 60701",
+    ])("still hides numbers that nobody checked: %s", async numbers => {
+      const reply = await ask([stroke, died], `${sorry} ${numbers}`);
+      expect(reply).not.toMatch(/7946|885 231|60701/);
+      expect(reply).toContain("Please look it up on the official website.");
+      expect(reply).not.toContain(line);
+    });
+    it.each([
+      "If anyone else is hurt, call the ambulance on 995 now.",
+      "Is anyone else hurt? If so, call your local emergency number now.",
+      "If a doctor has not confirmed this, call 999 or 112 now and continue CPR.",
+      "Are you thinking of ending your life?",
+      "Are you safe? Are you hurt?",
+      "Drive him to the nearest hospital so that a doctor can check him.",
+      "Please check first whether he is breathing and has a pulse.",
+    ])("says whom to call when the new answer itself warns: %s", async warning => {
+      const said = ["My brother is bleeding badly in Masvingo. What do I do?", "He died. What do we do now?"];
+      const reply = await ask(said, `${sorry} ${warning}`);
+      expect(reply).toMatch(/999/);
+      expect(reply).not.toContain("995");
+      expect(reply.startsWith(line) || /call 999/.test(reply)).toBe(true);
+    });
+    it.each([
+      ["someone else is unwell", [stroke, "He died and now my mother cannot breathe"]],
+      ["the death is not certain", [stroke, "I think he died, he is not breathing"]],
+      ["the patient moves again", [stroke, "He died.", "Wait, he is moving! What do I do?"]],
+      ["several people were hurt", ["We had an accident near London", "My brother died."]],
+      ["the writer may be in danger", [stroke, "He died. I want to be with him"]],
+      ["a phone died", [stroke, "Sorry, my phone died. What should I do now?"]],
+    ])("still says whom to call when %s", async (_why, said) => {
+      expect(await ask(said)).toContain(line);
+    });
+    it("adds the checked number when a later emergency is told in unknown words", async () => {
+      const reply = await ask(
+        [
+          "My father died last year in Harare.",
+          "My mum is in Harare. She is grey and her speech is slurred.",
+        ],
+        "Call 911 now and stay with her."
+      );
+      expect(reply).not.toContain("911");
+      expect(reply).toContain("999");
+    });
   });
   it("keeps the funeral page when a death was said in words that are not on the list", async () => {
     const reply = "I am so sorry. A funeral director in Leeds can help.";

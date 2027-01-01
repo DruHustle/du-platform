@@ -501,6 +501,8 @@ export function hideUncheckedPhoneNumbers(
     withoutNote?: boolean;
     /** The reply does not tell someone in danger to call for help. */
     withoutHelp?: boolean;
+    /** With inDanger: the person has died, and nobody else seems to need help. */
+    withoutEmergencyLine?: boolean;
   }
 ): string {
   const { messages, inDanger } = options;
@@ -696,7 +698,8 @@ export function hideUncheckedPhoneNumbers(
           content.includes(emergencyLine(name, byUser))
         )
     );
-  if (inDanger && (hasHidden || isUnclear || isMissing || options.withoutHelp))
+  const needsLine = inDanger && !options.withoutEmergencyLine;
+  if (needsLine && (hasHidden || isUnclear || isMissing || options.withoutHelp))
     parts.unshift(each(name => emergencyLine(name, byUser)));
   if (hidesHelp && !inDanger && !options.withoutNote) {
     const places = countriesNamedByUser(messages, true);
@@ -705,7 +708,7 @@ export function hideUncheckedPhoneNumbers(
   if (hasHidden && !options.withoutNote)
     parts.push(
       each(name =>
-        inDanger ? removedNote[name] : `${removedNote[name]} ${lookItUp[name]}`
+        needsLine ? removedNote[name] : `${removedNote[name]} ${lookItUp[name]}`
       )
     );
   return parts.join("\n\n");
