@@ -273,7 +273,6 @@ try {
   await page
     .getByRole("textbox", { name: "Message to Onesa" })
     .fill("Victoria Falls tourism");
-  await allowSharing();
   await page.getByRole("button", { name: /^send$/i }).click();
   await expectText("Victoria Falls is a strong first stop.");
   pass("mobile chat sends a message to the local mock and renders its reply");

@@ -273,17 +273,20 @@ export default function OnesaFloatingAssistant() {
   ]);
 
   useEffect(() => {
-    if (!showOnesaBubble || !bubblePosition) return;
+    // When a phone is turned, the effect above has just moved the button, so the
+    // position of this render is out of date and would put it behind the edge.
+    const current = bubblePositionRef.current;
+    if (!showOnesaBubble || !current) return;
     const bubbleRect = bubbleRef.current?.getBoundingClientRect();
     const bubbleWidth = bubbleRect?.width ?? 180;
     const bubbleHeight = bubbleRect?.height ?? 64;
     const clamped = clampBubblePosition(
-      bubblePosition.x,
-      bubblePosition.y,
+      current.x,
+      current.y,
       bubbleWidth,
       bubbleHeight
     );
-    if (clamped.x !== bubblePosition.x || clamped.y !== bubblePosition.y) {
+    if (clamped.x !== current.x || clamped.y !== current.y) {
       updateBubblePosition(clamped);
     }
   }, [
@@ -433,7 +436,7 @@ export default function OnesaFloatingAssistant() {
       setOnesaStatus("");
     } catch (err: any) {
       setOnesaMessages(nextMessages.slice(0, -1));
-      setOnesaInput(current => current || trimmed);
+      setOnesaInput(current => (current ? `${trimmed}\n${current}` : trimmed));
       const statusCode = Number(err?.response?.status ?? 0);
       const retryAfterMs = Number(err?.response?.data?.retryAfterMs ?? 0);
       const retryAfterSeconds =
@@ -506,6 +509,7 @@ export default function OnesaFloatingAssistant() {
   ) => {
     if (!bubblePosition) return;
     if (event.pointerType === "mouse" && event.button !== 0) return;
+    suppressBubbleClickRef.current = false;
 
     if (touchDragArmTimeoutRef.current !== null) {
       window.clearTimeout(touchDragArmTimeoutRef.current);
@@ -634,6 +638,8 @@ export default function OnesaFloatingAssistant() {
   };
 
   const restoreBubbleIntoView = () => {
+    // A button dragged behind the edge is gone before the drag ends.
+    dragStateRef.current = null;
     const bubbleWidth = bubbleDimensions.width || 180;
     const bubbleHeight = bubbleDimensions.height || 64;
     const restored = clampBubblePosition(
@@ -839,8 +845,8 @@ export default function OnesaFloatingAssistant() {
                   transition={{ duration: 0.2, ease: "easeOut" }}
                   className={`fixed z-[250] overflow-hidden border border-zim-gold/20 bg-slate-950/95 shadow-[0_28px_80px_rgba(0,0,0,0.65)] backdrop-blur-xl ${
                     isMobileViewport
-                      ? "bottom-4 left-3 right-3 top-[6.5rem] rounded-[1.4rem]"
-                      : "bottom-24 right-5 h-[min(72vh,640px)] w-[min(440px,calc(100vw-2rem))] rounded-[1.8rem] md:right-10"
+                      ? "bottom-4 left-3 right-3 top-[6.5rem] rounded-[1.4rem] [@media(max-height:500px)]:top-4"
+                      : "bottom-24 right-5 h-[min(72vh,640px)] w-[min(440px,calc(100vw-2rem))] rounded-[1.8rem] md:right-10 [@media(max-height:500px)]:bottom-4 [@media(max-height:500px)]:top-4 [@media(max-height:500px)]:h-auto"
                   }`}
                 >
                   <div className="flex h-full flex-col">
@@ -967,7 +973,7 @@ export default function OnesaFloatingAssistant() {
                                   "Ask about Zimbabwe or Southern Africa…",
                               })
                         }
-                        className="min-h-[96px] border-white/20 bg-white/[0.02] text-white placeholder:text-white/70"
+                        className="min-h-[96px] border-white/20 bg-white/[0.02] text-white placeholder:text-white/70 [@media(max-height:500px)]:min-h-[52px]"
                       />
                       {onesaError ? (
                         <p role="alert" className="text-xs text-red-400">

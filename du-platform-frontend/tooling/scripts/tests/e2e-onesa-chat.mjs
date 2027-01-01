@@ -300,6 +300,7 @@ try {
     [375, 812],
     [412, 915],
     [844, 390],
+    [740, 300],
   ]) {
     const context = await browser.newContext({
       viewport: { width, height },
@@ -307,12 +308,16 @@ try {
       isMobile: true,
     });
     const page = await context.newPage();
+    let waiting = null;
     page.setDefaultTimeout(10_000);
     page.on("pageerror", error => errors.push(error.message));
     await context.route("**/*", route => {
       const url = new URL(route.request().url());
-      if (url.pathname === "/api/ai/chat")
+      if (url.pathname === "/api/ai/chat") {
+        if (waiting)
+          return waiting.promise.then(() => route.fulfill({ status: 500 }));
         return route.fulfill({ json: { reply: "I am Onesa." } });
+      }
       if (url.pathname.startsWith("/api/"))
         return route.fulfill({
           json: { ready: true, ok: true, user: null, results: [] },
@@ -344,6 +349,18 @@ try {
         "The chat button must stay while the page is scrolled"
       );
     }
+    // Turning the phone, and turning it back.
+    for (const size of [
+      { width: height, height: width },
+      { width, height },
+    ]) {
+      await page.setViewportSize(size);
+      await page.waitForTimeout(500);
+      assert(
+        await bubble.isVisible(),
+        "The chat button must stay when the phone is turned"
+      );
+    }
 
     await bubble.tap();
     await staysOpen("a tap");
@@ -352,9 +369,9 @@ try {
     await staysOpen("the Enter key");
     await close();
     if (engine === "chromium") {
-      const box = await bubble.boundingBox();
       const touch = await context.newCDPSession(page);
       const slide = async distance => {
+        const box = await bubble.boundingBox();
         const y = box.y + box.height / 2;
         const x = box.x + box.width / 2;
         const send = (type, touchPoints) =>
@@ -371,9 +388,14 @@ try {
       await close();
       await slide(90);
       await page.waitForTimeout(600);
-      assert.equal(await popup.count(), 0, "Moving the button must not open it");
+      assert.equal(
+        await popup.count(),
+        0,
+        "Moving the button must not open it"
+      );
+      await slide(-60);
       await bubble.tap();
-      await staysOpen("a tap on the moved button");
+      await staysOpen("a tap right after the button was moved");
     } else {
       await bubble.tap();
       await staysOpen("a second tap");
@@ -384,9 +406,32 @@ try {
       .fill("Tell me about Onesa");
     await popup.getByRole("button", { name: "Send", exact: true }).tap();
     await popup.getByText("I am Onesa.", { exact: true }).waitFor();
+
+    const box = popup.getByRole("textbox", { name: "Message to Onesa" });
+    waiting = Promise.withResolvers();
+    await box.fill("My first question");
+    await popup.getByRole("button", { name: "Send", exact: true }).tap();
+    await popup.getByRole("button", { name: /thinking/i }).waitFor();
+    await box.fill("My next one");
+    waiting.resolve();
+    await popup.getByRole("alert").waitFor();
+    assert.equal(
+      await box.inputValue(),
+      "My first question\nMy next one",
+      "A question that failed must not be lost"
+    );
+    const edge = await popup.boundingBox();
+    const send = await popup
+      .getByRole("button", { name: "Send", exact: true })
+      .boundingBox();
+    assert(
+      send.y + send.height <= edge.y + edge.height &&
+        edge.y + edge.height <= height,
+      "Send must fit on the screen, also below an error"
+    );
     await context.close();
     console.log(
-      `PASS ${engine} ${width}x${height} touch: button stays while scrolling, opens with one tap and stays open, moves without opening, sends straight away`
+      `PASS ${engine} ${width}x${height} touch: button stays while scrolling and turning, opens with one tap and stays open, moves without opening, sends straight away, keeps a failed question`
     );
   }
   assert.deepEqual(

@@ -161,7 +161,7 @@ export default function ChatPage() {
       setStatus("");
     } catch (err: any) {
       setMessages(nextMessages.slice(0, -1));
-      setInput(current => current || trimmed);
+      setInput(current => (current ? `${trimmed}\n${current}` : trimmed));
       const status = Number(err?.response?.status ?? 0);
       const retryAfterMs = Number(err?.response?.data?.retryAfterMs ?? 0);
       const retryAfterSeconds =
