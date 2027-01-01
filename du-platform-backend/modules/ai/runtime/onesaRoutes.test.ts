@@ -412,12 +412,18 @@ describe("Onesa public chat route", () => {
       // 21 messages, and only the last 20 are read.
       const said = [
         "My husband and my son collapsed",
-        ...Array(8).fill("we are waiting"),
+        ...Array(8).fill("What is the weather in Harare?"),
         "He is not breathing. We are in Durban",
         "He died. What do I do now?",
       ];
       expect(await ask(said)).toContain(line);
       expect(await ask(said.slice(-2))).not.toContain(line);
+    });
+    it("keeps the help for somebody else who is in danger now", async () => {
+      const help =
+        "I cannot say whether her insurance covers an ambulance, call for one now and they will advise you what to do until it comes.";
+      const said = ["My father collapsed", "He died and now my mother cannot breathe"];
+      expect(await ask(said, `${sorry} ${help}`)).toContain(help);
     });
     it("keeps first aid in an answer to someone who is still in danger", async () => {
       const reply = await ask(
@@ -432,6 +438,7 @@ describe("Onesa public chat route", () => {
       "He died. What should I do with his house and land?",
       "He died and left debts. Am I responsible for them?",
       "He died. I inherited his house in Harare. Should I sell it?",
+      "He died. How should I manage my finances now?",
     ])("still refuses advice to someone who asks for it: %s", async said => {
       expect(await ask([stroke, said])).toContain(refusal);
     });

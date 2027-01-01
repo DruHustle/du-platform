@@ -5,16 +5,19 @@ import { ownWords } from "./replyPhoneNumbers";
 type ChatMessage = { role: string; content: string };
 
 // One line for each relative: words for the same person in all four languages. German and
-// Shona have lines of their own where a word says more or less than the English one.
+// Shona have lines of their own where a word says more or less than the English one, and
+// where families tell two people apart: "Gogo" is one grandmother, "Granny" the other.
 const MEN = [
   "father|dad|daddy|vater|papa|baba|ubaba",
   "husband|ehemann|mann|murume|indoda|umyeni",
   "son|sohn|mwanakomana|indodana",
   "brother|bruder|umfowethu",
   "mukoma",
-  "uncle|onkel|umalume",
+  "uncle|onkel",
+  "umalume",
   "sekuru",
-  "grandfather|grandpa|grandad|opa|grossvater|ukhulu",
+  "grandfather|grandpa|grandad|opa|grossvater",
+  "ukhulu",
   "nephew|neffe",
   "boyfriend",
   "freund",
@@ -28,9 +31,12 @@ const WOMEN = [
   "daughter|tochter|mwanasikana|indodakazi",
   "sister|schwester|udadewethu",
   "hanzvadzi",
-  "aunt|auntie|aunty|tante|tete",
+  "aunt|auntie|aunty|tante",
+  "tete",
   "maiguru",
-  "grandmother|grandma|granny|gran|oma|grossmutter|ambuya|mbuya|gogo|ugogo",
+  "grandmother|grandma|granny|gran|oma|grossmutter",
+  "ambuya|mbuya",
+  "gogo|ugogo",
   "niece|nichte",
   "girlfriend",
   "freundin",
@@ -57,7 +63,7 @@ const IS_CHILD = /\b(?:baby|child|kind|mwana|umntwana)\b/;
 const IS_ANYBODY =
   /\b(?:baby|child|kind|mwana|umntwana|man|mann|murume|indoda|woman|frau|mudzimai|mukadzi|cousin|friend|shamwari|umngane|partner|neighbou?r|colleague|freund(?:in)?|nachbar(?:in)?|kolleg(?:e|in)|cousine|partnerin)\b/;
 const MENTION = new RegExp(
-  `(?:\\b(my|our|mein\\w*|unser\\w*|the|der|die|das|den|dem|an?|eine?[mnrs]?) )?(?:(?:dear|late|poor) )?(?:\\b(old|elderly|little) )?\\b(${KIN_WORDS})\\b( (?:wangu|vangu|wedu|vedu|wami|yami)\\b)?`,
+  `(?:\\b(my|our|mein\\w*|unser\\w*|the|der|die|das|den|dem|an?|eine?[mnrs]?) )?(?:(?:dear|late|poor) )?(?:\\b(old|elderly|little) )?\\b(${KIN_WORDS})\\b( (?:wangu|vangu|yangu|wedu|vedu|yedu|wami|yami)\\b)?`,
   "g"
 );
 
@@ -107,14 +113,18 @@ function simplify(text: string): string {
   const withPlaces = text
     .replace(/[’`´]/g, "'")
     .replace(SIGNS_OF_GRIEF, " ")
+    .replace(/\u2026/g, "...")
+    .replace(/ ?[\u2013\u2014] ?/g, " - ")
     .replace(/\bvictoria falls\b/gi, "Hwange")
+    // "Ihre" would be "her" below.
+    .replace(/ f(?:ü|ue)r (?:Ihre|eure) Hilfe\b/g, "")
     // "in the UK"; a small "us" alone is no country
     .replace(
       /\bthe (uk|usa?|eu|united (?:kingdom|states)|netherlands)\b/gi,
       (_match, name) => (/^us$/i.test(name) ? "USA" : name)
     )
     .replace(
-      /\b(at|in|to|im) (?:the )?(?:[A-Z][a-z]+ ){1,3}(?:Hospital|Clinic|Krankenhaus)\b/g,
+      /\b(at|in|to|im) (?:the )?(?:[A-Z][a-z]+\.?(?:'s)? ){1,3}(?:[Hh]ospital|[Cc]linic|Krankenhaus)\b/g,
       (_match, before) =>
         before === "im" ? "im krankenhaus" : `${before} the hospital`
     )
@@ -181,7 +191,7 @@ const SIGNS = [
   `(?:has |had |suffered |has had |has suffered |just had |has just had |is having |was having |having )(?:an attack|${ILLNESS})`,
   CANNOT,
   "(?:is|are)(?: very| still| now)? (?:blue|cold|pale)",
-  "is(?: lying)? (?:at home|in (?:the )?hospital|(?:in|at|near) @place|on the (?:floor|ground|bed))",
+  "(?:is|'s)(?: lying| still| now)? (?:at home|(?:in|at) (?:the )?hospital|in (?:the )?(?:icu|intensive care)|(?:in|at|near) @place|on the (?:floor|ground|bed))",
 ];
 const MORE_SIGNS = [STATE, ...SIGNS];
 const SIGNS_IN_GERMAN = [
@@ -205,19 +215,21 @@ const SIGNS_AT_HOME = [
     `(?:${sign})(?: (?:(?:mu|ku)@place|e@place|nhasi|nezuro|izvozvi|zvino|mangwanani|manheru|namhlanje|izolo|khathesi|manje)){0,3}`
 );
 const AGE =
-  "(?:(?:is |was |aged |ist |ane makore |vane makore )\\d{1,3}(?: years? old| jahre alt)?(?! (?:minutes?|hours?|min))|\\(\\d{1,3}\\))";
-const KIN_SUBJECT = `(?:(?:my|our|the|an?|mein|meine|unser|unsere|der|die|das|ein|eine) )?(?:old |elderly |little |dear )?(?:${KIN_WORDS})(?: (?:wangu|vangu|wedu|vedu|wami|yami))?(?: (?:in |ku|mu|e)@place)?`;
+  "(?:(?:is |'s |was |aged |ist |ane makore |vane makore )\\d{1,3}(?: years? old| jahre alt)?(?! (?:minutes?|hours?|min))|\\(\\d{1,3}\\))";
+const KIN_SUBJECT = `(?:(?:my|our|the|an?|mein|meine|unser|unsere|der|die|das|ein|eine) )?(?:old |elderly |little |dear )?(?:${KIN_WORDS})(?: (?:wangu|vangu|yangu|wedu|vedu|yedu|wami|yami))?(?: (?:in |ku|mu|e)@place)?`;
 const ASIDES = [
   "hi|hello|hey|hallo|mhoro|mhoroi|salibonani|good (?:morning|afternoon|evening)|guten (?:tag|morgen|abend)",
   "please|urgent|emergency|this is (?:urgent|an emergency)|notfall|bitte|hilfe|help",
   "(?:please )?(?:(?:can|could) (?:you|someone|anyone) )?(?:please )?help(?: me| us)?(?: please)?|(?:i|we) need help(?: please)?",
   "what (?:do|should|must|can) (?:i|we)(?: do)?(?: now)?|what to do|(?:i|we) (?:don't|dont|do not) know what to do|i think(?: that)?",
+  "(?:who|(?:which|what) number) (?:do|should|can|must) (?:i|we) (?:call|phone|ring)(?: now)?|how (?:do|can) (?:i|we) (?:call|get|phone) (?:an|the) ambulance|what(?: is|'s) the (?:ambulance|emergency) number",
+  "wen (?:soll|muss|kann) ich (?:jetzt )?anrufen|wen (?:sollen|muessen|koennen) wir (?:jetzt )?anrufen|wie rufe ich (?:einen|den) krankenwagen",
   "(?:(?:i|we)(?: am| are)|i'm|we're|im|(?:i|we) live)(?: here| now| currently)? (?:in|at|near) @place|(?:in|at|near) @place",
   `(?:i am|i'm|im) (?:his|her) (?:${KIN_WORDS})`,
   "(?:i|we)(?: have|'ve)?(?: just| already)? (?:called|phoned|rang|rung)(?: for)? (?:an ambulance|the ambulance|a doctor|the doctor|\\d{3,})(?:[.,]?(?: and)? they(?: are|'re) (?:coming|on (?:the|their) way))?|(?:the |an )?ambulance is (?:coming|on (?:the|its) way)",
   "was (?:soll|sollen|muss|muessen|kann|koennen) (?:ich|wir)(?: jetzt)?(?: tun| machen)?|(?:bitte )?(?:koennen sie (?:mir |uns )?(?:bitte )?helfen|helfen sie (?:mir|uns))",
   "(?:ich bin|wir sind) (?:hier )?in @place|(?:ich habe|wir haben) (?:schon )?(?:den |einen )?(?:notarzt|krankenwagen|112) (?:gerufen|angerufen)",
-  "ndapota|batsirai|tibatsireiwo|(?:ndiri|tiri) (?:mu|ku)@place|(?:nd(?:o|ino)ita|ndinofanira kuita|toita) sei|(?:ngicela|sicela) uncedo|(?:ngi|si|u)?se@place|ngenzeni|senzeni",
+  "ndapota|batsirai|tibatsireiwo|(?:ndiri|tiri) (?:mu|ku)@place|(?:nd(?:o|ino)ita|ndinofanira kuita|toita) sei(?: zvino| izvozvi)?|(?:ngicela|sicela) uncedo|(?:ngi|si|u)?se@place|(?:ngenzeni|senzeni)(?: khathesi| manje)?",
 ];
 const atStart = (texts: string[]) =>
   texts.map(text => new RegExp(`^(?:${text})(?![\\w'@])`));
@@ -259,6 +271,8 @@ type Patient = {
   isWoman: boolean;
   isPolite?: boolean;
   hasDoctor: boolean;
+  /** A doctor, an ambulance or the emergency number was called. */
+  hasHelpers: boolean;
 };
 
 // Shona speaks politely of a father ("vadonha") and plainly of a child ("adonha").
@@ -270,7 +284,7 @@ const isPoliteIn = (verb: string): boolean | undefined =>
       ? false
       : undefined;
 const IS_ELDER =
-  /\b(?:father|husband|uncle|sekuru|grandfather|mother|aunt|maiguru|grandmother)\b/;
+  /\b(?:father|husband|uncle|umalume|sekuru|grandfather|ukhulu|mother|aunt|tete|maiguru|grandmother|mbuya|gogo)\b/;
 
 /**
  * The one person who was in danger. Undefined when a part is not understood: it may tell
@@ -349,9 +363,14 @@ function patientIn(emergencies: string): Patient | undefined {
     (kin >= MEN.length && kin < MEN.length + WOMEN.length);
   // "I called the doctor": then "he did not make it" may speak of the doctor.
   const hasDoctor = /\b(?:doctor|notarzt|krankenwagen)\b/.test(text);
+  const hasHelpers =
+    hasDoctor ||
+    /\bambulance\b|\b(?:called|phoned|rang|rung)(?: for)? \d{3}|\b112 (?:an)?gerufen/.test(
+      text
+    );
   return isMan && isWoman
     ? undefined
-    : { mention, isMan, isWoman, isPolite, hasDoctor };
+    : { mention, isMan, isWoman, isPolite, hasDoctor, hasHelpers };
 }
 /** "A man collapsed. The man is not breathing" is one man, "a friend ... a friend" is not. */
 const isSameIn = (first: Mention, next: Mention) =>
@@ -386,22 +405,27 @@ const WHEN = [
   "on (?:mon|tues|wednes|thurs|fri|satur|sun)day(?: (?:morning|afternoon|evening|night))?|am (?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)|last night|yesterday|today|tonight|earlier|just now|now|suddenly|so suddenly|peacefully|this (?:morning|afternoon|evening)|(?:an?|a few|some|two|three|four|five|ten|fifteen|twenty|thirty|\\d+) (?:minutes?|hours?) ago|(?:yesterday|early|late) (?:this |in the )?(?:morning|afternoon|evening|night)",
   "(?:in|at|on the way to) (?:the )?(?:hospital|clinic|icu|ambulance)|at home|in (?:his|her) sleep|(?:in|at|near) @place",
   "(?:before|when|while|as|until) (?:the )?(?:ambulance|paramedics|help|doctors?|they) (?:came|arrived|got here|got there|was coming|could come|could help|reached us)",
-  "(?:of|from|after) (?:a|an|the) (?:stroke|heart attack|seizure)",
-  "gestern|heute|letzte nacht|heute (?:frueh|morgen|nacht|abend)|gestern (?:frueh|morgen|nacht|abend)|gerade|eben|vorhin|schon|leider|ploetzlich|inzwischen|vor (?:\\w+ )(?:minuten?|stunden?)|im (?:krankenhaus|krankenwagen|schlaf)|zu hause|bevor (?:der |ein )?(?:krankenwagen|notarzt|hilfe) (?:kam|da war)|an (?:dem|einem) (?:schlaganfall|herzinfarkt)",
+  "(?:of|from|after) (?:a|an|the) (?:(?:massive|severe|big|bad|sudden) )?(?:stroke|heart attack|seizure)",
+  "gestern|heute|letzte nacht|heute (?:frueh|morgen|nacht|abend)|gestern (?:frueh|morgen|nacht|abend)|gerade|eben|vorhin|schon|leider|ploetzlich|inzwischen|vor (?:\\w+ )(?:minuten?|stunden?)|im (?:krankenhaus|krankenwagen|schlaf)|zu hause|bevor (?:der |ein )?(?:krankenwagen|notarzt|hilfe) (?:kam|da war)|(?:an|nach) (?:dem|einem) (?:schlaganfall|herzinfarkt)|in der nacht",
   "nezuro|nhasi|manheru|usiku|mangwanani|zvino|(?:mu|ku)chipatara|(?:mu|ku)@place",
   "izolo|namhlanje|ebusuku|khathesi|manje|esibhedlela|e@place|ku-?ambulensi|e-?ambulensi",
 ].join("|");
 const REST = `(?: (?:${WHEN})){0,4}`;
-const WHO = `(?:(?:my|our|the|mein|meine|unser|unsere|der|die|das) )?(?:late |poor |dear )?(?:${KIN_WORDS})(?: (?:wangu|vangu|wedu|vedu|wami|yami))?`;
+const WHO = `(?:(?:my|our|the|mein|meinen?|unser|unseren?|der|die|das) )?(?:late |poor |dear )?(?:${KIN_WORDS})(?: (?:wangu|vangu|yangu|wedu|vedu|yedu|wami|yami))?`;
 const ALREADY =
   "(?:(?: has| have| had| is| was| just| sadly| already| now| unfortunately| then)|'s)*";
 const TELLS_OF_DEATH = all(
-  `(?:(?:i (?:can't|cant|cannot|can not) believe|(?:the )?(?:doctors?|paramedics?|hospital|nurse|police|they) (?:said|says|say|confirmed|told (?:me|us))) (?:that )?)?(?:he|she|${WHO})(?:${ALREADY} (?:died|passed away|passed on|passed|deceased)|(?: sadly| unfortunately)? (?:did(?:n't|nt| not) (?:make it|survive)|could(?:n't|nt| not) (?:survive|be saved))|(?: has| had|'s)?(?: been| was)(?: sadly)? (?:pronounced|declared) dead)${REST}`,
+  `(?:(?:i (?:can't|cant|cannot|can not) believe|(?:the )?(?:doctors?|paramedics?|hospital|nurse|police|they) (?:said|says|say|confirmed|told (?:me|us))) (?:that )?)?(?:he|she|${WHO})(?:${ALREADY} (?:died|passed away|passed on|passed|deceased)|(?: sadly| unfortunately)? did(?:n't|nt| not) (?:make it|survive)|(?: has| had|'s)?(?: been| was)(?: sadly)? (?:pronounced|declared) dead)${REST}`,
+  // "The doctors said she could not be saved" may only tell what they expect.
+  `(?:he|she|${WHO})(?: sadly| unfortunately)? could(?:n't|nt| not) (?:survive|be saved)${REST}`,
   // "He is no more in hospital" says that he is somewhere else.
   `(?:he|she|${WHO})(?: is| was|'s)(?: now| sadly| already| unfortunately)? no more(?: now| today| yesterday| last night| this (?:morning|afternoon|evening))?`,
   `(?:we|i|we've|i've)(?: have| just| sadly| unfortunately)* lost (?:him|her|${WHO})${REST}`,
   `(?:they|(?:the )?(?:doctors?|paramedics?)) could(?:n't|nt| not) save (?:him|her|${WHO})${REST}`,
-  `(?:er|sie|${WHO}) (?:ist${REST} (?:gestorben|verstorben|von uns gegangen)|hat es${REST} nicht ueberlebt|hat es(?: leider)? nicht geschafft)${REST}`,
+  `(?:er|sie|${WHO}) (?:ist${REST} (?:gestorben|verstorben|von uns gegangen)|hat es${REST} nicht ueberlebt|hat es leider nicht geschafft)${REST}`,
+  // "Ist er gestorben?" without the adverb only asks.
+  `(?:leider|gestern|heute|letzte nacht|in der nacht|(?:heute|gestern) (?:frueh|morgen|nacht|abend)|vorhin|inzwischen)(?: leider)? ist (?:er|sie|${WHO})${REST} (?:gestorben|verstorben)${REST}`,
+  `(?:die )?aerzte konnten (?:ihn|sie|${WHO})(?: leider)? nicht(?: mehr)? retten`,
   `(?:wir|ich) (?:haben|habe) (?:ihn|sie|${WHO})${REST} verloren${REST}`,
   `(?:${WHO} )?(?:v?afa|v?akafa|v?ashaya|v?akashaya|v?atisiya|v?akatisiya)${REST}`,
   `(?:${WHO} )?(?:(?:use|sebe|u|ba|usebe)t?shonile|washona|bashona|(?:use|u|ba)file|wafa|(?:u|ba)bhubhile|(?:u|ba|use)sishiyile|udlulile emhlabeni)${REST}`
@@ -410,11 +434,16 @@ const TELLS_OF_DEATH = all(
 // together with a question about the funeral, the papers or the way home.
 const SEEMS_DEAD = all(
   `(?:he|she|${WHO})(?: is|'s)(?: now| already| really)? (?:dead${REST}|gone(?: now)?)`,
-  `(?:er|sie|${WHO}) ist(?: schon| jetzt)? tot${REST}`,
+  `(?:er|sie|${WHO}) ist(?: schon| jetzt| leider)* tot${REST}`,
   // Also said of a doctor who did not come
   `(?:he|she|${WHO})(?: sadly| unfortunately| just)? could(?:n't|nt| not) make it${REST}`,
   `(?:er|sie|${WHO}) hat es${REST} nicht geschafft${REST}`
 );
+// Certain in most chats, but each has an everyday meaning too. "He didn't make it today":
+// to the clinic. "I lost her": on the phone. "We lost him near Mbare": he is missing. "Wir
+// haben ihn verloren": the inhaler.
+const HAS_TWO_MEANINGS =
+  /\bmake it\b.*\b(?:today|yesterday|tonight|on \w+day)\b|\blost (?:him|her)\b.*@place|^i(?:'ve| have)?(?: just| sadly| unfortunately)* lost (?:him|her)\b(?! (?:last night|yesterday|this morning))|\bhaben? (?:ihn|sie)\b.*\bverloren\b/;
 const IS_WHEN = all(`(?:${WHEN})${REST}`);
 // Minutes after that, first aid may still help.
 const IS_FRESH =
@@ -435,7 +464,10 @@ const HAS_ALSO_DIED = all(
 const NOW = "(?: now| next| first| then| please)?";
 const USUAL = all(
   `(?:${WHEN})${REST}`,
-  "who (?:do|should|must|can) (?:i|we) (?:(?:need|have) to )?(?:call|contact|phone|inform|tell)(?: now| next| first)?|what (?:do|should|must|can) (?:i|we) do with (?:the|his|her) body(?: now)?|please (?:advise|tell me what to do)|(?:can|could) you (?:please )?tell (?:me|us) what to do(?: next| now)?|thanks for (?:your|the|all your) help|how (?:long|much) does (?:it|this|that) (?:take|cost)",
+  "who (?:do|should|must|can) (?:i|we) (?:(?:need|have) to )?(?:call|contact|phone|inform|tell)(?: now| next| first)?|what (?:do|should|must|can) (?:i|we) do with (?:the|his|her) body(?: now)?|please (?:advise|tell me what to do)|(?:can|could) you (?:please )?tell (?:me|us) what to do(?: next| now)?|thanks for (?:your|the|all your) help|how long does (?:it|this|that) take|how much does (?:it|this|that) cost",
+  "(?:(?:ok|okay),? )?(?:thank you|thankyou|thanks|many thanks|danke|vielen dank)(?: so much| very much| a lot)?(?: onesa)?",
+  // The writer flies. "Get to Harare" could be the way to a hospital.
+  "(?:we|i) (?:need|want|have) (?:to (?:book|find|get) )?(?:a flight|flights)(?: home| to @place)?(?: (?:for|to) (?:the|his|her) (?:funeral|burial))?|(?:we|i) (?:need|want|have) to (?:fly|travel)(?: home| to @place)|how much (?:is a flight|are flights) to @place|(?:ich brauche|wir brauchen) (?:einen flug|fluege) nach @place(?: (?:zur|fuer die) (?:beerdigung|beisetzung|trauerfeier))?",
   `(?:so )?what (?:now|next)|now what|what (?:do|should|must|can) (?:i|we)(?: do)?${NOW}|what (?:happens|has to happen|needs to be done|is next)${NOW}|what (?:is|are) the next steps?|what do (?:i|we) (?:need|have) to do${NOW}|what to do${NOW}|(?:i|we) (?:don't|dont|do not) know what to do${NOW}|where do (?:i|we) start`,
   "please|help|please help|(?:please )?help (?:me|us)|(?:can|could) (?:you|someone|anyone) (?:please )?help(?: me| us)?|thank you(?: so much| very much)?(?: for (?:your|the|all your) help)?|thanks|ok|okay|(?:may )?(?:he|she|his soul|her soul)? ?rest in peace|rip|(?:i|we) (?:can't|cant|cannot|can not) believe it",
   "(?:(?:we|i) (?:are|am|live) )?(?:here )?(?:in|near|at) @place|wie geht es (?:jetzt |nun )?weiter|(?:wir sind |ich bin )?(?:hier )?in @place",
@@ -510,10 +542,18 @@ const ARRANGES_AT_HOME = all(
 );
 
 // Also said of someone who did not get to the clinic, or of a doctor who did not come
-const IS_UNSURE = /\b(?:gone|make it|geschafft)\b/;
-// "Take him to Harare" can mean a hospital there, and a medical certificate is for the living.
-const MAY_BE_ALIVE =
-  /^(?!.*\b(?:bring(?: \w+){1,3} back|home|body|remains|ashes|funeral|burial|bury|death|heim\w*|leichnam|koerper|beerdig\w*|bestatt\w*|ueberfuehr\w*)\b).*(?:\b(?:to|nach) @place|\bmedical certificate)/;
+const IS_UNSURE =
+  /\b(?:gone|make it|geschafft|lost|verloren|\w*tisiya|\w*sishiyile)\b/;
+// Questions that also fit someone who lives: "take him to Harare" can mean a hospital there.
+const MAY_BE_ALIVE = [
+  /^(?!.*\b(?:bring(?: \w+){1,3} back|home|body|remains|ashes|funeral|burial|bury|death|heim\w*|leichnam|koerper|beerdig\w*|bestatt\w*|ueberfuehr\w*|mutumbi|chitunha|kumusha|kumba|ekhaya|\w*viga|\w*ngcwaba)\b).*(?:\b(?:to|nach) @place|(?:ku|e|ko)@place)/,
+  // To travel, or for the employer
+  /\bmedical certificate|^(?!.*\b(?:death|burial) certificate).*\bcertificate/,
+  // The funeral of somebody else, where this person fainted
+  /^(?!.*\b(?:arrange\w*|plan|organi[sz]e|prepare|his|her|funeral (?:arrangements?|director|home|parlour|service))\b).*\b(?:an?|the) funeral\b/,
+  // Out of the hospital
+  /^(?!.*\b(?:body|remains|ashes|funeral|burial|bury|cremat\w*|repatriat\w*)\b).*\bhome\b.*\b(?:now|today|tomorrow|this week|next week|from the hospital)\b|^when can\b/,
+];
 const IS_HURRY =
   /^(?!.*\b(?:home|body|remains|ashes|funeral|burial|leichnam|koerper)\b)(?=.* (?:to|nach) @place).*\b(?:quickly|now|today|please|as soon as possible|jetzt|nun|bitte)\b/;
 const ONLY_HELP =
@@ -557,9 +597,17 @@ function meaningOf(
           ? !patient.isPolite && !isElder
           : isPolite === false && patient.isPolite === true;
       // "He is dead?" asks.
-      if (isAsked || isSomebodyElse) return undefined;
+      // "The baby is not breathing." "She died.": perhaps the mother.
+      const isMother =
+        patient.mention?.whose === "the" &&
+        KIN[patient.mention.kin] === "baby" &&
+        !patient.isWoman &&
+        FEMALE.test(text);
+      if (isAsked || isSomebodyElse || isMother) return undefined;
       return (IS_FRESH.test(clause) && !IS_IN_HOSPITAL.test(clause)) ||
-        (patient.hasDoctor && IS_UNSURE.test(clause))
+        HAS_TWO_MEANINGS.test(text) ||
+        (patient.hasDoctor && IS_UNSURE.test(clause)) ||
+        (patient.hasHelpers && /tisiya|sishiyile/.test(clause))
         ? "seems dead"
         : "death";
     }
@@ -572,7 +620,7 @@ function meaningOf(
       // "He is gone. We need to get him to Harare quickly": perhaps to a hospital
       return IS_HURRY.test(clause)
         ? "usual"
-        : MAY_BE_ALIVE.test(clause)
+        : MAY_BE_ALIVE.some(pattern => pattern.test(clause))
           ? "may arrange"
           : "arranges";
   }
@@ -583,7 +631,10 @@ function meaningOf(
 function meaningsOf(message: string, patient: Patient): Meaning[] | undefined {
   const found: Meaning[] = [];
   // "He died ... ?" asks too.
-  const joined = message.replace(/[.\s]+(?=\?)/g, "");
+  const joined = message
+    .replace(/[.\s]+(?=\?)/g, "")
+    // "He died - what do we do now?"
+    .replace(/ - /g, ". ");
   for (const sentence of joined.match(/[^.!?;:\n]+[.!?;:]*/g) ?? []) {
     const text = sentence.replace(/[.!?;:]+$/, "").trim();
     if (!text || /^[\s,()"'-]+$/.test(text)) continue;
@@ -610,27 +661,103 @@ function meaningsOf(message: string, patient: Patient): Meaning[] | undefined {
   return found;
 }
 
-/** "My father had a stroke and died. How do we bring him home?" in one message */
-function isToldAtOnce(message: string): boolean {
-  const [first, ...rest] = message.split(/(?<=[.!?\n])\s*/);
-  const [emergency, ...more] = first
-    .replace(/[.!?\s]+$/, "")
-    .split(/,? (?:and|und|but|aber) /);
-  const patient = patientIn(emergency);
-  if (!patient || !PAST_EMERGENCY.test(emergency.trim())) return false;
-  const isDead = more.length === 1;
-  if (
-    more.length > 1 ||
-    (isDead && !(HAS_ALSO_DIED.test(more[0]) && isAbout(patient, more[0])))
-  )
-    return false;
-  const meanings = meaningsOf(rest.join(" "), patient);
-  return Boolean(
-    meanings?.some(
-      meaning => meaning === "arranges" || meaning === "may arrange"
-    ) &&
-      (isDead || meanings[0] === "death")
+const isArranging = (meaning: Meaning) =>
+  meaning === "arranges" || meaning === "may arrange";
+
+/** Whether the death is certain, or what the family asks then leaves no doubt. */
+function isSettled(found: Meaning[], later: string): boolean {
+  const death = found.findIndex(isDeath);
+  const since = found.slice(death);
+  const isCertain =
+    found.includes("death") &&
+    (!found.includes("just now") || IS_IN_HOSPITAL.test(later));
+  return (
+    death >= 0 &&
+    found
+      .slice(0, death)
+      .every(meaning => meaning === "usual" || meaning === "just now") &&
+    (isCertain ||
+      since.includes("arranges") ||
+      (since.includes("may arrange") && !IS_UNSURE.test(later)))
   );
+}
+
+const GREETING =
+  /^(?:(?:hi|hello|hey|hallo|mhoro|salibonani|good (?:morning|afternoon|evening)|guten (?:tag|morgen|abend))(?: onesa)?[,.! ]+)+/;
+// After "My father died last night": "He had a stroke."
+const HAD_ILLNESS = all(
+  `(?:he|she) (?:had|suffered) (?:an? )?(?:\\w+ )?(?:stroke|heart attack)${REST}`,
+  "(?:er|sie) hatte (?:einen )?(?:\\w+ )?(?:schlaganfall|herzinfarkt)"
+);
+
+/**
+ * The first message tells the emergency and the death: "My father had a stroke and died",
+ * "My father died of a stroke". Then a question about the funeral, the papers or the way
+ * home is needed, there or later.
+ */
+function isToldAtOnce([message, ...later]: string[]): boolean {
+  const [first, ...rest] = message
+    .replace(GREETING, "")
+    .replace(/ - /g, ". ")
+    .split(/(?<=[.!?\n])\s*/);
+  const told = first.replace(/[.!?\s]+$/, "");
+  const [emergency, ...more] = told.split(/,? (?:and|und|but|aber) /);
+  const [dead] = mentionsIn(told);
+  let patient: Patient | undefined;
+  let isDead = false;
+  if (dead?.whose === "my" && TELLS_OF_DEATH.test(told)) {
+    patient = {
+      mention: dead,
+      isMan: dead.kin < MEN.length,
+      isWoman: dead.kin >= MEN.length && dead.kin < MEN.length + WOMEN.length,
+      hasDoctor: false,
+      hasHelpers: false,
+    };
+    const next = rest[0]?.replace(/[.!\s]+$/, "") ?? "";
+    if (HAD_ILLNESS.test(next) && isAbout(patient, next)) rest.shift();
+    rest.unshift(first);
+  } else if (PAST_EMERGENCY.test(emergency) && more.length <= 1) {
+    patient = patientIn(emergency);
+    isDead = more.length === 1 && HAS_ALSO_DIED.test(more[0]);
+    if (more.length === 1 && !(isDead && patient && isAbout(patient, more[0])))
+      return false;
+  }
+  if (!patient || later.some(text => ONLY_HELP.test(text))) return false;
+  const inFirst = meaningsOf(rest.join(" "), patient);
+  if (!inFirst || !(isDead || (inFirst[0] && isDeath(inFirst[0]))))
+    return false;
+  const found: Meaning[] = isDead ? ["death", ...inFirst] : inFirst;
+  for (const text of later) {
+    const meanings = meaningsOf(text, patient);
+    if (!meanings) return false;
+    found.push(...meanings);
+  }
+  return (
+    found.some(isArranging) && isSettled(found, [message, ...later].join("\n"))
+  );
+}
+
+/**
+ * "My son is bleeding." "Is his father with you?" "He died.": that may be the father. The
+ * questions of Onesa are looked at for this only.
+ */
+function mayBeAnother(
+  patient: Patient,
+  death: string,
+  questions: string
+): boolean {
+  if (mentionsIn(death).length) return false;
+  return mentionsIn(questions).some(({ kin, whose }) => {
+    const isMan = kin < MEN.length;
+    const isWoman = !isMan && kin < MEN.length + WOMEN.length;
+    return (
+      kin !== patient.mention?.kin &&
+      // "Can a neighbour help you?"
+      whose !== "a" &&
+      !(isWoman && MALE.test(death)) &&
+      !(isMan && FEMALE.test(death))
+    );
+  });
 }
 
 // Before the emergency only a greeting or a question about travel, money or the shop is
@@ -667,10 +794,19 @@ function isHarmless(text: string): boolean {
   );
 }
 
-/** "My brother has chest pain now." "Our brother died yesterday.": that was another one. */
+/**
+ * "My brother has chest pain now." "Our brother died yesterday.": that was another one.
+ * "\w+day" means "today" too: then "my friend" and "my friend" can still be two.
+ */
 const isEarlierDeath = (emergency: string, text: string) =>
-  /\b(?:now|jetzt|izvozvi|khathesi)\b/.test(
-    emergency.replace(/\b(?:do|i am|we are)(?: \w+)? now\b/g, " ")
+  /\b(?:now|jetzt|gerade|zvino|izvozvi|khathesi|manje)\b/.test(
+    emergency
+      .replace(/\b(?:do|i am|we are)(?: \w+)? now\b/g, " ")
+      // "Ndoita sei zvino?" asks what to do now.
+      .replace(
+        /\b(?:sei|chii|senzeni|ngenzeni) (?:zvino|izvozvi|manje|khathesi)\b|\bzvino (?=[tn]d?oita)/g,
+        " "
+      )
   ) &&
   /\b(?:yesterday|last night|gestern|nezuro|izolo|\w+day)\b/.test(text) &&
   mentionsIn(text).length > 0;
@@ -693,8 +829,9 @@ export function isOverAfterDeath(messages: ChatMessage[]): boolean {
   const texts = said.map(simplify);
   if (!texts.slice(0, first).every(isHarmless)) return false;
   const since = texts.slice(first);
-  if (since.length === 1) return isToldAtOnce(since[0]);
   if (since.slice(1).some(text => isEarlierDeath(since[0], text))) return false;
+  if (isToldAtOnce(since)) return true;
+  const questions = questionsBefore(messages).slice(first);
   for (let last = since.length - 2; last >= 0; last -= 1) {
     const patient = patientIn(since.slice(0, last + 1).join("\n"));
     if (!patient) continue;
@@ -702,25 +839,30 @@ export function isOverAfterDeath(messages: ChatMessage[]): boolean {
     if (!isAbout(patient, later.join("\n"))) continue;
     const meanings = later.map(text => meaningsOf(text, patient));
     if (!meanings.every(Boolean)) continue;
-    // A bare "please help me" after the death can mean anything.
     const told = meanings.findIndex(meaning => meaning?.some(isDeath));
+    if (told < 0) continue;
+    // A bare "please help me" after the death can mean anything.
     if (later.slice(told + 1).some(text => ONLY_HELP.test(text))) continue;
+    const asked = questions.slice(1, last + told + 2).join("\n");
+    if (mayBeAnother(patient, later[told], asked)) continue;
     const found = meanings.flatMap(meaning => meaning ?? []);
-    const death = found.findIndex(isDeath);
-    const isCertain =
-      found.includes("death") &&
-      (!found.includes("just now") || IS_IN_HOSPITAL.test(later.join("\n")));
-    if (
-      death >= 0 &&
-      found
-        .slice(0, death)
-        .every(meaning => meaning === "usual" || meaning === "just now") &&
-      (isCertain ||
-        found.slice(death).includes("arranges") ||
-        (found.slice(death).includes("may arrange") &&
-          !IS_UNSURE.test(later.join("\n"))))
-    )
-      return true;
+    if (isSettled(found, later.join("\n"))) return true;
   }
   return false;
+}
+
+/** What Onesa asked before each message of the user */
+function questionsBefore(messages: ChatMessage[]): string[] {
+  const found: string[] = [];
+  let asked = "";
+  for (const { role, content } of messages) {
+    if (role === "user") {
+      found.push(asked);
+      asked = "";
+    } else {
+      const text = simplify(content.slice(0, 4000));
+      asked += ` ${(text.match(/[^.!?\n]+\?/g) ?? []).join(" ")}`;
+    }
+  }
+  return found;
 }

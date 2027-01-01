@@ -1,8 +1,13 @@
 import { describe, expect, it } from "vitest";
 import { isOverAfterDeath } from "./afterDeath";
 
+// "A: ..." is an answer of Onesa.
 const said = (messages: string[]) =>
-  messages.map(content => ({ role: "user", content }));
+  messages.map(content =>
+    content.startsWith("A: ")
+      ? { role: "assistant", content: content.slice(3) }
+      : { role: "user", content }
+  );
 
 // Each line is one chat. Somebody may still need help: the patient, a relative, or the
 // writer. The death can be unsure, or be that of somebody else, or of a phone.
@@ -1661,6 +1666,285 @@ const MAY_NEED_HELP: string[][] = [
     "My father had a stroke in London. What do I do?",
     "He almost died in the UK. What now?",
   ],
+  // Words with a second meaning, and "he" or "she" after a question of Onesa ("A:")
+  [
+    "My son is bleeding badly. What do I do?",
+    "A: Call 999 now and press hard on the wound with a clean cloth. Is his father or another adult with you?",
+    "He died. What do I do?",
+  ],
+  [
+    "My sister is unconscious. What do I do?",
+    "A: Is your mother there with you?",
+    "She died. What should I do?",
+  ],
+  [
+    "My daughter is choking. What do I do?",
+    "A: Call 999. Is her mother with you?",
+    "She died. What do I do?",
+  ],
+  [
+    "Mein Mann ist bewusstlos. Was soll ich tun?",
+    "A: Ist Ihr Nachbar Arzt? Kann er kommen?",
+    "Er ist gestorben. Was jetzt?",
+  ],
+  [
+    "Mudzimai wangu ari kubuda ropa zvakanyanya",
+    "A: Ane pamuviri here? Mwana ari sei?",
+    "Afa. Toita sei?",
+  ],
+  [
+    "The baby is not breathing. What do we do?",
+    "A: Call 999 now and start CPR. How is the mother?",
+    "She died. What do we do?",
+  ],
+  ["The baby is not breathing", "She died. What do we do now?"],
+  [
+    "Das Baby atmet nicht. Was soll ich tun?",
+    "A: Wie geht es der Mutter?",
+    "Sie ist gestorben. Was soll ich tun?",
+  ],
+  ["Das Baby atmet nicht", "Sie ist gestorben. Was soll ich tun?"],
+  [
+    "My baby is not breathing",
+    "A: How is the mother?",
+    "She died. What do I do?",
+  ],
+  [
+    "Gogo collapsed in Harare. Granny is bleeding badly",
+    "She died. What do we do now?",
+  ],
+  [
+    "My aunt is not breathing. My tete is unconscious",
+    "My tete died. What now?",
+  ],
+  [
+    "Gogo fainted this morning in Gweru. What do I do?",
+    "Granny passed away yesterday. How do I get home for the funeral?",
+  ],
+  [
+    "My father had a stroke in London",
+    "He couldn't make it today. Do we need a medical certificate to fly him home?",
+  ],
+  [
+    "My father had a stroke in London",
+    "He could not make it today. Can we fly him home next week?",
+  ],
+  [
+    "My mother fainted in Leeds",
+    "She couldn't make it. When can we bring her home?",
+  ],
+  [
+    "My father had a stroke in London",
+    "He could not make it yesterday. Can we take him home from the hospital tomorrow?",
+  ],
+  [
+    "My dad has chest pain in Harare. What do I do?",
+    "A: Please get him to the nearest hospital now.",
+    "He didn't make it today. What should we do?",
+  ],
+  [
+    "My father had a stroke in London",
+    "He didn't make it today. Can we fly him home tomorrow?",
+  ],
+  [
+    "My mum had a stroke in London",
+    "The doctors said she could not be saved. Can we fly her home this week?",
+  ],
+  [
+    "My mum had a stroke in London",
+    "The doctor said she couldn't survive. What do we do now?",
+  ],
+  [
+    "My father had a stroke in London",
+    "The doctors say he could not survive. Can we bring him home to Harare?",
+  ],
+  [
+    "My mum fainted this morning",
+    "She couldn't make it. We have a funeral today. What do we do?",
+  ],
+  [
+    "My mum fainted this morning",
+    "She couldn't make it. What about the funeral?",
+  ],
+  [
+    "My dad fainted in Leeds. What do I do?",
+    "He couldn't make it today. We need to fly to Harare for the funeral",
+  ],
+  [
+    "My mum collapsed in Harare. I'm in Leeds. What do I do?",
+    "A: Stay on the phone with her.",
+    "I lost her. What now?",
+  ],
+  [
+    "My mum collapsed. I am in Leeds and she is in Harare",
+    "I lost her. What do I do",
+  ],
+  [
+    "My son had a seizure in Harare. What do I do?",
+    "We lost him near Mbare. What do we do?",
+  ],
+  [
+    "My grandmother fainted in London",
+    "We lost her near Croydon this afternoon. What should we do?",
+  ],
+  ["My son fainted at home", "I lost him in Sandton. What do I do now?"],
+  [
+    "My son fainted this morning",
+    "He couldn't make it today. I need a certificate",
+  ],
+  [
+    "My daughter had a seizure",
+    "She couldn't make it yesterday. Can we get a certificate?",
+  ],
+  [
+    "My mum collapsed in Leeds. What do I do?",
+    "A: Has the ambulance taken her to hospital?",
+    "She's gone now. When can we bring her home?",
+  ],
+  [
+    "Mein Bruder erstickt. Was soll ich tun?",
+    "A: Kann er husten? Versuchen Sie, ihn zum Husten zu bringen.",
+    "Er hat es nicht geschafft! Hilfe!",
+  ],
+  [
+    "Mein Vater hatte einen Schlaganfall",
+    "A: Kann er lächeln und beide Arme heben?",
+    "Er hat es nicht geschafft. Was soll ich jetzt tun?",
+  ],
+  [
+    "Mein Vater hat Brustschmerzen. Ich habe 112 angerufen",
+    "Er hat es nicht geschafft. Was soll ich tun?",
+  ],
+  [
+    "Mein Kind reagiert nicht. Wir sind in Gweru",
+    "Er hat es nicht geschafft. Können wir ihn nach Harare bringen?",
+  ],
+  [
+    "Mein Vater hat Brustschmerzen",
+    "Er hat es nicht geschafft. Wir wollen ihn nach Harare bringen",
+  ],
+  [
+    "Mein Bruder bekommt keine Luft. Er ist in Harare",
+    "A: Hat er seinen Inhalator dabei?",
+    "Wir haben ihn verloren. Bitte helfen Sie uns",
+  ],
+  [
+    "Meine Mutter hat starke Brustschmerzen",
+    "A: Hat sie ihre Herztabletten da?",
+    "Wir haben sie leider verloren. Was sollen wir tun?",
+  ],
+  [
+    "Mein Sohn hatte einen Krampfanfall. Was soll ich tun?",
+    "Wir haben ihn in London verloren. Was sollen wir jetzt tun?",
+  ],
+  ["My father has chest pain. I called the doctor", "Vatisiya. Ndoita sei?"],
+  [
+    "My husband is bleeding badly. I called an ambulance. They are coming",
+    "Vatisiya. Toita sei?",
+  ],
+  [
+    "My mother is bleeding badly. I called an ambulance",
+    "Basishiyile. Senzeni?",
+  ],
+  [
+    "My dad has chest pain, we are in Gweru",
+    "He couldn't make it today. Tinoda kuvaendesa kuHarare",
+  ],
+  ["My father has chest pain", "He's gone. Tinoda kumuendesa kuHarare"],
+  ["My father has chest pain", "He is gone. Simsa njani eBulawayo?"],
+  [
+    "Mein Vater hat Brustschmerzen",
+    "Er hat es heute nicht geschafft. Tinoda kumuendesa kuHarare",
+  ],
+  [
+    "Mwana wangu haasi kufema zvino. Ndoita sei?",
+    "Mwana akafa nezuro. Batsirai",
+  ],
+  ["Umfowethu uyopha igazi manje", "Umfowethu ushonile izolo. Senzeni?"],
+  [
+    "Mein Kind ist gerade bewusstlos",
+    "Mein Kind ist gestern gestorben. Was sollen wir tun?",
+  ],
+  [
+    "My husband collapsed in Durban. What do I do?",
+    "He died. I can't believe it. How much does it take?",
+  ],
+  ["My father died of a stroke. My mother has chest pain now"],
+  ["My father died of a stroke. What do I do?"],
+  ["A man died of a stroke here. How do we bring him home?"],
+  ["He died of a stroke. My mother is the same now. How do we bring him home?"],
+  [
+    "My father died of a stroke. How do we bring him home?",
+    "My mother has chest pain",
+  ],
+  [
+    "My father died of a stroke. How do we bring him home?",
+    "My mother is the same now",
+  ],
+  [
+    "My father had a stroke and died. How do we bring him home?",
+    "Please help me",
+  ],
+  [
+    "My father had a stroke and died. How do we bring him home?",
+    "Now my mum collapsed",
+  ],
+  [
+    "My father had a stroke and died. How do we bring him home?",
+    "He is moving",
+  ],
+  [
+    "My father had a stroke and died. How do we bring him home?",
+    "I want to be with him",
+  ],
+  [
+    "My dad has collapsed in Harare. Who do I call for my mum?",
+    "He died last night",
+  ],
+  [
+    "My dad has collapsed. Who do I call? My mum too",
+    "He died last night. What do we do now?",
+  ],
+  ["My dad had a stroke", "He is gone", "I need a flight to Harare"],
+  ["My dad had a stroke", "He is dead", "I need a flight to Harare"],
+  [
+    "My dad had a stroke",
+    "He died last night",
+    "I need to get to Harare, mum is sick",
+  ],
+  ["Mein Vater atmet nicht", "Ist er gestorben?", "Was muss ich jetzt tun?"],
+  [
+    "Mein Vater atmet nicht",
+    "Leider ist er fast gestorben",
+    "Was muss ich jetzt tun?",
+  ],
+  [
+    "Mein Vater atmet nicht",
+    "Gestern ist meine Mutter gestorben",
+    "Was muss ich jetzt tun?",
+  ],
+  [
+    "My father had a stroke",
+    "She's in hospital",
+    "He died this morning. What now?",
+  ],
+  ["My father had a stroke in London. What do I do?", "He died… I think"],
+  ["My father had a stroke in London. What do I do?", "He died…?"],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died – or is he unconscious?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died - no he is moving",
+  ],
+  ["My father collapsed - my mother too", "He died. What do we do now?"],
+  ["Shamwari yangu haisi kufema", "Shamwari yake afa. Toita sei?"],
+  [
+    "My father had a stroke in Bulawayo. What do I do?",
+    "My mother is at Mpilo hospital",
+  ],
+  ["My friend is bleeding now", "My friend died today. What do we do?"],
 ];
 
 // The person has died, and the family asks what to do now.
@@ -2015,7 +2299,7 @@ const IS_OVER: string[][] = [
   ],
   [
     "Mein Vater hatte einen Schlaganfall in Berlin. Was soll ich tun?",
-    "Er hat es nicht geschafft. Wie bringen wir ihn nach Harare?",
+    "Er hat es leider nicht geschafft. Wie bringen wir ihn nach Harare?",
   ],
   [
     "Mein Vater hatte einen Schlaganfall in Berlin. Was soll ich tun?",
@@ -2571,6 +2855,229 @@ const IS_OVER: string[][] = [
   ["My friend collapsed. I am his wife", "He died. What now?"],
   ["Murume wangu haasi kufema", "Vashaya. Toita sei?"],
   ["My dad just collapsed", "My dad died last night. What now?"],
+  // Told at once and asked on, the phone's own spelling, and the German word order
+  [
+    "My father had a stroke in London and died. How do we bring him home?",
+    "What documents do we need?",
+  ],
+  [
+    "My father had a stroke in London and died. How do we bring him home?",
+    "A: I am so sorry. Is your mother with you?",
+    "What documents do we need?",
+    "Thank you",
+  ],
+  [
+    "My father had a stroke in London yesterday. He died this morning. How do we bring him home to Bulawayo?",
+    "What papers do we need?",
+  ],
+  [
+    "My brother collapsed and died in London. How do we bring his body home?",
+    "Who can help us with the funeral?",
+  ],
+  [
+    "My husband had a heart attack and died last night",
+    "How do I get his body home?",
+  ],
+  ["Hi, my father had a stroke and died. How do we bring him home?"],
+  [
+    "My dad has collapsed in Harare. Who do I call?",
+    "He died last night",
+    "How do we bring him home?",
+  ],
+  [
+    "My dad has collapsed in Harare. How do I call an ambulance?",
+    "He died last night. What do we do now?",
+  ],
+  [
+    "Meine Mutter ist zusammengebrochen. Wen soll ich anrufen?",
+    "Sie ist gestorben. Was sollen wir jetzt tun?",
+  ],
+  ["My dad had a stroke", "He died last night", "I need a flight to Harare"],
+  [
+    "My dad had a stroke",
+    "He died last night",
+    "We need flights to Harare for the funeral",
+  ],
+  [
+    "My dad had a stroke",
+    "He died last night",
+    "How much is a flight to Harare?",
+  ],
+  [
+    "Mein Vater hatte einen Schlaganfall",
+    "Er ist gestorben",
+    "Ich brauche einen Flug nach Harare zur Beerdigung",
+  ],
+  ["My dad died from a stroke this morning", "How do we bring his body home?"],
+  ["My father died of a stroke. How do we bring him home?"],
+  [
+    "Hi, my dad died of a heart attack in Manchester. How do we bring him home?",
+  ],
+  [
+    "My dad passed away last night. He had a heart attack. How do we bring him home?",
+  ],
+  [
+    "My dad died of a heart attack in London",
+    "We want to bury him in Zimbabwe",
+  ],
+  [
+    "My mother passed away after a stroke",
+    "How do we bring her home to Zimbabwe?",
+    "Thank you so much",
+  ],
+  [
+    "Meine Mutter ist nach einem Schlaganfall gestorben. Welche Papiere brauchen wir?",
+  ],
+  [
+    "My father died of a stroke in London. How do we bring him home to Harare?",
+    "Which papers do we need?",
+  ],
+  [
+    "My dad had a stroke",
+    "He died last night",
+    "How do we bring him home?",
+    "Ok thank you",
+  ],
+  [
+    "Mein Vater hatte einen Schlaganfall",
+    "Er ist gestorben. Was nun?",
+    "Vielen Dank für Ihre Hilfe",
+  ],
+  [
+    "Mein Vater atmet nicht",
+    "Leider ist er gestorben",
+    "Was muss ich jetzt tun?",
+  ],
+  [
+    "Mein Vater atmet nicht",
+    "Heute Nacht ist er gestorben. Was müssen wir jetzt tun?",
+  ],
+  [
+    "Mein Vater atmet nicht",
+    "Er hat es leider nicht geschafft. Was sollen wir jetzt tun?",
+  ],
+  [
+    "Mein Vater atmet nicht",
+    "Er hat es nicht geschafft. Wie bringen wir ihn nach Hause?",
+  ],
+  [
+    "Mein Vater atmet nicht",
+    "Er hat es nicht geschafft. Welche Papiere brauchen wir?",
+  ],
+  [
+    "Mein Vater atmet nicht",
+    "Wir haben ihn verloren. Welche Papiere brauchen wir?",
+  ],
+  [
+    "Mein Vater atmet nicht",
+    "Ich habe meinen Vater verloren. Was soll ich jetzt tun?",
+  ],
+  [
+    "My mother had a stroke",
+    "She's in hospital",
+    "She died this morning",
+    "How do we bring her home?",
+  ],
+  [
+    "My mother had a stroke",
+    "She is in the ICU",
+    "She died this morning. What do we do now?",
+  ],
+  [
+    "My father had a stroke in Bulawayo. What do I do?",
+    "He died at Mpilo hospital this morning. What do we do now?",
+  ],
+  [
+    "My father had a stroke in Bulawayo. What do I do?",
+    "He died at St Mary's Hospital. What do we do now?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died… What do we do now?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died - what do we do now?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died — what do we do now?",
+  ],
+  [
+    "My mum had a stroke, she's 72. What do I do?",
+    "She died. What do we do now?",
+  ],
+  ["Hanzvadzi yangu haisi kufema", "Afa. Toita sei?"],
+  ["Shamwari yangu haisi kufema", "Afa. Toita sei?"],
+  [
+    "My father had a stroke in London",
+    "He didn't make it. What should we do now?",
+  ],
+  [
+    "My father had a stroke in London",
+    "He didn't make it last night. What should we do now?",
+  ],
+  [
+    "My father had a stroke in London",
+    "He couldn't make it. How do we bring him home?",
+  ],
+  [
+    "My father had a stroke in London",
+    "We lost him in London. How do we get him home?",
+  ],
+  [
+    "My father had a stroke in London",
+    "We lost him last night. What do we do now?",
+  ],
+  ["My father had a stroke in London", "I lost him. How do I bring him home?"],
+  ["My father had a stroke in London", "I lost my dad. What do I do now?"],
+  [
+    "My father has chest pain. I called an ambulance",
+    "He didn't make it. What now?",
+  ],
+  [
+    "My father has chest pain. I called an ambulance",
+    "Vatisiya. Tovaendesa sei kumusha?",
+  ],
+  ["Baba havasi kufema", "Vatisiya. Toita sei?"],
+  [
+    "My father had a stroke in London",
+    "A: Is your mother with you?",
+    "He died. What do we do now?",
+  ],
+  [
+    "My father had a stroke in London",
+    "A: Is there a neighbour who can help?",
+    "He died. What do we do now?",
+  ],
+  [
+    "My father had a stroke in London",
+    "A: How is your father now?",
+    "He died. What do we do now?",
+  ],
+  [
+    "My father had a stroke in London",
+    "A: Is your brother with you?",
+    "My father died. What do we do now?",
+  ],
+  ["My baby is not breathing", "She died. What do we do now?"],
+  ["Mwana haasi kufema zvino. Ndoita sei?", "Afa. Toita sei?"],
+  ["Baba havasi kufema. Ndoita sei zvino?", "Baba vafa nezuro. Toita sei?"],
+  [
+    "My mum had a stroke",
+    "She couldn't make it. We need to arrange the funeral",
+  ],
+  ["My mum had a stroke", "She passed away. What about the funeral?"],
+  ["My mum had a stroke", "She died. When can we bring her home?"],
+  ["My mum had a stroke", "She died. How do we get a certificate?"],
+  [
+    "My mum had a stroke",
+    "She died. How long does it take? How much does it cost?",
+  ],
+  [
+    "My father is not breathing - what do I do?",
+    "He died last night. What do we do now?",
+  ],
 ];
 
 describe("isOverAfterDeath", () => {
@@ -2582,6 +3089,17 @@ describe("isOverAfterDeath", () => {
   it.each(IS_OVER.map(chat => [chat.join(" / "), chat] as const))(
     "is over: %s",
     (_name, chat) => expect(isOverAfterDeath(said(chat))).toBe(true)
+  );
+
+  // Nearly every family asks a second question.
+  it.each(IS_OVER.filter(chat => chat.length === 1).map(([text]) => [text]))(
+    "stays over with the next question: %s",
+    text => {
+      for (const next of ["Thank you", "What documents do we need?"])
+        expect(isOverAfterDeath(said([text, next]))).toBe(true);
+      for (const next of ["Now my mother collapsed", "Please help me", "Wait"])
+        expect(isOverAfterDeath(said([text, next]))).toBe(false);
+    }
   );
 
   // Two people, or one who may be the writer: the death of one says nothing of the other.

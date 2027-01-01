@@ -253,8 +253,8 @@ describe("a reply to someone who has lost a person", () => {
     ],
     [`Mein Beileid. Bitte beachten Sie, dass ${nein}.`, "Mein Beileid."],
     [
-      `Mein Beileid. Auch wenn ${nein}, hilft unsere Seite.`,
-      "Mein Beileid. Hilft unsere Seite.",
+      `Mein Beileid. Falls er versichert war, ${nein.replace(/^ich (.*) kann$/, "kann ich $1")}, aber der Anbieter erklärt Ihnen, welche Unterlagen nötig sind.`,
+      "Mein Beileid. Der Anbieter erklärt Ihnen, welche Unterlagen nötig sind.",
     ],
     [
       "Mein Beileid, ich kann keine persönliche Finanz- oder Versicherungsberatung geben, aber unsere Seite hilft.",
@@ -303,6 +303,20 @@ describe("a reply to someone who has lost a person", () => {
     "Ich kann keine persönliche Finanz- oder Versicherungsberatung geben und verweise Sie auf unsere [Care-Seite](/care).",
     "I can't access his insurance records, so please ask the embassy for advice.",
     "I do not know whether he had insurance, so ask his employer or Citizens Advice.",
+    "I don't know whether your father had travel insurance – if he did, call the insurer first, as they can advise on bringing him home.",
+    "I can't check his insurance for you, please ask the insurer for advice.",
+    "I cannot say whether your mother's insurance covers an ambulance, call for one now and they will advise you what to do until it comes.",
+    `${no}, or name insurers, banks or transfer services, but I can help with the papers.`,
+    `${no}, book the flight or accept payments.`,
+    `${no}, arrange the repatriation, or take payments, but a funeral director can.`,
+    `${no}, but can point you to our [Care page](/care).`,
+    `${no}, e.g. on which cover to choose.`,
+    `When it comes to funeral cover, repatriation and costs, ${no}, but our [Care page](/care) can help.`,
+    `If he had travel insurance, call the insurer first, ${no}.`,
+    `Auch wenn ${nein}, hilft Ihnen unsere Seite.`,
+    `Da ${nein}, sollten Sie den Anbieter fragen.`,
+    "Handikwanisi kupa mazano emari uye einishuwarenzi, asi [Care page](/care) inogona kubatsira.",
+    "Angikwazi ukunikeza iseluleko sezimali njalo lesomshwalense, kodwa [Care page](/care) ingakusiza.",
   ])("leaves a sentence that cannot be cut cleanly: %s", reply =>
     expect(removeRefusal(reply)).toBe(reply)
   );
@@ -351,10 +365,22 @@ describe("a reply to someone who has lost a person", () => {
     [
       [
         "Mein Vater hatte einen Schlaganfall in Berlin",
-        "Wir haben ihn verloren. Was nun?",
+        "Wir haben ihn verloren. Welche Papiere brauchen wir?",
       ],
       true,
     ],
+    // He may have lost his inhaler.
+    [
+      [
+        "Mein Vater hatte einen Schlaganfall in Berlin",
+        "Wir haben ihn verloren. Was nun?",
+      ],
+      false,
+    ],
+    [[stroke, "He died. How should I manage my finances now?"], false],
+    [[stroke, "He died. I need financial advice"], false],
+    [[stroke, "He died. Do you recommend EcoSure?"], false],
+    [[stroke, "Er ist gestorben. Wie regle ich jetzt meine Finanzen?"], false],
     [[stroke, "He is 70"], false],
   ])("knows when nobody asked about money: %j", (said, expected) =>
     expect(

@@ -44,6 +44,7 @@ const MONEY = new RegExp(
 const INHERITANCE = new RegExp(
   [
     "\\b(?:inherit\\w*|estate|debts?|owe[sd]?|mortgages?|societ(?:y|ies)|polic(?:y|ies)|funeral (?:plans?|cover)|(?:a|the|his|her|my|which|what|best|good) plan|providers?|old mutual|nyaradzo|doves|first mutual|zimnat|cash|house|property|land|assets?|(?:a|his|her|the) will|accounts?|credit|lend\\w*|grants?|compensation|assur\\w*|lump sum|benefits?|payouts?|pounds|burial (?:club|society)|funds?|budget|gofundme|stokvel|mukando)\\b",
+    "\\b(?:financ\\w*|finanz\\w*|tax(?:es)?|salary|wages|income|expenses|charges|deposit|fundrais\\w*|cheap\\w*|ecosure|remitly|wise|business|how much|(?:his|her|the) car|steuer\\w*|gehalt)\\b",
     "\\b(?:sell|rent out|buy|verkaufen|kaufen|vermieten)\\b|\\d{4,}",
     "\\b(?:erbe\\w*|erbt|erbteil\\w*|erbschaft\\w*|erbschein|geerbt|schulden|ersparnis\\w*|verm(?:ö|oe)gen|haus|grundst(?:ü|ue)ck\\w*|nachlass|testament|konto|sparbuch|darlehen|sterbegeld|sterbekasse|\\w*rente|\\w*vorsorge)\\b",
     "\\b(?:nhaka|zvikwereti|pfuma|imba yake|ilifa|i[sz]ikwelede|indlu yakhe|imfuyo)\\b",
@@ -183,6 +184,20 @@ const ANY_REFUSAL = new RegExp(
   `${REFUSAL_PATTERN.split(GAP).join(`(?:(?!${BUT}|\\bso\\b)[^.!?;:\\n]){0,60}`)}|\\bich\\b${GAP}\\bkein\\w*${GAP}(?:finanz|versicherung)${GAP}?(?:berat|empfehl|ratschl|\\brat\\b|tipps)\\w*${GAP}?\\b(?:kann|darf)\\b`,
   "i"
 );
+// Only these are cut. "I can't check his insurance, please ask the insurer for advice" and
+// "I don't know if he had insurance. If he did, they can advise you" help the family.
+const ONLY_REFUSES = new RegExp(
+  [
+    "^i(?: can(?:not|['’]t| not)|(?: am|['’]m) (?:not able|unable) to| do(?:n['’]t| not))\\W+(?:give|offer|provide|share)(?: you)?(?: with)?(?: any)?(?:,? (?:personal|personali[sz]ed|individual|specific|direct|professional|financial|insurance|money|legal|medical|tax|investment|and|or|/)(?:/\\w+)?)*,? advi[cs]e\\b",
+    "^(?:ich(?: (?:kann|darf))?|(?:kann|darf) ich)(?: (?:ihnen|euch|dir|leider|hier|jedoch|aber|dazu|auch|an dieser stelle))*\\W+kein\\w*(?:,? (?:pers(?:ö|oe)nliche\\w*|individuelle\\w*|konkrete\\w*|[\\wäöü]*[-‑]|oder|und|bzw\\.?))* [\\wäöü‑-]*(?:finanz|versicherung)[\\wäöü‑-]*(?:,?(?: oder| und)? [\\wäöü‑-]+){0,3}? ?\\b(?:geben|anbieten|leisten)\\b",
+    "^handi(?:kwanis|gon)|^angi(?:kwazi|kwanisi|ngeke)",
+  ].join("|"),
+  "i"
+);
+// What stays must be a sentence of its own, not "Banks or transfer services, but ...",
+// "Book the flight" or "Hilft Ihnen unsere Seite".
+const IS_SENTENCE =
+  /^[\s*_>"'“]*(?:\[|(?:i|i['’]\w+|we|you|he|she|it|they|our|the|these|this|that|there|here|please|ask|contact|speak|call|check|visit|see|an?|any|each|most|some|your|his|her|if|for(?! (?:example|instance))|once|when|ich|wir|sie|er|es|unsere?|die|der|das|bitte|hier|eine?|fragen sie|wenden sie|tarisai|ndinogona|ndapota|ngicela|ngingakutshela|sicela)(?![\w'’-]))/i;
 const IN_BRACKETS = /\s*\([^()\n]*\)/g;
 const WITH_LINKS = /\]\(/;
 // A second refusal belongs to the first: "..., or recommend a company"
@@ -210,7 +225,7 @@ const IS_OPENING = new RegExp(
 // A longer text is no opening, and a repeated one would take the pattern very long.
 const isOpening = (text: string) => text.length <= 120 && IS_OPENING.test(text);
 const IS_HALF_SENTENCE =
-  /^(?:in terms of|with regards? to|on the|as|while|although|though|if|when|for|at|about|regarding|because|since|als|wenn|auch wenn|obwohl|da|weil|zu|bei|was)\b/i;
+  /^(?:in terms of|with re(?:gards?|spect) to|on|as|while|although|though|even if|if|in case|should|whether|when|before|after|for|at|about|regarding|concerning|because|since|als|wenn|auch wenn|falls|sofern|sollten?|obwohl|da|weil|zu|bei|was)\b/i;
 
 /** Cuts only the refusal. A sentence that cannot be cut cleanly stays as it is. */
 function withoutRefusal(sentence: string): string | null {
@@ -219,6 +234,7 @@ function withoutRefusal(sentence: string): string | null {
   );
   const refusal = ANY_REFUSAL.exec(text);
   if (!refusal) return text;
+  if (!ONLY_REFUSES.test(text.slice(refusal.index))) return sentence;
   const beforeIt = text.slice(0, refusal.index);
   const breaks = Array.from(beforeIt.matchAll(PART_BREAK));
   const last = breaks.at(-1);
@@ -230,19 +246,24 @@ function withoutRefusal(sentence: string): string | null {
     ""
   );
   const isLabel = last?.[0] === ":" && plain(before).split(/\s+/).length <= 4;
-  const isHalf =
-    /^[,:]$/.test(last?.[0] ?? "") &&
-    IS_HALF_SENTENCE.test(plain(before)) &&
-    !/[,;:]/.test(before) &&
-    !WITH_LINKS.test(before);
+  const mayBeHalf =
+    /^[,:]$/.test(last?.[0] ?? "") && IS_HALF_SENTENCE.test(plain(before));
+  // "If he had travel insurance, call the insurer first, I cannot give ..."
+  if (mayBeHalf && /[,;:]/.test(before)) return sentence;
+  const isHalf = mayBeHalf && !WITH_LINKS.test(before);
   // "Bitte haben Sie Verständnis dafür, dass"
   const isStump = /^dass$/i.test(plain(lead));
   if (isStump && breaks.length > 1) return sentence;
   if (isLabel || isHalf || isStump || isOpening(plain(before))) before = "";
   const afterIt = text.slice(refusal.index + refusal[0].length);
   const rest = afterIt.slice(REST_OF_REFUSAL.exec(afterIt)![0].length);
-  if (NO_SENTENCE.test(rest)) return sentence;
-  const after = withoutRefusal(rest.replace(JOINS_AT_START, "")) ?? "";
+  const next = rest.replace(JOINS_AT_START, "");
+  if (
+    NO_SENTENCE.test(rest) ||
+    (/[a-z]/i.test(next) && !IS_SENTENCE.test(next) && !ANY_REFUSAL.test(next))
+  )
+    return sentence;
+  const after = withoutRefusal(next) ?? "";
   const end = /[.!?…]*[)"'”*_]*\s*$/.exec(text)![0];
   const parts = [
     before && `${before}${/[a-z]/i.test(after) ? "." : end || "."}`,
