@@ -1417,6 +1417,124 @@ const MAY_NEED_HELP: string[][] = [
   ],
   ["My brother is having chest pain now", "Our brother died on Monday"],
   ["My father is not breathing", "He just died. What do I do?"],
+  [
+    "Mein Cousin ist bewusstlos und meine Cousine blutet stark am Kopf. Was soll ich tun?",
+    "Er ist gestorben. Was soll ich jetzt tun?",
+  ],
+  [
+    "Mein Freund atmet nicht. Meine Freundin blutet stark",
+    "Er ist gestorben. Was nun?",
+  ],
+  ["Mein Freund atmet nicht", "Meine Freundin ist gestorben. Was nun?"],
+  ["Mein Freund atmet nicht", "Sie ist gestorben. Was nun?"],
+  [
+    "Ein Mann ist bewusstlos. Mein Mann blutet stark",
+    "Er ist gestorben. Was nun?",
+  ],
+  ["Ein Mann atmet nicht", "Mein Mann ist gestorben. Was nun?"],
+  ["Mein Mann blutet stark", "Der Mann ist gestorben. Was nun?"],
+  [
+    "Eine Frau atmet nicht und meine Frau blutet am Kopf",
+    "Sie ist gestorben. Was nun?",
+  ],
+  [
+    "A child is not breathing. My child is bleeding badly",
+    "The child died. What do we do now?",
+  ],
+  [
+    "The child is not breathing. My child is bleeding badly",
+    "The child died. What do we do now?",
+  ],
+  [
+    "A friend is not breathing. My friend is bleeding badly",
+    "He died. What do we do now?",
+  ],
+  ["My mother is not breathing", "The mother died. What now?"],
+  [
+    "Mukadzi haasi kufema. Mudzimai wangu ari kubuda ropa",
+    "Mukadzi afa. Toita sei?",
+  ],
+  [
+    "Murume haasi kufema. Murume wangu ari kubuda ropa",
+    "Murume afa. Toita sei?",
+  ],
+  [
+    "Mein Mann blutet stark. Der Mann ist bewusstlos",
+    "Er ist gestorben. Was nun?",
+  ],
+  [
+    "My little brother is not breathing and my brother is bleeding badly",
+    "He died. What now?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He is no more in hospital. What do we do now?",
+  ],
+  [
+    "My dad is vomiting blood",
+    "He is no more in the hospital. Can we bring him home?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He is no more at home. What now?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He is no more in Harare. What do we do?",
+  ],
+  ["My father is not breathing", "He died, 2 minutes ago. What do I do?"],
+  ["My father is not breathing", "He died. Just now. What do I do?"],
+  ["My father is not breathing", "He died", "2 minutes ago", "What do I do?"],
+  ["My mother is unconscious", "Now she died. Please help me"],
+  [
+    "Mein Vater atmet nicht",
+    "Er ist gestorben, vor 2 Minuten. Was soll ich tun?",
+  ],
+  ["Amai havasi kufema", "Vafa, zvino. Ndoita sei?"],
+  ["Umama kaphefumuli", "Ushonile, khathesi. Ngicela uncedo"],
+  ["The baby is not breathing and she fainted", "The baby died. What do I do?"],
+  [
+    "The baby is not breathing. She has severe chest pain",
+    "We lost the baby. What do we do now?",
+  ],
+  [
+    "The baby is not breathing, she cannot stand up",
+    "The baby died. What do I do?",
+  ],
+  [
+    "The baby is not breathing and she is unconscious",
+    "The baby died. What do I do?",
+  ],
+  [
+    "The baby is not breathing. She is very weak and cold",
+    "The baby died. What do I do?",
+  ],
+  ["Mwana haasi kufema, vadonha", "Mwana afa. Toita sei?"],
+  ["Mwana haasi kufema", "Vafa. Toita sei?"],
+  [
+    "My son is not breathing. We are in Mutare",
+    "He is gone. We now need to get him to Harare",
+  ],
+  [
+    "My son is not breathing. We are in Mutare",
+    "He is gone. Now we need to get him to Harare",
+  ],
+  [
+    "My son is not breathing. We are in Mutare",
+    "He is gone. Please help us get him to Harare",
+  ],
+  [
+    "Mein Sohn atmet nicht. Wir sind in Mutare",
+    "Er ist tot. Wir müssen ihn jetzt nach Harare bringen",
+  ],
+  ["Baba havasi kufema. Ari kubuda ropa", "Baba vafa. Toita sei?"],
+  [
+    "Mwanasikana wangu haasi kufema. Vari kubuda ropa",
+    "Mwanasikana afa. Toita sei?",
+  ],
+  ["My father is not breathing", "He died", "Us"],
+  ["Umkami kaphefumuli", "He died. What now?"],
+  ["Indoda yami uyopha igazi. Umkami kaphefumuli", "Ushonile. Senzeni?"],
 ];
 
 // The person has died, and the family asks what to do now.
@@ -2079,6 +2197,74 @@ const IS_OVER: string[][] = [
     "My father is very sick in hospital in London. He can't breathe",
     "He died last night. What papers do we need?",
   ],
+  ["Umkami kaphefumuli", "She died. How do we bring her home?"],
+  ["Mein Freund atmet nicht", "Er ist gestorben. Was nun?"],
+  ["Meine Freundin atmet nicht", "Meine Freundin ist gestorben. Was nun?"],
+  [
+    "Mein Cousin ist bewusstlos",
+    "Mein Cousin ist gestorben. Was soll ich tun?",
+  ],
+  ["Unser Nachbar atmet nicht", "Er ist gestorben. Was nun?"],
+  ["Ein Mann atmet nicht", "Der Mann ist gestorben. Was nun?"],
+  [
+    "A man collapsed. The man is not breathing",
+    "The man died. What do we do now?",
+  ],
+  ["A friend collapsed in Durban", "My friend died. What do we do now?"],
+  ["Our neighbour is not breathing", "The neighbour died. What do we do now?"],
+  ["Mein Baby atmet nicht", "Das Baby ist gestorben. Was sollen wir tun?"],
+  ["Das Baby atmet nicht", "Das Baby ist gestorben. Was nun?"],
+  ["My baby is not breathing", "The baby died. What do we do now?"],
+  [
+    "The baby is not breathing. She is blue",
+    "The baby died. What do we do now?",
+  ],
+  ["My baby is not breathing. He is unconscious", "He died. What now?"],
+  ["My child fell and is unconscious", "My child died. What do we do?"],
+  ["My child is not breathing. He collapsed", "He died. What do we do now?"],
+  ["My dad collapsed. Dad is not breathing", "Dad died. What do we do now?"],
+  ["He's not breathing", "He is no more. What do we do?"],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He is no more. What papers do we need?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "My father is no more. What now?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died, yesterday. What now?",
+  ],
+  [
+    "My father is not breathing",
+    "He died in hospital, 2 minutes ago. What now?",
+  ],
+  [
+    "My father is not breathing",
+    "He died, just now. How do we bring him home?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He is gone. How do we bring his body to Harare please?",
+  ],
+  [
+    "My father had a stroke in London. What do I do?",
+    "He died. We now need to get him to Harare",
+  ],
+  ["Baba havasi kufema. Vari kubuda ropa", "Vafa. Toita sei?"],
+  ["Mwana wangu haasi kufema", "Mwana afa. Toita sei?"],
+  ["Mwana haasi kufema", "Afa. Toita sei?"],
+  [
+    "Mein Vater hatte einen Schlaganfall in Berlin",
+    "Er ist gestorben. Welche Papiere braucht man?",
+  ],
+  [
+    "My husband collapsed in Durban",
+    "He died",
+    "We are in Harare",
+    "What do we do?",
+  ],
 ];
 
 describe("isOverAfterDeath", () => {
@@ -2117,6 +2303,40 @@ describe("isOverAfterDeath", () => {
         expect(isOverAfterDeath(said([...start, end])), start.join(" / ")).toBe(
           false
         );
+  });
+
+  // "Ein Mann" is not "mein Mann", and "Freund" is not "Freundin".
+  it.each([
+    ["Mein Freund atmet nicht", "Meine Freundin blutet stark"],
+    ["Mein Cousin atmet nicht", "Meine Cousine blutet stark"],
+    ["Mein Partner atmet nicht", "Meine Partnerin blutet stark"],
+    ["Mein Nachbar atmet nicht", "Meine Nachbarin blutet stark"],
+    ["Mein Kollege atmet nicht", "Meine Kollegin blutet stark"],
+    ["Ein Mann atmet nicht", "Mein Mann blutet stark"],
+    ["Der Mann atmet nicht", "Mein Mann blutet stark"],
+    ["Eine Frau atmet nicht", "Meine Frau blutet stark"],
+    ["A child is not breathing", "My child is bleeding badly"],
+    ["The child is not breathing", "My child is bleeding badly"],
+    ["A friend is not breathing", "My friend is bleeding badly"],
+    ["My little brother is not breathing", "My brother is bleeding badly"],
+    ["Murume haasi kufema", "Murume wangu ari kubuda ropa"],
+    ["Mukadzi haasi kufema", "Mudzimai wangu ari kubuda ropa"],
+    ["Indoda yami kaphefumuli", "Umkami uyopha igazi"],
+  ])("keeps the line when two have a similar name: %s / %s", (one, two) => {
+    for (const [first, second] of [
+      [one, two],
+      [two, one],
+    ])
+      for (const start of [
+        [`${first}. ${second}`],
+        [`${first} and ${second[0].toLowerCase()}${second.slice(1)}`],
+        [first, second],
+      ])
+        for (const end of ["He died. What now?", "She died. What now?"])
+          expect(
+            isOverAfterDeath(said([...start, end])),
+            start.join(" / ")
+          ).toBe(false);
   });
 
   // Each of these may mean that somebody still needs help, wherever it stands.
