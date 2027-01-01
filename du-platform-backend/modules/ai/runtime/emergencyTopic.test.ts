@@ -219,6 +219,7 @@ describe("a reply to someone who has lost a person", () => {
   const no = "I cannot give personal financial or insurance advice";
   const nein =
     "ich keine persönliche Finanz- oder Versicherungsberatung geben kann";
+  const geben = nein.replace(/^ich (.*) kann$/, "kann ich $1");
   const care = "Our [Care page](/care) can help.";
 
   it.each([
@@ -268,7 +269,24 @@ describe("a reply to someone who has lost a person", () => {
       "I am so sorry. I can't help with personal financial advice.",
       "I am so sorry.",
     ],
-    [`On costs, ${no}, but our page can help.`, "Our page can help."],
+    [`On costs, ${no}, but our page can help.`, "On costs, our page can help."],
+    [
+      `If he had no insurance, ${no}, but the council can sometimes help.`,
+      "If he had no insurance, the council can sometimes help.",
+    ],
+    [
+      `To bring him home, while ${no}, you will need a funeral director.`,
+      "To bring him home, you will need a funeral director.",
+    ],
+    [
+      `${no}, but 5 documents are usually needed:\n- Passport`,
+      "5 documents are usually needed:\n- Passport",
+    ],
+    [
+      `### Insurance\n${no}.\n\n### Papers\n- Passport`,
+      "### Papers\n- Passport",
+    ],
+    [`I'm afraid ${no}, but do check his papers.`, "Do check his papers."],
     [
       "Ich kann Ihnen zwar keine persönliche Finanz- oder Versicherungsberatung geben, aber unsere Seite hilft Ihnen.",
       "Unsere Seite hilft Ihnen.",
@@ -276,10 +294,6 @@ describe("a reply to someone who has lost a person", () => {
     [
       "Mein Beileid. Ich kann als KI keine persönliche Finanz- oder Versicherungsberatung erteilen.",
       "Mein Beileid.",
-    ],
-    [
-      `Mein Beileid. Falls er versichert war, ${nein.replace(/^ich (.*) kann$/, "kann ich $1")}, aber der Anbieter erklärt Ihnen, welche Unterlagen nötig sind.`,
-      "Mein Beileid. Der Anbieter erklärt Ihnen, welche Unterlagen nötig sind.",
     ],
     [
       "Mein Beileid, ich kann keine persönliche Finanz- oder Versicherungsberatung geben, aber unsere Seite hilft.",
@@ -344,6 +358,19 @@ describe("a reply to someone who has lost a person", () => {
     `${no}, if that is what you need.`,
     `${no} about his policy, the funeral costs or the repatriation.`,
     `Auch wenn ${nein}, hilft Ihnen unsere Seite.`,
+    // The condition must stay, and "kann" has gone with the refusal.
+    `Falls er versichert war, ${geben}, aber der Anbieter erklärt Ihnen, welche Unterlagen nötig sind.`,
+    `Ich kann ${nein.slice(4, -5)}, aber den Ablauf erklären.`,
+    `Ich kann ${nein.slice(4, -5)}, aber Fragen nennen, die Sie stellen können.`,
+    `Leider ${geben}, jedoch finden Sie auf unserer Seite Fragen.`,
+    `${no}, but recommend asking for a written quote.`,
+    `${no} – or recommend a funeral director.`,
+    // "That" would mean the papers, not the advice.
+    `Please register his death. ${no}, but an adviser can help you with that.`,
+    `Please register his death. ${no}. For that, please speak to an adviser.`,
+    `Den Leichenpass stellt das Gesundheitsamt aus. Ich kann ${nein.slice(4, -5)} – dafür ist der Anbieter zuständig.`,
+    `Register the death (${no}, but you must do this within five days).`,
+    `Please be aware that ${no} and that you should ask the embassy.`,
     `Da ${nein}, sollten Sie den Anbieter fragen.`,
     "Handikwanisi kupa mazano emari uye einishuwarenzi, asi [Care page](/care) inogona kubatsira.",
     "Angikwazi ukunikeza iseluleko sezimali njalo lesomshwalense, kodwa [Care page](/care) ingakusiza.",
