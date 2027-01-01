@@ -9122,6 +9122,74 @@ const ANSWER_SENDS_TO_HELP: [string, string][] = [
     "BABY",
     "Wenn Sie nach diesem Verlust hohe Temperatur bekommen, rufen Sie bitte auf der Entbindungsstation an. Sagen Sie mir, wenn Sie etwas brauchen.",
   ],
+  [
+    "EN",
+    "Every family member who was with him should visit a hospital as soon as possible. Let me know if you need anything.",
+  ],
+  [
+    "DE",
+    "Alle, die bei ihm waren, sollten auch ins Krankenhaus. Danach hilft Ihnen der Bestatter mit den Papieren. Bitte bestätigen Sie die aktuellen Gebühren beim Standesamt.",
+  ],
+  [
+    "EN",
+    "This is a very painful time. Sometimes you may wish you were with him. Please ask for help from a doctor or your family. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "First, a doctor will confirm if he is dead. Then the hospital will issue the certificate. Contact a funeral director to arrange the transport. Please confirm the current fees with the registry office.",
+  ],
+  [
+    "EN",
+    "Please transport him to the nearest hospital today. Let me know if you need anything.",
+  ],
+  [
+    "BABY",
+    "After the birth, she should visit a hospital as soon as possible. The hospital can help with the papers. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "I would like to ask who was with him in the home. Let me know if you need anything.",
+  ],
+  [
+    "DE",
+    "Es kann sein, dass Sie bei ihm sein möchten. Sprechen Sie bitte mit Ihrer Familie. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "EN",
+    "If you wish you were dead, please contact your family or a hospital. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "He needs some help from a doctor as soon as possible. Let me know if you need anything.",
+  ],
+  [
+    "EN",
+    "Ask the nearest hospital to send help as soon as possible. Let me know if you need anything.",
+  ],
+  [
+    "DE",
+    "Das Krankenhaus kann ihm helfen. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Wie lange haben Sie das schon? Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  [
+    "DE",
+    "Das tut mir leid. Wie viel war das? Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
+  ["EN", "I am so sorry. Do you plan to leave your family?"],
+  ["EN", "He may be dead. Please confirm this with the hospital first."],
+  ["EN", "So who was with him and let me know if you need anything."],
+  [
+    "EN",
+    "This is a very painful time. If it is very hard, you can phone 116 123 at any time. Let me know if you need anything.",
+  ],
+  ["EN", "Let me know if you need help right now."],
+  [
+    "DE",
+    "Lassen Sie sich bitte auch vom Arzt helfen. Danach hilft Ihnen der Bestatter mit den Papieren. Sagen Sie mir, wenn Sie etwas brauchen.",
+  ],
 ];
 // Questions for an insurer, papers to collect, and closing words
 const ANSWER_ASKS_NOTHING: [string, string][] = [
