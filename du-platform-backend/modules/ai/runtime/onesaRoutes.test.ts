@@ -466,6 +466,9 @@ describe("Onesa public chat route", () => {
       "Is anyone else hurt? If so, call your local emergency number now.",
       "If a doctor has not confirmed this, call 999 or 112 now and continue CPR.",
       "Are you thinking of ending your life?",
+      "Are you safe? Are you hurt?",
+      "Drive him to the nearest hospital so that a doctor can check him.",
+      "Please check first whether he is breathing and has a pulse.",
     ])("says whom to call when the new answer itself warns: %s", async warning => {
       const said = ["My brother is bleeding badly in Masvingo. What do I do?", "He died. What do we do now?"];
       const reply = await ask(said, `${sorry} ${warning}`);

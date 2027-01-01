@@ -726,6 +726,35 @@ describe("a reply to someone who has lost a person", () => {
     expect(removeRefusal(reply!)).toBe(expected ?? reply)
   );
 
+  it.each([
+    [
+      "I am so sorry for your loss. Our [Care page](/care) links to providers who can bring him home, but as an AI assistant, I cannot give personal financial or insurance advice.",
+      "I am so sorry for your loss. Our [Care page](/care) links to providers who can bring him home.",
+    ],
+    [
+      "I am so sorry for your loss. Our [Care page](/care) links to providers who can bring him home, but please note, I cannot give personal financial or insurance advice.",
+      "I am so sorry for your loss. Our [Care page](/care) links to providers who can bring him home.",
+    ],
+    [
+      "I am so sorry for your loss. Our [Care page](/care) links to providers who can bring him home, and unfortunately, I cannot give personal financial or insurance advice.",
+      "I am so sorry for your loss. Our [Care page](/care) links to providers who can bring him home.",
+    ],
+    [
+      "I am so sorry for your loss. Our [Care page](/care) links to providers who can bring him home, but to be honest, I cannot give personal financial or insurance advice.",
+      "I am so sorry for your loss. Our [Care page](/care) links to providers who can bring him home.",
+    ],
+    [
+      "I am so sorry for your loss. Our [Care page](/care) links to providers who can bring him home, but for legal reasons, I cannot give personal financial or insurance advice.",
+      "I am so sorry for your loss. Our [Care page](/care) links to providers who can bring him home.",
+    ],
+    [
+      "I am so sorry for your loss. Our [Care page](/care) links to providers who can bring him home, and to be clear, I cannot give personal financial or insurance advice.",
+      "I am so sorry for your loss. Our [Care page](/care) links to providers who can bring him home.",
+    ],
+  ])("leaves no stump before the refusal: %s", (reply, expected) =>
+    expect(removeRefusal(reply!)).toBe(expected ?? reply)
+  );
+
   it("is fast for long replies", () => {
     const start = workTime();
     for (const part of [

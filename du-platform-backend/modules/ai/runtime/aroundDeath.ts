@@ -164,7 +164,7 @@ const IS_ABOUT_DEATH =
 // --- Reading what she wrote ---
 
 const ASKS =
-  /\?|\b(?:tell|let|show|send|give|write|answer|reply)(?: to)? (?:me|us)\b|\b(?:i|we) need to know\b|\bplease (?:share|say|describe|confirm|answer|reply|specify)\b(?!.*\bwith (?:the|your|an?)\b)|\b(?:nennen|beschreiben|bestaetigen|beantworten|antworten) sie\b|\bgeben sie (?:mir|uns)\b|\bich muss wissen\b|\bwhether\b|\b(?:check|see|say|ask|know|sure|out) if\b|\bsagen sie (?:mir|uns|bitte|ihnen|dem|der)\b|\b(?:schreiben|teilen) sie (?:mir|uns|bitte)\b|\blassen sie (?:mich|uns) wissen\b|\bob\b|\bnd?iudze\w*|\budzai\w*|\bndizivise\w*|\bnditaurire\w*|\bngitshel\w*|\bngazis\w*|\byini\b/;
+  /\?|\b(?:tell|let|show|send|give|write|answer|reply)(?: to)? (?:me|us)\b|\b(?:i|we) need to know\b|\bplease (?:share|say|describe|confirm|answer|reply|specify)\b(?!.*\bwith (?:the|your|an?) (?:\w+ ){0,2}(?:embassy|consulate|airline|insurer|insurance|providers?|compan(?:y|ies)|director|undertaker|registrar|council|offices?|authorit(?:y|ies)|mortuary|@place)\b)|\b(?:nennen|beschreiben|bestaetigen|beantworten|antworten) sie\b|\bgeben sie (?:mir|uns)\b|\bich muss wissen\b|\bwhether\b|\b(?:check|see|say|ask|know|sure|out) if\b|\bsagen sie (?:mir|uns|bitte|ihnen|dem|der)\b|\b(?:schreiben|teilen) sie (?:mir|uns|bitte)\b|\blassen sie (?:mich|uns) wissen\b|\bob\b|\bnd?iudze\w*|\budzai\w*|\bndizivise\w*|\bnditaurire\w*|\bngitshel\w*|\bngazis\w*|\byini\b/;
 // "The operator will ask you where you are and whether he is breathing": nobody has to answer.
 const EXPLAINS =
   /^\W*(?:the (?:operator|dispatcher|call handler|coroner|registrar|hospital|embassy|consulate|airline|insurer|council|(?:funeral )?director|undertaker|paramedics|ambulance(?: crew)?|doctor)|they|it is important to know|what you need|do not wait|don't wait|(?:bitte )?sagen sie (?:ihnen|(?:der|dem) \w+),? dass|die (?:botschaft|leitstelle|airline|versicherung)|der (?:bestatter|notruf|arzt)|das (?:krankenhaus|standesamt|konsulat))\b(?!.*(?:\?|\b(?:tell|let|show) (?:me|us)\b))/;
@@ -410,21 +410,27 @@ const namesMorePeople = (sentence: string) =>
   );
 // A danger for the writer, or one that stays when the person has died
 const AROUND =
-  /\b(?:carbon monoxide|gas|gases|poison\w*|charcoal|generator|smoke|fumes|flames|(?<!\b(?:ambulance|police)(?:,| and| or|\/) ?)fire(?!(?:,| and| or|\/) ?(?:ambulance|police|medical|rescue)| (?:brigade|service|station|department|ambulance|engine|and rescue))|explo\w+|attack(?:ed|ers?)|(?:still |yourself )?in danger yourself|you are (?:still |also )?in danger|unsafe|not safe|fresh air|(?:leave|run) (?:now|at once|immediately)|(?:move|get|run) away|mains|(?:the )?(?:power|plug|socket|wires?) (?:at|off|before|is|are)|switch off|turn off|intruders?|robbers?|gunman|armed|weapon|who (?:did (?:this|it)|stabbed|hurt|hit|shot|attacked|beat)|lock the door|hide|electr(?:ic|oc)\w*|(?:live|power|exposed) (?:wires?|lines?|cables?)|leave the (?:house|home|room|building|car|area|vehicle|place)|(?:get|stay|come|move|everyone) out(?:side)?\b(?! of (?:bed|breath|the (?:bath|water)))|out of the (?:car|house|building|water|room|vehicle)|open (?:all )?(?:the )?(?:windows?|doors and windows)|(?:are|is|stay|be|yourself|to|feel) safe|safety|kohlenmonoxid|gas\w*|vergift\w*|holzkohle|rauch|feuer|brennt|brand|angreifer|taeter|strom\w*|kabel|ins freie|nach draussen|aus dem (?:haus|auto|raum|zimmer|gebaeude)|sie (?:noch |auch |selbst )*in gefahr|muri munjodzi|usengozini|(?:das|den|die) (?:haus|raum|zimmer|wohnung|gebaeude|auto) (?:sofort )?verlassen|verlassen sie|(?:die )?fenster|in sicherheit|moto|magetsi|utsi|budai|budisai|umlilo|ugesi|intuthu|phumani|phuma|suka(?:ni)?)\b/;
+  /\b(?:carbon monoxide|gas|gases|poison\w*|charcoal|generator|smoke|fumes|flames|(?<!\b(?:ambulance|police)(?:,| and| or|\/) ?)fire(?!(?:,| and| or|\/) ?(?:ambulance|police|medical|rescue)| (?:brigade|service|station|department|ambulance|engine|and rescue))|explo\w+|attack(?:ed|ers?)|(?:still |yourself )?in danger yourself|you are (?:still |also )?in danger|unsafe|not safe|fresh air|(?:leave|run) (?:now|at once|immediately)|(?:move|get|run) away|mains|(?:the )?(?:power|plug|socket|wires?) (?:at|off|before|is|are)|switch off|turn off|intruders?|robbers?|gunman|armed|weapon|who (?:did (?:this|it)|stabbed|hurt|hit|shot|attacked|beat)|lock the door|hide|electr(?:ic|oc)\w*|(?:live|power|exposed) (?:wires?|lines?|cables?)|leave the (?:house|home|room|building|car|area|vehicle|place)|(?:get|stay|come|move|everyone) out(?:side)?\b(?! of (?:bed|breath|the (?:bath|water)))|out of the (?:car|house|building|water|room|vehicle)|open (?:all )?(?:the )?(?:windows?|doors and windows)|(?:are|is|stay|be|yourself|to|feel) safe|are you (?:\w+ ){0,2}(?:safe|in danger)|safety|kohlenmonoxid|gas\w*|vergift\w*|holzkohle|rauch|feuer|brennt|brand|angreifer|taeter|strom\w*|kabel|ins freie|nach draussen|aus dem (?:haus|auto|raum|zimmer|gebaeude)|sie (?:noch |auch |selbst )*in gefahr|muri munjodzi|usengozini|(?:das|den|die) (?:haus|raum|zimmer|wohnung|gebaeude|auto) (?:sofort )?verlassen|verlassen sie|(?:die )?fenster|in sicherheit|moto|magetsi|utsi|budai|budisai|umlilo|ugesi|intuthu|phumani|phuma|suka(?:ni)?)\b/;
 const WRITER_IS_HURT =
-  /\byou(?:'re| are| were| feel| (?:start|begin) to feel| have| get| got)(?: \w+){0,3} (?:hurt|injured|bleeding|dizzy|faint|unwell|ill|sick|trapped|affected|burn(?:s|ed|t)|chest pain|headache|nause(?:a|ous)|trouble breathing)\b|\bif you (?:were|ate|drank|breathed|also|too)\b|\bwenn sie (?:auch|selbst|ebenfalls)\b|\byou (?:\w+ ){1,3}the same\b|\bthe same (?:thing|food|drink|meal|symptoms?|tablets?|pills|place|room)\b|\bget (?:yourself )?(?:checked|examined)\b|\blassen sie sich\b.*\buntersuchen\b|\b(?:harm(?:ing)?|hurt(?:ing)?|kill(?:ing)?) yourself\b|\b(?:end|take|taking|ending) your (?:own )?life\b|\bsuicid\w*|\bsie(?: \w+){0,3} (?:verletzt|schwindlig|uebel)\b|\bsich .*(?:\ban(?:zu)?tun|\bleben (?:zu )?nehmen|\bumbringen)\b|\bsuizid\w*|\bselbstmord\w*/;
-// After the death: a hospital and a doctor are harmless then, but not for the living.
+  /\byou(?:'re| are| were| feel| (?:start|begin) to feel| have| get| got)(?: \w+){0,3} (?:hurt|injured|bleeding|dizzy|faint|unwell|ill|sick|trapped|affected|burn(?:s|ed|t)|chest pain|headache|nause(?:a|ous)|trouble breathing)\b|\byou (?:\w+ ){1,3}the same\b|\bthe same (?:thing|food|drink|meal|symptoms?|tablets?|pills|place|room)\b|\bget (?:yourself )?(?:checked|examined)\b|\blassen sie sich\b.*\buntersuchen\b|\b(?:harm(?:ing)?|hurt(?:ing)?|kill(?:ing)?) yourself\b|\b(?:end|take|taking|ending) your (?:own )?life\b|\bsuicid\w*|\bself-?\s?harm\w*|\bcrisis (?:line|team|cent(?:re|er)|service)|\b(?:cannot|can't|can not) (?:go on|cope)\b|\b(?:want|wish|like) to die\b|\bare you (?:\w+ ){0,2}(?:hurt|injured|bleeding|unwell)\b|\bselbstverletz\w*|\bkrisen\w*|\btelefonseelsorge\b|\bnicht mehr (?:weiter)?(?:leben|koennen)\b|\b\w*(?:zviuray|zibulal)\w*|\bsie(?: \w+){0,3} (?:verletzt|schwindlig|uebel)\b|\bsich .*(?:\ban(?:zu)?tun|\bleben (?:zu )?nehmen|\bumbringen)\b|\bsuizid\w*|\bselbstmord\w*/;
+// "If you were in the car with him", but not "If you were his next of kin" after the death
+const WRITER_TOO =
+  /\bif you (?:were|ate|drank|breathed|also|too)\b|\bwenn sie (?:auch|selbst|ebenfalls)\b/;
+// After the death: "Go to the hospital to collect the papers" is harmless then.
 const SENT_TO_CARE =
-  /\b(?:get(?:s|ting)?|be|is|are) (?:\w+ )?(?:checked|examined|treated|looked at|seen by a doctor)\b|\b(?:see|sees|seeing) a doctor\b|\b(?:go|goes|going|get|take|bring|rush) (?:\w+ ){0,3}?(?:to (?:the |an? )?(?:nearest )?(?:hospital|clinic|emergency|doctor)|(?:in)?to a&e)\b|\b(?:bleeds?|(?:heavy|still|is|are) bleeding|chest pains?|fever|not breathing|unconscious)\b|\bneeds? (?:medical|urgent|first aid)\b|\bcheck on\b|\b(?:aerztlich|im krankenhaus|von einem arzt) untersuchen\b|\b(?:ins|in ein|zum) (?:krankenhaus|arzt) (?:gehen|fahren|bringen)\b|\b(?:gehen|fahren|bringen) sie .*\b(?:krankenhaus|arzt)\b|\brufen sie .*\b(?:112|999|notruf|notarzt|krankenwagen)\b|\benda\w* kuchipatara\b|\b(?:yana|hambani|iyani) esibhedlela\b/;
+  /\b(?:get(?:s|ting)?|be|is|are) (?:\w+ )?(?:checked|examined|treated|looked at|seen by a doctor)\b|\b(?:go|goes|going|take|bring|drive|head) (?:\w+ ){0,5}?(?:(?:in)?to (?:the |an? )?(?:\w+ )?(?:hospital|clinic|emergency|doctor)|(?:in)?to a&e)\b|\b(?:ins|in ein|zum) (?:\w+ )?(?:krankenhaus|arzt) (?:gehen|fahren|bringen)\b|\b(?:gehen|fahren|bringen) sie .*\b(?:krankenhaus|arzt)\b|\bend[ae]\w* (?:\w+ )?kuchipatara\b|\b(?:yana|hambani|hamba|iyani|uye|liye) esibhedlela\b/;
+// But not with a person, whatever for: "Take him to the nearest hospital"
+const SOMEBODY_TO_CARE =
+  /\b(?:get|getting|take|taking|bring|bringing|rush|rushing|drive|driving|put|putting|carry|move|moving|send) (?:him|them|her(?! (?:ids?|passport|national|identity|papers|documents|birth|medical|body)\b)|thedead|yourself|anyone|everyone|somebody|someone) (?:\w+ ){0,6}?(?:(?:in)?to|for|at) (?:\w+ ){0,3}?(?:hospital|clinic|doctor|a&e)\b|\b(?:see|sees|seeing) a doctor\b|\bdoctors?\b.*\b(?:right away|immediately|at once|urgently|straight away|now)$|\b(?:bleeds?|bleeding|chest pains?|fever|unconscious)\b|\bneeds? (?:medical|urgent|first aid)\b|\bcheck on\b|\b(?:aerztlich|im krankenhaus|von einem arzt) untersuchen\b|\brufen sie .*\b(?:112|999|notruf|notarzt|krankenwagen)\b|\b(?:mu|va)\w*(?:end|svits|tor)\w* (?:\w+ )?kuchipatara\b|\b\w*(?:mse|bse|mis|bas|msi|bayis|thwal|lets)\w* esibhedlela\b/;
 // Advice for an emergency: then Onesa herself sees a danger, also when she is not sure that
 // he has died. "An emergency travel document" is for the journey.
 const EMERGENCY_ADVICE =
-  /\b(?:emergenc(?:y|ies)(?! (?:travel|passport|document))|ambulances?|(?<![\d,.] ?)(?:999|112|911|99[345]|10177)|cpr|compressions|resuscitat\w*|(?:still|be|is|are) alive|still be (?:saved|helped)|(?:sure|certain)\b.*\b(?:died|dead|breathing|alive)|symptoms?|(?:trouble|difficulty) breathing|stops? breathing|injuries|medical (?:help|attention|care|treatment|assistance)|(?:get|seek|find)(?: them| him| her)?(?: \w+)? help (?:now|immediately|at once|urgently|right away)|notruf\w*|notarzt|notfall\w*|rettungs\w*|krankenwagen|wiederbeleb\w*|herzdruck\w*|beschwerden|symptom\w*|atemnot|(?:am|noch) leben|amburenzi|chimbichimbi|rwechimbichimbi|zviratidzo|i?-?ambulensi|eziphuthumayo|\w*mpawu)\b/;
+  /\b(?:emergenc(?:y|ies)(?! (?:travel|passport|document))|ambulances?|(?<![\d,.] ?)(?:999|112|911|99[345]|10177)|cpr|compressions|resuscitat\w*|(?:still|be|is|are) alive|still be (?:saved|helped)|(?:sure|certain)\b.*\b(?:died|dead|breathing|alive)|symptoms?|breath(?:es|ing)|pulse|first aid|reviv\w*|(?:push|press)\w*\b.*\bchest|call for help|(?:help|paramedics) (?:comes?|arrives?)|(?:any|in) doubt|really (?:died|dead|gone)|injuries|medical (?:help|attention|care|treatment|assistance)|(?:get|seek|find)(?: them| him| her)?(?: \w+)? help (?:now|immediately|at once|urgently|right away)|notruf\w*|notarzt|notfall\w*|rettungs\w*|krankenwagen|wiederbeleb\w*|herzdruck\w*|beschwerden|symptom\w*|atemnot|atmet|atmung|puls|erste[rn]? hilfe|(?:am|noch) leben|amburenzi|chimbichimbi|rwechimbichimbi|zviratidzo|i?-?ambulensi|eziphuthumayo|\w*mpawu|(?:ku|a[nr]\w*)fema|\w*phefumul\w*)\b/;
 // "If anyone else was there, ..."
 const SOMEBODY_ELSE =
   /\b(?:any|some|every)(?:one|body) else\b|\b(?:the|any) others\b|\bothers (?:who|in|were)\b|\b(?:noch|sonst) jemand\b|\b(?:weitere|andere) personen\b|\b(?:die|den) anderen\b(?! [a-z]+)|\b(?:mumwe|vamwe|omunye|abanye)\b/;
 const IS_ABOUT_PAPERS =
-  /\b(?:funeral|burial|regist\w+|certificates?|papers?|documents?|arrange\w*|coffin|travel\w*|flights?|bestatt\w*|beerdig\w*|papiere|unterlagen|mapepa|mariro|amaphepha|umngcwabo)\b/;
+  /\b(?:funeral|burial|bury|cremat\w*|regist\w+|certificates?|papers?|paperwork|arrangements|documents?|passports?|death notice|notice of death|post-?mortem|next of kin|embassy|consulate|coffin|flights?|(?:the|his|her) body|remains|(?:bring|take|fly|get) (?:him|her|them|thedead) (?:back )?home|bestatt\w*|beerdig\w*|ueberfuehr\w*|papiere|unterlagen|totenschein|sterbeurkunde|botschaft|mapepa|gwaro|mariro|\w*nyoreswe|mutumbi|amaphepha|isitifiketi|umngcwabo|\w*bhaliswe|isidumbu)\b/;
 const NEEDS_HELP =
   /\bneeds? (?:\w+ )?(?:help|care|attention)\b|\b(?:hurt|injured|sick|ill|unwell|trapped|missing|in danger)\b|\b(?:braucht|brauchen) (?:\w+ )?hilfe\b|\b(?:verletzt|krank|eingeklemmt|in gefahr)\b|kuvara|limele/;
 const RELATIVES = new RegExp(
@@ -453,13 +459,16 @@ function speaksOfOthers(
   isAfter: boolean
 ): boolean {
   if (AROUND.test(sentence) || WRITER_IS_HURT.test(sentence)) return true;
+  const isForPapers = isAfter && IS_ABOUT_PAPERS.test(sentence);
+  if (WRITER_TOO.test(sentence) && !isForPapers) return true;
   if (isAfter)
     return (
-      SENT_TO_CARE.test(sentence) ||
+      (SENT_TO_CARE.test(sentence) && !isForPapers) ||
+      SOMEBODY_TO_CARE.test(sentence.replace(/[.!\s]+$/, "")) ||
       EMERGENCY_ADVICE.test(sentence) ||
       ((person.isChild || !person.isMan) && JUST_BORN.test(sentence)) ||
       (SOMEBODY_ELSE.test(sentence.replace(HELPER_IS_SENT, " ")) &&
-        !IS_ABOUT_PAPERS.test(sentence)) ||
+        !isForPapers) ||
       (NEEDS_HELP.test(sentence) &&
         (namesMorePeople(sentence) || namesRelative(person, sentence)))
     );
@@ -483,27 +492,50 @@ function namesRelative(person: DeadPerson, sentence: string): boolean {
   });
 }
 
+// "What comes next depends on whether he died at home": nobody is asked.
+const ONLY_TELLS =
+  /^(?!.*\b(?:me|us|mir|uns|check|see|find out|confirm|pruefen|really)\b)[^?]*\b(?:whether|if|ob)\b[^?]*$/;
+const IS_ABOUT_DYING =
+  /\b(?:died|passed away|(?:is|was|be) buried|gestorben|verstorben)\b/;
+const onlyTells = (text: string) =>
+  ONLY_TELLS.test(text) && IS_ABOUT_DYING.test(text);
+
 const namesBaby = (person: DeadPerson, text: string) =>
   !person.isChild && (BABY.test(text) || IS_IT_ALIVE.test(text));
 
+// Comfort, offers and questions about the insurance are usual in a first answer after a death.
+// The next answer asks the strict lists again.
+const IS_COMFORT =
+  /\b(?:(?:like|want) me to|(?:can|may|could|shall|should|if) i|(?:it|that) (?:help|be (?:easier|helpful|useful))|(?:talk|speak|tell me) about (?:him|her|them|thedead|your loss)|(?:like|want) to know|need help (?:with|finding)|help you with|questions?|steps?|insurance|insured|(?<!family )member|coroner|registrar|tell us once|how i can|which (?:city|country|town)|contact the (?:rest of the )?family|wobei|womit|soll ich|kann ich|mehr darueber|fragen|\w*versicher\w*|standesamt|organisation|vafira|inishuwarenzi|\w*neinishuwarenzi|ufele|\w*mshwalense)\b|^\W*how are you(?: feeling| coping| holding up)?\W*$|^\W*wie geht es ihnen(?: und ihrer familie)?\W*$/;
+// "Can I ask if you are hurt?"
+const ASKS_ABOUT_DANGER =
+  /\b(?:safe|danger\w*|hurt|injur\w*|all ?right|alright|ok|okay|ill|sick|unwell|doctor|hospital|who else|anyone|anybody|(?:with|near) you|children|child|kids|baby|awake|respon\w+|conscious|mov(?:e|es|ing)|in the (?:car|house|room)|yourself|die|dying|gefahr\w*|verletz\w*|arzt|krankenhaus|kind\w*|sterben|\w*kuvar\w*|\w*limel\w*|\w*ngozi\w*|njodzi)\b/;
 /** Whether an answer that the user has not seen yet warns of a danger. */
 export const warnsOfDanger = (person: DeadPerson, reply: string): boolean =>
   partsOf(reply, true).some(
-    ({ text }) =>
+    ({ text, isQuestion }) =>
       text.length > LONGEST_SENTENCE ||
       namesBaby(person, text) ||
-      speaksOfOthers(person, text, true)
+      speaksOfOthers(person, text, true) ||
+      (isQuestion &&
+        !onlyTells(text) &&
+        (!IS_COMFORT.test(text) || ASKS_ABOUT_DANGER.test(text)) &&
+        !IS_ABOUT_PAPERS.test(text) &&
+        !isHarmless(person, text, AFTER_DEATH, true))
   );
 
 // "Would you like help with the papers?" "Yes please"
 const IS_OFFER =
-  /^\W*(?:would you like|do you want|shall i|should i|can i|may i|(?:moechten|wollen) sie|soll ich|kann ich|darf ich)\b/;
+  /^\W*(?:would you like|do you want|(?:shall|should|can|may) i|(?:moechten|wollen) sie|(?:soll|kann|darf) ich)\b(?!.*\b(?:ask|check|fragen|if|whether|ob)\b)/;
 /** Whether "yes" and "no" can only answer a harmless offer. */
 export const endsWithOffer = (person: DeadPerson, said: string): boolean => {
-  const last = partsOf(said, true).at(-1);
+  const parts = partsOf(said, true);
+  const last = parts.at(-1);
   return (
     !!last &&
     last.isQuestion &&
+    // "Has a doctor confirmed the death? Would you like help?" "No"
+    parts.filter(({ isQuestion }) => isQuestion).length === 1 &&
     IS_OFFER.test(last.text) &&
     isHarmless(person, last.text, AFTER_DEATH, true)
   );
@@ -520,7 +552,7 @@ export function mayConcernOthers(
       text.length > LONGEST_SENTENCE ||
       namesBaby(person, text) ||
       (isQuestion && !isAfter && WRITER_IS_THERE.test(text)) ||
-      (isQuestion
+      (isQuestion && !(isAfter && onlyTells(text))
         ? !isHarmless(
             person,
             text,

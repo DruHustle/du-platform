@@ -285,7 +285,7 @@ const JOINS_AT_START = new RegExp(`^(?:[\\s,;:\u2013\u2014-]|${JOINS})+`, "i");
 const JOINS_AT_END = new RegExp(`(?:[\\s,;:\u2013\u2014-]|${JOINS})+$`, "i");
 // These say nothing without the refusal: "Unfortunately,", "Please note that".
 const IS_OPENING = new RegExp(
-  "^(?:(?:finally|lastly|additionally|furthermore|in addition|remember|of course|once again|that being said|just to (?:be clear|let you know)|to be transparent|it['’]s important to (?:note|know) that|au(?:ß|ss)erdem|zudem|ndapota ziva kuti|ngicela uqaphele ukuthi|unfortunately|sadly|regrettably|however|also|but|and|so|important|note(?: that)?|that|that said|having said that|just so you know|to be clear|please (?:note|remember|understand|know|be aware|keep in mind)(?: that)?|i(?: am|['’]m) (?:sorry|afraid)|i (?:must|should|have to|need to|want to) (?:let you know|mention|say|tell you|add|point out|be clear|stress)(?: that)?|it is important (?:to (?:note|know) )?that|an ai(?: [\\w-]+)?|as an ai(?: [\\w-]+)?" +
+  "^(?:(?:finally|lastly|additionally|furthermore|in addition|remember|of course|once again|that being said|just to (?:be clear|let you know)|to be transparent|it['’]s important to (?:note|know) that|au(?:ß|ss)erdem|zudem|ndapota ziva kuti|ngicela uqaphele ukuthi|unfortunately|sadly|regrettably|however|also|but|and|so|important|note(?: that)?|that|that said|having said that|just so you know|to be clear|please (?:note|remember|understand|know|be aware|keep in mind)(?: that)?|i(?: am|['’]m) (?:sorry|afraid)|to be honest|for (?:legal|safety) reasons|i (?:must|should|have to|need to|want to) (?:let you know|mention|say|tell you|add|point out|be clear|stress)(?: that)?|it is important (?:to (?:note|know) )?that|an ai(?: [\\w-]+)?|as an ai(?: [\\w-]+)?" +
     "|leider|allerdings|jedoch|aber|dass|bitte (?:beachten|bedenken) sie(?: dass)?|als ki\\S*(?: [\\w-]+)?|njengo\\w+|sa\\s?onesa|just so you are aware|zvisinei|ndine urombo|ndapota|asi|kodwa|ngiyaxolisa)[\\s,:]*)*$",
   "i"
 );
@@ -394,6 +394,15 @@ function withoutRefusal(
     if (!isSentence(plain(useful))) return sentence;
     before = useful;
   }
+  // "Our page links to providers, but as an AI assistant, I cannot ..."
+  const joint = Array.from(before.matchAll(PART_BREAK)).at(-1);
+  if (
+    last?.[0] === "," &&
+    joint &&
+    isOpening(plain(before.slice(joint.index! + joint[0].length))) &&
+    isSentence(plain(before.slice(0, joint.index)))
+  )
+    before = before.slice(0, joint.index).replace(JOINS_AT_END, "");
   const opening = isHalf ? before : "";
   const isDropped =
     isLabel ||

@@ -150,6 +150,11 @@ function simplify(text: string): string {
             ? `${before}@place`
             : match
     )
+    // "Tiri kuUK", "NgiseUK"
+    .replace(
+      /\b((?:[Nn]gi|[Ss]i)?[Ss]e|[Kk]u|[Mm]u|[Ee])-?(?:UK|USA)\b/g,
+      "$1@place"
+    )
     // "muHarare", "kuharare", "siseBulawayo"
     .replace(/\b[a-z]{6,}\b/gi, word => {
       const before = BEFORE_PLACE.find(
@@ -420,8 +425,8 @@ const isAbout = (patient: Patient, text: string): boolean =>
 // When and where. No "last month": that was somebody else.
 const WHEN = [
   "on (?:mon|tues|wednes|thurs|fri|satur|sun)day(?: (?:morning|afternoon|evening|night))?|am (?:montag|dienstag|mittwoch|donnerstag|freitag|samstag|sonntag)|last night|yesterday|today|tonight|earlier|just now|now|suddenly|so suddenly|peacefully|this (?:morning|afternoon|evening)|(?:an?|a few|some|two|three|four|five|ten|fifteen|twenty|thirty|\\d+) (?:minutes?|hours?) ago|(?:yesterday|early|late) (?:this |in the )?(?:morning|afternoon|evening|night)",
-  "(?:in|at|on the way to) (?:the )?(?:hospital|clinic|icu|ambulance)|at home|in (?:his|her) sleep|(?:in|at|near) @place",
-  "(?:before|when|while|as|until) (?:the )?(?:ambulance|paramedics|help|doctors?|they) (?:came|arrived|got here|got there|was coming|could come|could help|reached us)",
+  "(?:in|at|on the way to) (?:the )?(?:hospital|clinic|icu|ambulance)|there|at home|in (?:his|her) sleep|(?:in|at|near) @place",
+  "(?:before|when|while|as|until) (?:the )?(?:ambulance|paramedics|help|doctors?|they) (?:came|arrived|got here|got there|was coming|could come|could help|reached us)|before (?:we|he|she|they|the ambulance) (?:could )?(?:got|get|reached|reach|arrived|made it)(?: to| at)? (?:the |a )?(?:nearest )?(?:hospital|clinic)",
   "(?:of|from|after) (?:a|an|the) (?:(?:massive|severe|big|bad|sudden) )?(?:stroke|heart attack|seizure)",
   "gestern|heute|letzte nacht|heute (?:frueh|morgen|nacht|abend)|gestern (?:frueh|morgen|nacht|abend)|gerade|eben|vorhin|schon|leider|ploetzlich|inzwischen|vor (?:\\w+ )(?:minuten?|stunden?)|im (?:krankenhaus|krankenwagen|schlaf)|zu hause|bevor (?:der |ein )?(?:krankenwagen|notarzt|hilfe) (?:kam|da war)|(?:an|nach) (?:dem|einem) (?:schlaganfall|herzinfarkt)|in der nacht",
   "nezuro|nhasi|manheru|usiku|mangwanani|zvino|(?:mu|ku)chipatara|(?:mu|ku)@place",
@@ -472,7 +477,7 @@ const IS_WHEN = all(`(?:${WHEN})${REST}`);
 const IS_FRESH =
   /\b(?:just|now|\w+ minutes? ago|(?:while|when|as|until) (?:the )?(?:ambulance|paramedics|help|doctors?|they) was coming|gerade|eben|vor \w+ minuten?|zvino|khathesi|manje)\b/;
 const IS_IN_HOSPITAL =
-  /(?<!\bon the way to (?:the )?)\b(?:hospital|clinic|icu|krankenhaus|\w*chipatara|esibhedlela)\b/;
+  /(?<!\bon the way to (?:the )?|\bbefore [^.,;]{0,40})\b(?:hospital|clinic|icu|krankenhaus|\w*chipatara|esibhedlela)\b/;
 // "My father had a stroke in London and died": the emergency is told as something past.
 const PAST_EMERGENCY = all(
   `${WHO} (?:(?:has |had |suffered ){1,2}(?:a |an )?(?:\\w+ )?(?:stroke|heart attack)|(?:has |had )?collapsed|hatte (?:einen )?(?:\\w+ )?(?:schlaganfall|herzinfarkt)|ist zusammengebrochen)${REST}`
@@ -487,18 +492,23 @@ const HAS_ALSO_DIED = all(
 const NOW = "(?: now| next| first| then| please)?";
 const USUAL = all(
   `(?:${WHEN})${REST}`,
-  "who (?:do|should|must|can) (?:i|we) (?:(?:need|have) to )?(?:call|contact|phone|inform|tell)(?: now| next| first)?|what (?:do|should|must|can) (?:i|we) do with (?:the|his|her) body(?: now)?|please (?:advise|tell me what to do)|(?:can|could) you (?:please )?tell (?:me|us) what to do(?: next| now)?|thanks for (?:your|the|all your) help|how long does (?:it|this|that) take|how much does (?:it|this|that) cost",
+  "who (?:do|should|must|can) (?:i|we) (?:(?:need|have) to )?(?:call|contact|phone|inform|tell)(?: now| next| first)?|what (?:do|should|must|can) (?:i|we) do with (?:the|his|her) body(?: now)?|please (?:advise|tell me what to do)|(?:can|could) you (?:please )?tell (?:me|us) what to do(?: next| now)?|thanks for (?:your|the|all your) help|how long (?:does|will|would) (?:it|this|that) take|how much (?:does|will|would) (?:it|this|that) cost|what (?:does|will|would) (?:it|this|that) cost",
   "(?:(?:ok|okay),? )?(?:thank you|thankyou|thanks|many thanks|danke|vielen dank)(?: so much| very much| a lot)?(?: onesa)?",
   // The writer flies. "Get to Harare" could be the way to a hospital.
   "(?:we|i) (?:need|want|have) (?:to (?:book|find|get) )?(?:a flight|flights)(?: home| to @place)?(?: (?:for|to) (?:the|his|her) (?:funeral|burial))?|(?:we|i) (?:need|want|have) to (?:fly|travel)(?: home| to @place)|how much (?:is a flight|are flights) to @place|(?:ich brauche|wir brauchen) (?:einen flug|fluege) nach @place(?: (?:zur|fuer die) (?:beerdigung|beisetzung|trauerfeier))?",
-  `(?:so )?what (?:now|next)|now what|what (?:do|should|must|can) (?:i|we)(?: do)?${NOW}|what (?:happens|has to happen|needs to be done|is next)${NOW}|what (?:is|are) the next steps?|what do (?:i|we) (?:need|have) to do${NOW}|what to do${NOW}|(?:i|we) (?:don't|dont|do not) know what to do${NOW}|where do (?:i|we) start`,
+  `(?:so )?what (?:now|next)|now what|what (?:do|should|must|can) (?:i|we)(?: do)?${NOW}|what (?:happens|has to happen|needs to be done|is next)${NOW}|what's next|what(?: is| are|'s) the (?:next )?steps?|what do (?:i|we) (?:need|have) to do${NOW}|what to do${NOW}|(?:i|we) (?:don't|dont|do not) know what to do${NOW}|where do (?:i|we) start`,
   "please|help|please help|(?:please )?help (?:me|us)|(?:can|could) (?:you|someone|anyone) (?:please )?help(?: me| us)?|thank you(?: so much| very much)?(?: for (?:your|the|all your) help)?|thanks|ok|okay|(?:may )?(?:he|she|his soul|her soul)? ?rest in peace|rip|(?:i|we) (?:can't|cant|cannot|can not) believe it",
-  "(?:(?:we|i) (?:are|am|live) )?(?:here )?(?:in|near|at) @place|wie geht es (?:jetzt |nun )?weiter|(?:wir sind |ich bin )?(?:hier )?in @place",
+  "(?:(?:(?:we|i) (?:are|am|live)|i'm|im|we're) )?(?:here )?(?:in|near|at) @place|(?:ndiri|tiri) (?:mu|ku)@place|(?:ngi|si)?se@place|wie geht es (?:jetzt |nun )?weiter|(?:wir sind |ich bin )?(?:hier )?in @place",
   "(?:he|she) was (?:only |just )?\\d+(?: years old)?|(?:the |an )?ambulance (?:came|arrived|was)(?: too)?(?: late)?|the ambulance took (?:him|her) to the (?:mortuary|morgue)",
+  // "We took him to hospital but he died"
+  `(?:we|i|they|the ambulance)(?: have| had)? (?:took|taken|drove|driven|rushed|got|brought|carried) (?:him|her) (?:to (?:the |a )?(?:nearest )?(?:hospital|clinic)|there)${REST}|(?:we|i) went (?:with (?:him|her) )?to (?:the |a )?(?:nearest )?(?:hospital|clinic)(?: with (?:him|her))?${REST}|(?:he|she) was (?:taken|rushed|brought) to (?:the |a )?(?:nearest )?(?:hospital|clinic)${REST}`,
+  "(?:wir haben|ich habe) (?:ihn|sie) (?:ins|in das|zum) krankenhaus gebracht|(?:taenda|ndaenda|takaenda) (?:navo|naye) kuchipatara",
   "(?:where|when) (?:is|can (?:we|i) (?:see|collect|visit)) (?:his|her|the) body|(?:his|her|the) body is(?: now| still)? (?:in|at) the hospital",
-  "was sind (?:jetzt |nun )?die naechsten schritte|was ist (?:jetzt |nun )?zu tun|wen (?:muss|soll) ich (?:jetzt |nun )?(?:anrufen|informieren)|wen (?:muessen|sollen) wir (?:jetzt |nun )?(?:anrufen|informieren)|(?:und )?was (?:nun|jetzt)|und (?:nun|jetzt)|was (?:soll|sollen|muss|muessen|kann|koennen) (?:ich|wir)(?: denn)?(?: jetzt| nun| als naechstes)?(?: tun| machen)?|was (?:machen|tun) wir(?: jetzt| nun)?|was mache ich(?: jetzt| nun)?|ich weiss nicht,? was ich (?:tun|machen) soll|wir wissen nicht,? was wir (?:tun|machen) sollen|bitte|hilfe|bitte helfen sie(?: mir| uns)?|koennen sie (?:mir |uns )?helfen|danke|vielen dank|danke schoen",
+  "(?:was|wie ?viel) kostet (?:das|es|dies)|wie lange dauert (?:das|es|dies)|was sind (?:jetzt |nun )?die (?:naechsten )?schritte|was ist (?:jetzt |nun )?zu tun|wen (?:muss|soll) ich (?:jetzt |nun )?(?:anrufen|informieren)|wen (?:muessen|sollen) wir (?:jetzt |nun )?(?:anrufen|informieren)|(?:und )?was (?:nun|jetzt)|und (?:nun|jetzt)|was (?:soll|sollen|muss|muessen|kann|koennen) (?:ich|wir)(?: denn)?(?: jetzt| nun| als naechstes)?(?: tun| machen)?|was (?:machen|tun) wir(?: jetzt| nun)?|was mache ich(?: jetzt| nun)?|ich weiss nicht,? was ich (?:tun|machen) soll|wir wissen nicht,? was wir (?:tun|machen) sollen|bitte|hilfe|bitte helfen sie(?: mir| uns)?|koennen sie (?:mir |uns )?helfen|danke|vielen dank|danke schoen",
   "(?:zvino )?(?:toita|ndoita|tinoita|ndinoita|(?:tino|ndino)fanira kuita) (?:sei|chii)(?: zvino| izvozvi)?|(?:zvino )?(?:todii|ndodii|ndingaitei|tingaitei)(?: zvino| izvozvi)?|ndapota|(?:ndapota )?(?:batsirai|tibatsireiwo)|tatenda|ndatenda|maita basa",
-  "(?:khathesi )?(?:senzeni|ngenzeni|senzenjani|ngenzenjani|sizakwenzani|ngingenzani|singenzani)(?: khathesi| manje)?|ngicela uncedo|sicela uncedo|ngiyabonga|siyabonga"
+  "(?:tinoda|ndinoda) mapepa (?:api|ei)|mapepa (?:api|ei) (?:anodiwa|atinoda)|(?:zvinoita|zvinodhura) marii|zvinotora nguva yakareba sei",
+  "(?:khathesi )?(?:senzeni|ngenzeni|senzenjani|ngenzenjani|sizakwenzani|ngingenzani|singenzani)(?: khathesi| manje)?|ngicela uncedo|sicela uncedo|ngiyabonga|siyabonga",
+  "yiwaphi amaphepha (?:esiwadingayo|engiwadingayo|adingekayo)|(?:sidinga|ngidinga) amaphepha (?:bani|wani)|kudla malini|kuthatha isikhathi esingakanani"
 );
 
 const HIM = `(?:him|her|(?:his|her|the)(?: dead)? (?:body|remains|ashes)|(?:my|our) (?:${KIN_WORDS})(?:'s (?:body|remains|ashes))?)`;
@@ -678,7 +688,7 @@ function meaningsOf(
     if (!text || /^[\s,()"'-]+$/.test(text)) continue;
     // "He died, and how do we bring him home" has two parts, also without the comma.
     const parts = text.split(
-      /(, (?:and |und |but |aber |so )?| (?:and|und|but|aber|so) | (?=(?:how|what|which|where|who|can|do|wie|was|welche|toita|senzeni) ))/
+      /(, (?:and |und |but |aber |so |asi |kodwa )?| (?:and|und|but|aber|so) | (?=(?:how|what|which|where|who|can|do|wie|was|welche|toita|senzeni) )| (?:asi|kodwa) )/
     );
     if (parts.length > 15) return undefined;
     for (let from = 0; from < parts.length; ) {
