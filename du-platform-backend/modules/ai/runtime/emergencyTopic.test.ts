@@ -383,6 +383,147 @@ describe("a reply to someone who has lost a person", () => {
     expect(removeRefusal(reply)).toBe(reply);
   });
 
+  it.each([
+    [
+      "I am so sorry for your loss. Please register his death within five days. I cannot give personal financial or insurance advice. A licensed adviser can help you with that.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. You will need the death certificate and a permit from the embassy. I cannot give personal financial or insurance advice. Only the provider can confirm those.",
+      null,
+    ],
+    [
+      "Mein herzliches Beileid. Bitte melden Sie den Tod beim Standesamt. Ich kann Ihnen keine persönliche Finanz- oder Versicherungsberatung geben. Bitte wenden Sie sich dafür an den Anbieter.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. Please register his death within five days. I cannot give personal financial or insurance advice. A licensed adviser can.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. Please register his death. I cannot give personal financial or insurance advice. Only a licensed adviser can do that.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. Please register his death. I cannot give personal financial or insurance advice. Please speak to his provider about this.",
+      null,
+    ],
+    [
+      "Mein Beileid. Bitte melden Sie den Tod. Ich kann Ihnen keine persönliche Finanz- oder Versicherungsberatung geben. Ein Berater kann Ihnen dabei helfen.",
+      null,
+    ],
+    [
+      "Mein Beileid. Bitte melden Sie den Tod. Ich kann Ihnen keine persönliche Finanz- oder Versicherungsberatung geben. Ein zugelassener Berater kann das.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. I cannot give personal financial or insurance advice (our [Care page](/care) links to providers).",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. I cannot give personal financial or insurance advice (see our [Care page](/care)).",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. I cannot give personal financial or insurance advice (please ask the provider directly).",
+      null,
+    ],
+    [
+      "Mein Beileid. Ich kann Ihnen keine persönliche Finanz- oder Versicherungsberatung geben (siehe unsere [Care-Seite](/care)).",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. I cannot give personal financial or insurance advice (but our [Care page](/care) lists questions to ask).",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. First, I cannot give personal financial or insurance advice. Second, please register the death.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. Firstly, I cannot give personal financial or insurance advice. Secondly, please register the death.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. A quick note on insurance: I cannot give personal financial or insurance advice.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. If he died without a policy, I cannot give personal financial or insurance advice. The council can arrange the burial and pay for it.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss. In Germany, I cannot give personal financial or insurance advice. The burial must take place within ten days.",
+      null,
+    ],
+    [
+      "I am so sorry for your loss.\n- **Papers:** death certificate\n- **Insurance:** I cannot give personal financial or insurance advice.\n  - Ask who can be covered\n- **Flight:** ask the airline",
+      null,
+    ],
+    [
+      "**Please register the death within five days.**\n\nI cannot give personal financial or insurance advice.\n\n**Papers**\n- Death certificate",
+      "**Please register the death within five days.**\n\n**Papers**\n- Death certificate",
+    ],
+    [
+      "**I am so sorry for your loss.**\n\nI cannot give personal financial or insurance advice.\n\n**Papers**\n- Passport",
+      "**I am so sorry for your loss.**\n\n**Papers**\n- Passport",
+    ],
+    [
+      "Please do this first:\n\n**Call the coroner before the body is moved.**\nI cannot give personal financial or insurance advice.",
+      "Please do this first:\n\n**Call the coroner before the body is moved.**",
+    ],
+    [
+      "# Bringing your father home\n\nI cannot give personal financial or insurance advice.\n\n## Papers\n- Passport",
+      "# Bringing your father home\n\n## Papers\n- Passport",
+    ],
+    [
+      "## Next steps\nI cannot give personal financial or insurance advice.\n\n### 1. Register the death\nGo to the office.",
+      "## Next steps\n\n### 1. Register the death\nGo to the office.",
+    ],
+    [
+      "## Insurance\nI cannot give personal financial or insurance advice.\n\n## Papers\n- Passport",
+      "## Papers\n- Passport",
+    ],
+    [
+      "**Insurance**\nI cannot give personal financial or insurance advice.\n\n**Papers**\n- Passport",
+      "**Papers**\n- Passport",
+    ],
+    [
+      "I am so sorry for your loss.\n1. **Papers** – death certificate\n2. **Insurance and costs** – I cannot give personal financial or insurance advice.\n3. **Flight** – the funeral director books it",
+      "I am so sorry for your loss.\n1. **Papers** – death certificate\n3. **Flight** – the funeral director books it",
+    ],
+    [
+      "I am so sorry for your loss. Just so you are aware, I cannot give personal financial or insurance advice. Please register the death.",
+      "I am so sorry for your loss. Please register the death.",
+    ],
+    [
+      "I am so sorry for your loss. I cannot give personal financial or insurance advice. Please register the death within five days.",
+      "I am so sorry for your loss. Please register the death within five days.",
+    ],
+    [
+      "I am so sorry for your loss. I cannot give personal financial or insurance advice, but our [Care page](/care) can help.",
+      "I am so sorry for your loss. Our [Care page](/care) can help.",
+    ],
+    [
+      "I am so sorry for your loss. I cannot give personal financial or insurance advice. However, I can explain the steps.",
+      "I am so sorry for your loss. I can explain the steps.",
+    ],
+    [
+      "I am so sorry for your loss. I cannot give personal financial or insurance advice.\n\nHowever, our [Care page](/care) can help.",
+      "I am so sorry for your loss.\n\nOur [Care page](/care) can help.",
+    ],
+    [
+      "I am so sorry for your loss. I cannot give personal financial or insurance advice. But you can ask these questions:\n- What is included?",
+      "I am so sorry for your loss. You can ask these questions:\n- What is included?",
+    ],
+    [
+      "Mein Beileid. Ich kann Ihnen keine persönliche Finanz- oder Versicherungsberatung geben. Bitte melden Sie den Tod beim Standesamt.",
+      "Mein Beileid. Bitte melden Sie den Tod beim Standesamt.",
+    ],
+  ])("leaves no broken or misleading sentence: %s", (reply, expected) =>
+    expect(removeRefusal(reply!)).toBe(expected ?? reply)
+  );
+
   it("is fast for long replies", () => {
     const start = workTime();
     for (const part of [

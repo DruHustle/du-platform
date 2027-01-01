@@ -1,3 +1,4 @@
+import { mayAnswer, mayConcernOthers, type DeadPerson } from "./aroundDeath";
 import { mayBeInDanger } from "./catalogueContext";
 import { countriesIn } from "./emergencyNumbers";
 import { ownWords } from "./replyPhoneNumbers";
@@ -110,6 +111,12 @@ const SIGNS_OF_GRIEF = new RegExp(
 
 /** Lower case without umlauts, and "@place" for a known place, so that the lists stay short. */
 function simplify(text: string): string {
+  const asked = new Map<string, boolean>();
+  const isPlace = (name: string) => {
+    const known = asked.get(name) ?? countriesIn(name).length > 0;
+    asked.set(name, known);
+    return known;
+  };
   const withPlaces = text
     .replace(/[’`´]/g, "'")
     .replace(SIGNS_OF_GRIEF, " ")
@@ -774,7 +781,7 @@ function isToldAtOnce([message, ...later]: string[], onesa: string): boolean {
       return false;
   }
   if (!patient || later.some(text => ONLY_HELP.test(text))) return false;
-  if (asksAboutDanger(patient, onesa)) return false;
+  if (mayConcernOthers(personIn(patient), onesa, true)) return false;
   const inFirst = meaningsOf(rest.join(" "), patient);
   if (!inFirst || !(isDead || (inFirst[0] && isDeath(inFirst[0]))))
     return false;
@@ -845,166 +852,27 @@ const SAME: { words: string; isMan?: boolean; isWoman?: boolean }[] = [
   { words: "man", isMan: true },
   { words: "woman|frau", isWoman: true },
 ];
-const SAME_WORDS = SAME.map(({ words }) => new RegExp(`^(?:${words})$`));
-// "Muri naamai here?", "Ulomama na?", "Ihres Vaters"
-const NAMED = new RegExp(
-  `\\b(?:na|ne|no|ulo|lo|u?lo(?=baba|mama)|ka|ku|kwa|wa|ya)?(${SAME.map(({ words }) => words).join("|")})(?:'s|e?s|e?n)?(?![\\w'])`,
-  "g"
-);
-const IS_CHILD_WORD = /^(?:child|kind|mwana|umntwana|umntanakho)$/;
-// These help, unless it is "your friend" or "the neighbour".
-const IS_HELPER_WORD =
-  /^(?:friend|freund(?:in)?|shamwari|umngane|neighbou?r|nachbar(?:in)?|muvakidzani|umakhelwane|colleague|kolleg(?:e|in)|cousine?)$/;
-const ADJECTIVES = "(?: (?!(?:or|and|oder|und|kana|loba) )[a-z-]+){0,2} $";
-const IS_YOURS = new RegExp(
-  `\\b(?:your|ihre?[nmrs]?|deine?[nmrs]?|eure?[nmrs]?)${ADJECTIVES}`
-);
-const IS_THEIRS = new RegExp(
-  `(?:\\b(?:his|her|their|seine?[nmrs]?)|\\w's)${ADJECTIVES}`
-);
-const IS_DEFINITE = new RegExp(`\\b(?:the|der|die|das|den|dem)${ADJECTIVES}`);
-const IS_OTHER = new RegExp(
-  `\\b(?:other|another|second|older|elder|younger|twin|andere[nmrs]?|zweite[nmrs]?|aeltere[nmrs]?|juengere[nmrs]?)${ADJECTIVES}`
-);
-const IS_THEIRS_AFTER = /^ (?:wake|vake|yake|rake|yakhe|wakhe|lakhe|bakhe)\b/;
-const IS_YOURS_AFTER =
-  /^ (?:wenyu|venyu|yenyu|wako|vako|yako|wakho|yakho|lakho|wenu|yenu)\b/;
-const IS_HIS_WORD = /^(?:uyise|unina|umfowabo|udadewabo|umkakhe|umntanakhe)$/;
-const HELPS =
-  /\b(?:help\w*|call|phone|ring|drive|press|hold|open|stay|fetch|wait|hilf\w*|helfen|anrufen|fahren|bleiben|druecken|oeffnen|\w*batsir\w*|\w*fonera|\w*siza\w*|\w*nceda\w*|\w*fonela)\b/;
-const HURT =
-  "(?:hurt|injured|sick|ill|unwell|unconscious|trapped|bleeding|affected|in danger|not breathing|missing|verletzt|krank|bewusstlos|in gefahr|eingeklemmt)";
-// Several people, or one more than the patient
-const SEVERAL = new RegExp(
-  [
-    "\\b(?:children|babies|newborns|infants|toddlers|kids|twins?|triplets|siblings|parents|sons|daughters|brothers|sisters|boys|girls|passengers?|drivers?|others|casualties|victims|kinder|babys|zwillinge?|geschwister|eltern|soehne|toechter|fahrer(?:in)?|beifahrer(?:in)?|mitfahrer(?:in)?|insassen|vana|vabereki|mapatya|abantwana|abazali|amawele|umtshayeli|mutyairi)\\b",
-    "\\b(?:other|another|second|more|any|injured) (?:\\w+ ){0,2}(?:people|persons?|man|men|woman|women|ones?|patients?|casualt\\w+|victims?)\\b",
-    "\\bhow many (?:people|persons|men|women|of you|were|are)\\b|\\bwho(?: else)? (?:is|was|has been) (?:also )?" +
-      HURT,
-    `\\b(?:anyone|anybody|everyone|everybody|someone|somebody|all of you)(?: else)?(?: \\w+){0,4} (?:${HURT}|safe|ok|okay|alright|breathing|out)\\b|\\bwho else\\b`,
-    "\\b(?:are|were) (?:they|you) both\\b|\\bboth of (?:them|you)\\b|\\bare both\\b",
-    "\\b(?:given|gave) birth\\b|\\bentbunden\\b|\\bgeboren\\b",
-    "\\b(?:weitere|andere|mehrere|wie viele|zweite)[nrs]? (?:\\w+ )?(?:person(?:en)?|menschen|verletzte|leute|mann|frau|opfer)\\b|\\bweitere[nr]? verletzte",
-    `\\b(?:jemand|alle)(?: \\w+){0,4} (?:${HURT}|in sicherheit)\\b`,
-  ].join("|")
-);
-const ONE_MORE =
-  /\b(?:any|some)(?:one|body) else\b|\b(?:sonst(?: noch)?|noch) jemand\b|\bjemand ander\w+|\b(?:mumwe|vamwe)\b|\b(?:omunye|abanye)\b|\b\w*kuvara\b|\b\w*limele\w*/;
-const IS_WITH_YOU =
-  /\b(?:with (?:you|him|her|them)|there|nearby|near you|around|at home|bei (?:ihnen|ihm|ihr)|da|hier|zu hause|in der naehe)\b/;
-
-/** Whether a sentence of Onesa speaks of another person who may have died instead. */
-function namesAnother(
-  patient: Patient,
-  sentence: string,
-  death: string
-): boolean {
-  if (SEVERAL.test(sentence)) return true;
-  // "Is anyone else with you?" looks for a helper, "Was anyone else in the car?" does not.
-  if (
-    ONE_MORE.test(sentence) &&
-    !HELPS.test(sentence) &&
-    !IS_WITH_YOU.test(sentence)
-  )
-    return true;
-  const own = patient.mention && KIN_SEARCH[patient.mention.kin];
-  return Array.from(sentence.matchAll(NAMED)).some(match => {
-    const [whole, word] = match;
-    const before = sentence.slice(0, match.index);
-    const after = sentence.slice(match.index! + whole.length);
-    const isTheirs =
-      IS_THEIRS.test(before) ||
-      IS_THEIRS_AFTER.test(after) ||
-      IS_HIS_WORD.test(word);
-    const isYours = IS_YOURS.test(before) || IS_YOURS_AFTER.test(after);
-    // "What kind of pain?", and the German "man" for anybody
-    if (word === "kind" && /^ of\b/.test(after)) return false;
-    if (word === "man" && !/\b(?:the|a|this|that|\w{4,}) $/.test(before))
-      return false;
-    if (
-      IS_HELPER_WORD.test(word) &&
-      ((HELPS.test(sentence) && !ASKS_HOW_SOMEBODY_IS.test(sentence)) ||
-        !(isTheirs || isYours || IS_DEFINITE.test(before)))
-    )
-      return false;
-    const meant = SAME.filter((_line, index) => SAME_WORDS[index].test(word));
-    const isPatient =
-      !isTheirs &&
-      !IS_OTHER.test(before) &&
-      (meant.some(({ words }) => own?.test(words.replace(/\|/g, " "))) ||
-        // "My daughter is bleeding." "How old is your child?", but not "Is the baby breathing?"
-        ((isYours || word === "umntanakho") &&
-          IS_CHILD_WORD.test(word) &&
-          patient.mention !== undefined &&
-          IS_SON_OR_DAUGHTER.test(KIN[patient.mention.kin])));
-    return (
-      !isPatient &&
-      meant.some(
-        ({ isMan, isWoman }) =>
-          !(isWoman && MALE.test(death)) && !(isMan && FEMALE.test(death))
-      )
-    );
-  });
+/** The patient, in all words that Onesa may use for the same person */
+function personIn(patient: Patient): DeadPerson {
+  const own = patient.mention && KIN[patient.mention.kin].split("|");
+  const words = new Set(
+    SAME.filter(({ words }) =>
+      words.split("|").some(word => own?.includes(word))
+    ).flatMap(({ words }) => words.split("|"))
+  );
+  return {
+    isCalled: word => words.has(word),
+    isMan: patient.isMan,
+    isWoman: patient.isWoman,
+    isChild: isChild(patient.mention),
+    isSonOrDaughter: !!own?.some(word => word === "son" || word === "daughter"),
+  };
 }
-const IS_SON_OR_DAUGHTER = /^(?:son|daughter)\b/;
 
-const sentencesOf = (text: string) => text.match(/[^.!?\n]+[.!?\n]?/g) ?? [];
-
-/** "My son is bleeding." "Is his father with you?" "He died.": that may be the father. */
-const mayBeAnother = (patient: Patient, deaths: string[], onesa: string) =>
-  !deaths.some(death => mentionsIn(death).length) &&
-  sentencesOf(onesa).some(sentence =>
-    namesAnother(patient, sentence, deaths.join(" "))
-  );
-
-// "Is the baby breathing?" and "Are you thinking of ending your life?" after the death
-const ASKS_HOW_SOMEBODY_IS = new RegExp(
-  `\\b(?:${HURT}|breathing|awake|alive|conscious|responding|safe|ok|okay|alright|all right|doing|how (?:is|are)|atmet|wach|ansprechbar|sicher|in sicherheit|gut|wie geht|\\w*kufema|zvakanaka|\\w*phefumula|kuhle|ari sei|vari sei|unjani|banjani)\\b`
-);
-const ASKS_ABOUT_SUICIDE =
-  /\b(?:end(?:ing)?|tak(?:e|ing)) your (?:own )?life\b|\b(?:harm\w*|hurt\w*|kill\w*) yourself\b|\bsuicid|\bare you (?:safe|in danger)\b|\bsuizid|\bselbstmord|\bdas leben (?:zu )?nehmen\b|\betwas an(?:zu)?tun\b|\bsich (?:selbst )?(?:zu )?(?:verletzen|toeten|umbringen)\b|\bsind sie (?:selbst )?(?:in gefahr|in sicherheit|sicher)\b|\b\w*zviuraya\b|\b\w*zibulala\b/;
-const asksAboutDanger = (patient: Patient, onesa: string): boolean =>
-  sentencesOf(onesa).some(
-    sentence =>
-      sentence.endsWith("?") &&
-      (ASKS_ABOUT_SUICIDE.test(sentence) ||
-        (ASKS_HOW_SOMEBODY_IS.test(sentence) &&
-          namesAnother(patient, sentence, "")))
-  );
-
-// "He didn't make it" can answer "Has a doctor come?" or "Can he walk to the car?", "Er hat
-// es nicht geschafft" also "Kann er lächeln?", and "Vatisiya" "Is somebody helping you?"
-const ASKS_FOR_DOCTOR =
-  /\b(?:doctors?|nurse|midwife|paramedics?|driver|hospital|clinic|surgery|arzt|aerztin|aerzte|notarzt|sanitaeter\w*|krankenwagen|rettungswagen|hebamme|krankenhaus|klinik|praxis)\b.*\?$/;
-const ASKS_TO_MOVE =
-  /\b(?:stand up|get up|sit up|walk|stairs|(?:to|into|in) (?:the|a|your) car)\b.*\?$/;
-const ASKS_TO_TRY =
-  /\b(?:(?:kann|konnte|koennte) (?:er|sie|ihr\w*)|schaff\w*|laecheln|arme?|heben|anheben|aufstehen|aufsetzen|hinsetzen|husten|schlucken|trinken|nachsprechen)\b/;
-const ASKS_FOR_HELPERS =
-  /(?:ambulance|amburenz|ambulensi|chiremba|dokotela|abelaphi|mukoti|\bunesi|vakidzani|makhelwane|\b(?:munhu|vanhu|umuntu|abantu|hama|izihlobo|shamwari|umngane|abangane)\b).*\?$/;
-const IS_ON_THE_PHONE =
-  /\b(?:phone|line|call|speak(?:ing)? to|talk(?:ing)? to|telefon|hoerer)\b/;
-
-/** Whether the words for the death may answer what Onesa asked. */
-const isDoubted = (
-  patient: Patient,
-  deaths: string[],
-  onesa: string
-): boolean =>
-  deaths.some(death => {
-    const asks = (pattern: RegExp) =>
-      sentencesOf(onesa).some(sentence => pattern.test(sentence.trim()));
-    if (/\bgeschafft\b/.test(death) && asks(ASKS_TO_TRY)) return true;
-    // "My father didn't make it" does not speak of the doctor.
-    if (mentionsIn(death).length) return false;
-    if (DID_NOT_COME.test(death))
-      return patient.hasDoctor || asks(ASKS_FOR_DOCTOR) || asks(ASKS_TO_MOVE);
-    if (/tisiya|sishiyile/.test(death))
-      return patient.hasHelpers || asks(ASKS_FOR_HELPERS);
-    // "Vawana chiremba here?" "Vashaya": they found none.
-    if (/shaya\b/.test(death)) return asks(/(?:wana|thola|tsvaga).*\?$/);
-    return /\blost (?:him|her)\b/.test(death) && asks(IS_ON_THE_PHONE);
-  });
+// These can also answer a question: "Can he walk to the car?" "He didn't make it." "Did he
+// pass the test?" "He passed." "Are you on the phone with him?" "We lost him."
+const MAY_ANSWER =
+  /\b(?:make it|gone|passed(?! (?:away|on)\b)|geschafft|lost|verloren|\w*tisiya|\w*sishiyile|\w*shaya)\b/;
 
 // Before the emergency only a greeting or a question about travel, money or the shop is
 // harmless. "We are four in the car", "I can't go on" or "Tell me how to do it" is not.
@@ -1092,11 +960,20 @@ export function isOverAfterDeath(messages: ChatMessage[]): boolean {
     if (later.slice(told + 1).some(text => ONLY_HELP.test(text))) continue;
     const before = onesa.slice(1, last + told + 2).join("\n");
     const after = onesa.slice(last + told + 2).join("\n");
-    if (mayBeAnother(patient, deaths, before)) continue;
-    if (asksAboutDanger(patient, after)) continue;
+    const person = personIn(patient);
+    if (mayConcernOthers(person, before, false)) continue;
+    if (mayConcernOthers(person, after, true)) continue;
     const found = meanings.flatMap(meaning => meaning ?? []);
-    if (isSettled(found, later.join("\n"), isDoubted(patient, deaths, before)))
-      return true;
+    const isDoubted = deaths.some(
+      death =>
+        MAY_ANSWER.test(death) &&
+        (mayAnswer(person, before) ||
+          // "My father didn't make it" does not speak of the doctor.
+          (!mentionsIn(death).length &&
+            ((patient.hasDoctor && DID_NOT_COME.test(death)) ||
+              (patient.hasHelpers && /tisiya|sishiyile/.test(death)))))
+    );
+    if (isSettled(found, later.join("\n"), isDoubted)) return true;
   }
   return false;
 }

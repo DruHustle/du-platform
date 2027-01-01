@@ -227,6 +227,12 @@ const REFERS_BACK = new RegExp(
   `${STARTS_WITH_REFERENCE.source}|\\b(?:with|for|about|on) (?:that|this|those|these|it)(?=\\W*(?:$|[.,;]))|(?<![\\wäöü])(?:daf(?:ü|ue)r|damit|dazu|hierf(?:ü|ue)r|hierbei|hierzu|dar(?:ü|ue)ber|dabei)(?![\\wäöü])`,
   "i"
 );
+// "I cannot give advice. A licensed adviser can help you with that." or "... can do that."
+const NEEDS_REFUSAL = [
+  REFERS_BACK,
+  ENDS_OPEN,
+  /\b(?:do|does|answer|advise|say|know) (?:that|this|so|those|these)\b|\b(?:confirm|explain|provide|give|offer) (?:that|this|those|these|it)(?=\W*$)|^(?:only|instead|nor|neither|aber|jedoch|allerdings|nur)\b|\b(?:kann|können|macht|darf) (?:das|dies)\b/i,
+];
 const withoutMarks = (text: string) =>
   text
     .replace(/\[([^\]\n]*)\]\([^)\n]*\)/g, "$1")
@@ -244,11 +250,7 @@ function isWholeSentence(rest: string, next: string): boolean {
       /(?!^)\b(?:what|which|who|how|where|that|if|was|wie|welche\w*|ob|dass)\b.*$/i,
       ""
     );
-  const isWhole =
-    ASKS_TO_DO.test(clause) ||
-    HAS_SUBJECT.test(clause) ||
-    HAS_VERB.test(clause) ||
-    HAS_PLURAL_VERB.test(clause);
+  const isWhole = isSentence(clause);
   const isAfterBut = new RegExp(
     `^[\\s,]*(?:${BUT}|[;:\u2013\u2014]|- )`,
     "i"
@@ -258,6 +260,11 @@ function isWholeSentence(rest: string, next: string): boolean {
     (isAfterBut || (STARTS_SENTENCE.test(text) && !IS_ONE_CLAUSE.test(text)))
   );
 }
+const isSentence = (text: string) =>
+  ASKS_TO_DO.test(text) ||
+  HAS_SUBJECT.test(text) ||
+  HAS_VERB.test(text) ||
+  HAS_PLURAL_VERB.test(text);
 const IN_BRACKETS = /\s*\([^()\n]*\)/g;
 const WITH_LINKS = /\]\(/;
 // A second refusal belongs to the first: "..., or recommend a company"
@@ -279,13 +286,15 @@ const JOINS_AT_END = new RegExp(`(?:[\\s,;:\u2013\u2014-]|${JOINS})+$`, "i");
 // These say nothing without the refusal: "Unfortunately,", "Please note that".
 const IS_OPENING = new RegExp(
   "^(?:(?:finally|lastly|additionally|furthermore|in addition|remember|of course|once again|that being said|just to (?:be clear|let you know)|to be transparent|it['’]s important to (?:note|know) that|au(?:ß|ss)erdem|zudem|ndapota ziva kuti|ngicela uqaphele ukuthi|unfortunately|sadly|regrettably|however|also|but|and|so|important|note(?: that)?|that|that said|having said that|just so you know|to be clear|please (?:note|remember|understand|know|be aware|keep in mind)(?: that)?|i(?: am|['’]m) (?:sorry|afraid)|i (?:must|should|have to|need to|want to) (?:let you know|mention|say|tell you|add|point out|be clear|stress)(?: that)?|it is important (?:to (?:note|know) )?that|an ai(?: [\\w-]+)?|as an ai(?: [\\w-]+)?" +
-    "|leider|allerdings|jedoch|aber|dass|bitte (?:beachten|bedenken) sie(?: dass)?|als ki\\S*(?: [\\w-]+)?|njengo\\w+|sa\\s?onesa|zvisinei|ndine urombo|ndapota|asi|kodwa|ngiyaxolisa)[\\s,:]*)*$",
+    "|leider|allerdings|jedoch|aber|dass|bitte (?:beachten|bedenken) sie(?: dass)?|als ki\\S*(?: [\\w-]+)?|njengo\\w+|sa\\s?onesa|just so you are aware|zvisinei|ndine urombo|ndapota|asi|kodwa|ngiyaxolisa)[\\s,:]*)*$",
   "i"
 );
 // A longer text is no opening, and a repeated one would take the pattern very long.
 const isOpening = (text: string) => text.length <= 120 && IS_OPENING.test(text);
 const IS_HALF_SENTENCE =
   /^(?:in|on|here|as|while|although|though|even if|if|unless|should|whether|when|before|after|for|at|about|with|without|to|regarding|concerning|depending|given|right now|because|since|als|wenn|auch wenn|falls|sofern|sollten?|obwohl|da|weil|zu[mr]?|bei[m]?|was|um|ohne|mit|je nach|f(?:ü|ue)r|kana|nxa|uma)\b/i;
+const IS_LIMIT =
+  /^(?:if|unless|should|when|in|without|with|depending|wenn|falls|sofern|sollten?|ohne|mit|je nach|bei[m]?|kana|nxa|uma)\b/i;
 // German and Shona would need another word order: "Falls er versichert war, kann ...".
 const IS_CONDITION =
   /^(?:wenn|falls|sofern|sollten?|um|ohne|je nach|kana|nxa|uma)\b/i;
@@ -334,7 +343,12 @@ function withoutRefusal(
     JOINS_AT_END,
     ""
   );
-  const isLabel = last?.[0] === ":" && plain(before).split(/\s+/).length <= 4;
+  const isLabel =
+    (last?.[0] === ":" ||
+      // "**Insurance and costs** \u2013 I cannot ..."
+      (/^(?:\u2013|\u2014|\s-\s)$/.test(last?.[0] ?? "") &&
+        /^\*\*[^*]+\*\*:?$/.test(before.trim()))) &&
+    plain(before).split(/\s+/).length <= 4;
   const mayBeHalf =
     /^(?:[,:\u2013\u2014]|\s-\s|while|although|though|as|since|because|obwohl|auch wenn|da|weil)$/i.test(
       last?.[0] ?? ""
@@ -347,9 +361,24 @@ function withoutRefusal(
   const isStump = /^dass$/i.test(plain(lead));
   if (isStump && breaks.length > 1) return sentence;
   const opening = isHalf ? before : "";
-  if (isLabel || isHalf || isStump || isOpening(plain(before))) before = "";
+  const isDropped = isLabel || isHalf || isStump || isOpening(plain(before));
+  // "First, I cannot ...", "A quick note on insurance: I cannot ..."
+  if (!isDropped && !IS_CONDOLENCE.test(before) && !isSentence(plain(before)))
+    return sentence;
+  // "If he had no policy, I cannot ... . The council can pay.": only then
+  if (isHalf && IS_LIMIT.test(plain(before)) && /[a-z]/i.test(following))
+    return sentence;
+  if (isDropped) before = "";
   const afterIt = text.slice(refusal.index + refusal[0].length);
-  const rest = afterIt.slice(REST_OF_REFUSAL.exec(afterIt)![0].length);
+  const [left] = REST_OF_REFUSAL.exec(afterIt)!;
+  // "... advice (our [Care page](/care) links to providers)."
+  if (
+    /\((?!(?:e\.g|for example|for instance|such as|like|including|z\. ?b|zum beispiel)\b)/i.test(
+      left
+    )
+  )
+    return sentence;
+  const rest = afterIt.slice(left.length);
   const next = rest.replace(JOINS_AT_START, "");
   if (
     NO_SENTENCE.test(rest) ||
@@ -362,9 +391,9 @@ function withoutRefusal(
   const referred = before || previous;
   const isLast = !/[a-z]/i.test(next);
   if (
-    STARTS_WITH_REFERENCE.test(
-      isLast ? plain(following) : withoutMarks(next)
-    ) ||
+    (isLast
+      ? NEEDS_REFUSAL.some(pattern => pattern.test(withoutMarks(following)))
+      : STARTS_WITH_REFERENCE.test(withoutMarks(next))) ||
     (referred &&
       !IS_CONDOLENCE.test(referred) &&
       REFERS_BACK.test(withoutMarks(next))) ||
@@ -396,10 +425,23 @@ const withoutLooseStars = (line: string): string =>
     line
   );
 
-const IS_HEADING = /^\s*(?:#{1,6}\s.*|\*\*[^*]+\*\*:?\s*)$/;
-function dropHeading(lines: string[]): void {
-  while (lines.length && !IS_HEADING.test(lines.pop()!));
+// "**Please register the death within five days.**" is no heading.
+const IS_HEADING = /^\s*(?:#{1,6}\s.*|\*\*[^*]*[^*.!?]\*\*:?\s*)$/;
+/** 1 for "# Title", and 7 for a bold line, which stands below all of them */
+const levelOf = (line: string) => /^\s*(#{1,6})\s/.exec(line)?.[1].length ?? 7;
+/** "### Insurance" has lost its only text. "## Next steps" before "### Papers" has not. */
+function dropHeading(lines: string[], next?: string): void {
+  const index = lines.findLastIndex(line => line.trim());
+  if (next === undefined || levelOf(next) <= levelOf(lines[index]))
+    lines.splice(index);
 }
+
+// "I cannot give advice. However, I can explain the steps."
+const withoutHowever = (text: string) =>
+  text.replace(
+    /^(\s*)(?:however|but|that said|having said that),?\s+(\S)/i,
+    (_match, space, first) => space + first.toUpperCase()
+  );
 
 /** Takes only the refusal out of a reply to someone who has lost a person. */
 export function removeRefusal(reply: string): string {
@@ -416,32 +458,47 @@ export function removeRefusal(reply: string): string {
   let position = 0;
   const kept: string[] = [];
   let isHeadingEmpty = false;
-  for (const { line, bullet, sentences } of lines) {
+  let isAfterCut = false;
+  const spaceBefore = (line = "") => /^\s*/.exec(line)![0].length;
+  lines.forEach(({ line, bullet, sentences }, index) => {
     const first = position;
     position += sentences.length;
     if (!ANY_REFUSAL.test(line)) {
       // "### Insurance" has lost its only text.
       if (line.trim() && isHeadingEmpty) {
-        if (IS_HEADING.test(line)) dropHeading(kept);
+        if (IS_HEADING.test(line)) dropHeading(kept, line);
         isHeadingEmpty = false;
       }
-      kept.push(line);
-      continue;
+      kept.push(isAfterCut ? withoutHowever(line) : line);
+      if (line.trim()) isAfterCut = false;
+      return;
     }
     const text = sentences
-      .map((sentence, index) =>
-        withoutRefusal(sentence, all[first + index - 1], all[first + index + 1])
-      )
+      .map((sentence, at) => {
+        const rest = withoutRefusal(
+          sentence,
+          all[first + at - 1],
+          all[first + at + 1]
+        );
+        const shown = isAfterCut && rest ? withoutHowever(rest) : rest;
+        isAfterCut =
+          rest !== sentence &&
+          (!rest || sentence.startsWith(rest.replace(/\W+$/, "")));
+        return shown;
+      })
       .filter(Boolean)
       .join(" ");
     if (/[a-z]/i.test(text)) {
       kept.push(bullet + withoutLooseStars(text));
       isHeadingEmpty = false;
-    } else
+    } else if (spaceBefore(lines[index + 1]?.line) > spaceBefore(line))
+      // Its own points would move to the point before.
+      kept.push(line);
+    else
       isHeadingEmpty = IS_HEADING.test(
         kept.filter(before => before.trim()).at(-1) ?? ""
       );
-  }
+  });
   if (isHeadingEmpty) dropHeading(kept);
   return kept
     .join("\n")
