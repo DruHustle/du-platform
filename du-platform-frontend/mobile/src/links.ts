@@ -44,3 +44,34 @@ export function businessGuideLink(path: string) {
   if (url.pathname.startsWith("/investment/opportunities")) return {path, title: "Project profiles"};
   return { path, title: "Business guides" };
 }
+
+export type PageLink =
+  | { screen: "Care"; params?: undefined }
+  | { screen: "Travel"; params: { section?: "flights" | "stays" } }
+  | { screen: "External"; params: { path: string; title: string } };
+
+// Pages that open in the browser. Business pages take their titles from businessGuideLink.
+const websitePages: Record<string, string> = {
+  "/travel/car-hire": "Car hire", "/travel/explore": "Explore Southern Africa",
+  "/travel/my-trips": "My trips", "/travel/weather": "Weather forecasts",
+  "/travel/planner": "Onesa trip planner", "/travel/virtual-experience": "Virtual experience",
+  "/travel/augmented-experience": "Augmented reality tour",
+  "/onesa": "Onesa tools", "/technology": "Onesa tools",
+};
+const businessPages = ["/business-guides", "/investment", "/investment/opportunities", "/ntir"];
+
+// The site pages Onesa may link to. Keep this in step with allowedOnesaHref on the website.
+export function onesaPageLink(href: string): PageLink | undefined {
+  const match = href.match(/^(\/[a-z/-]+)(#[a-z0-9-]+)?$/);
+  if (!match) return;
+  const [, page, anchor] = match;
+  if (page === "/care") return { screen: "Care" };
+  if (page === "/travel/flights") return { screen: "Travel", params: { section: "flights" } };
+  if (page === "/travel/stays") return { screen: "Travel", params: { section: "stays" } };
+  // Clear the section, or a page opened earlier would still be offered on the Travel screen.
+  if (page === "/travel" && !anchor) return { screen: "Travel", params: { section: undefined } };
+  const website = businessPages.includes(page) ? businessGuideLink(href)
+    : page === "/travel" ? travelSectionLink(href)
+    : Object.hasOwn(websitePages, page) ? { path: href, title: websitePages[page] } : undefined;
+  return website && { screen: "External", params: website };
+}

@@ -48,6 +48,7 @@ def extract(folder, out, device_id, expected):
 
 
 PACKAGE = 'com.diasporaunlocked.app'
+SAFARI = 'com.apple.mobilesafari'
 JOURNEYS = ('testCareLookupForFamilyInZimbabwe', 'testSearchForFamilyStay',
             'testPlannerExampleAndBusinessGuideBookmark', 'testDirectFlightHandoff',
             'testRejectedSignInCanRetry', 'testMissingResetLinkOpensRecoveryForm')
@@ -87,18 +88,25 @@ def start_simulator(udid, calm=120, longest=600):
     print(f'Simulator ready: load {first:.0f}, then {load:.0f} after {time.monotonic() - began:.0f} s', flush=True)
 
 
-def first_launch(udid, app):
-    """Open the app once before the checks.
+def first_launch(udid, package):
+    """Open an app once before the checks.
 
     Its first launch on a new simulator is far slower than later ones. It can pass the 20 seconds XCTest
-    allows, which ends a check before the app opens. The checks still open the app themselves.
+    allows, which ends a check before the app opens. The checks still open the app themselves. Safari needs
+    this too: the flight check hands over to it, and nothing else on a new simulator has opened it.
     """
-    run('xcrun', 'simctl', 'install', udid, str(app))
     began = time.monotonic()
-    opened = subprocess.run(['xcrun', 'simctl', 'launch', udid, PACKAGE]).returncode == 0
-    print(f'First launch: {"opened" if opened else "did not open"} after {time.monotonic() - began:.0f} s', flush=True)
+    opened = subprocess.run(['xcrun', 'simctl', 'launch', udid, package]).returncode == 0
+    print(f'First launch of {package}: {"opened" if opened else "did not open"} after {time.monotonic() - began:.0f} s',
+          flush=True)
     time.sleep(30)
-    subprocess.run(['xcrun', 'simctl', 'terminate', udid, PACKAGE])
+    subprocess.run(['xcrun', 'simctl', 'terminate', udid, package])
+
+
+def open_before_checks(udid, app, *others):
+    run('xcrun', 'simctl', 'install', udid, str(app))
+    for package in (PACKAGE, *others):
+        first_launch(udid, package)
 
 
 def repeat(names, times, test_run, udid, work, app):
@@ -107,7 +115,7 @@ def repeat(names, times, test_run, udid, work, app):
     if unknown:
         raise ValueError(f'Unknown iPhone checks: {sorted(unknown)}')
     start_simulator(udid)
-    first_launch(udid, app)
+    open_before_checks(udid, app, SAFARI)
     failures = 0
     for attempt in range(1, times + 1):
         for name in names:
@@ -143,7 +151,7 @@ def main():
         udid = device['udid']
         print(f'{family}: {device["name"]}', flush=True)
         start_simulator(udid)
-        first_launch(udid, app)
+        open_before_checks(udid, app, *([SAFARI] if family == 'iPhone' else []))
         out = root / 'screens' / family
         out.mkdir(parents=True)
         try:

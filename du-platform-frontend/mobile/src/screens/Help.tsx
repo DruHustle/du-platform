@@ -21,7 +21,8 @@ function AssistantReply({ content }: { content: string }) {
   const blocks = useMemo(() => replyBlocks(content), [content]);
   function open(part: ReplyPiece) {
     const target = part.destination;
-    if (target?.screen === "Shop") navigation.navigate("Main", { screen: "Shop", params: target.params });
+    if (target?.screen === "Shop" || target?.screen === "Travel")
+      navigation.navigate("Main", { screen: target.screen, params: target.params });
     else if (target) navigation.navigate(target.screen, target.params);
   }
   return <View>
